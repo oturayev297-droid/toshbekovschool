@@ -113,3 +113,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - 9 rolli RBAC (`packages/shared/src/rbac.ts` — API va UI uchun bitta manba), Zod validatsiya, yagona xato formati; dev rolni almashtirish (productionda o'chiq) 1c «Rol» tugmasi bilan birlashtirildi.
 - `pnpm seed:sample` / `pnpm seed:reset` (faqat namunaviy yozuvlar); 32 ta avtotest alohida `_test` bazasida.
 - Sozlamalar: sinflar, fanlar va narxlar, yotoqxona xonalari va smena — haqiqiy API bilan (yuklanish/xato/bo'sh holat, toast, maydon xatolari); Telegram, Xabar jurnali va Xabar shablonlari — maket.
+
+## Bosqich 3a — O'quvchilar va ota-onalar (2026-11-28)
+
+- O'quvchilar API va sahifasi: ro'yxat (qidiruv, sinf/fan/to'lov filtri, arxiv, sahifalash), qo'shish, tahrirlash, arxivlash; ko'pi bilan 2 ta fan (DB + API 409).
+- Ota-onalar: 1–2 ta bog'lash/ajratish (API 409 + DB triggeri), ro'yxat, Telegram ulanish kodi; ota-ona kabineti — farzandlarim va farzand profili (begona farzand → 404).
+- Profil tablari haqiqiy ma'lumotdan (Umumiy, Fanlar, Moliya, Yotoqxona, Testlar), moduli yo'qlar «Tez orada»; direktor dashboardida 4 ta haqiqiy karta.
+- Migratsiya: `students.archivedAt`, ota-ona Telegram kodi, `student_parent_max2` triggeri; dev `x-dev-user`; 23 ta yangi avtotest (jami 55).

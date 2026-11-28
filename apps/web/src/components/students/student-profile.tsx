@@ -1,0 +1,830 @@
+"use client";
+
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  BedDouble,
+  BookOpen,
+  Bot,
+  ClipboardList,
+  FileText,
+  KeyRound,
+  Pencil,
+  Plus,
+  Send,
+  Sparkles,
+  Trash2,
+  User,
+  Wallet,
+} from "lucide-react";
+import {
+  MAX_PARENTS,
+  MAX_SUBJECTS,
+  type Paged,
+  type ParentListItem,
+  type Relation,
+  type StudentDetail,
+  type StudentDorm,
+  type StudentFinance,
+  type StudentLookups,
+  type StudentTests,
+  type TelegramCode,
+} from "@toshbekov/shared";
+import { FieldError, LoadState, useMutation } from "@/components/api/load-state";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input, Label, Select } from "@/components/ui/form";
+import { Modal } from "@/components/ui/modal";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { t } from "@/i18n";
+import { api, type ApiRequestError, useApi } from "@/lib/api";
+import { formatSom, initials } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { TelegramCodeModal } from "./parents-list";
+import { StudentForm } from "./student-form";
+import { PaymentBadge } from "./students-list";
+
+const s = t.studentsApi;
+
+/** Moduli hali yo'q bo'lim: mock emas, aniq "Tez orada" */
+export function ComingSoon({ stage, icon = Sparkles }: { stage: number; icon?: typeof Sparkles }) {
+  return <EmptyState icon={icon} title={s.soon} description={s.soonHint(stage)} />;
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+const monthLabel = (m: string) => {
+  const [y, mm] = m.split("-");
+  return `${mm}.${y}`;
+};
+const dateLabel = (iso: string) => iso.slice(0, 10).split("-").reverse().join(".");
+
+/** Tab ma'lumotini yuklash: faqat tab ochilganda (ruxsat yo'q bo'lsa xato holati ko'rinadi) */
+function TabData<T>({
+  path,
+  children,
+  empty,
+  emptyTitle,
+  emptyHint,
+}: {
+  path: string;
+  children: (d: T) => ReactNode;
+  empty: (d: T) => boolean;
+  emptyTitle: string;
+  emptyHint?: string;
+}) {
+  const q = useApi<T>(path);
+  return (
+    <LoadState
+      loading={q.loading}
+      error={q.error}
+      empty={!!q.data && empty(q.data)}
+      emptyTitle={emptyTitle}
+      emptyHint={emptyHint}
+      onRetry={q.reload}
+    >
+      {q.data && children(q.data)}
+    </LoadState>
+  );
+}
+
+// --- Ota-onalar (Umumiy tabida) ---
+
+function ParentsCard({
+  student,
+  manage,
+  onChanged,
+}: {
+  student: StudentDetail;
+  manage: boolean;
+  onChanged: () => void;
+}) {
+  const { run, act, busy, fieldErrors, setFieldErrors } = useMutation();
+  const [linking, setLinking] = useState(false);
+  const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [search, setSearch] = useState("");
+  const [parentId, setParentId] = useState("");
+  const [relation, setRelation] = useState<Relation | "">("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState<{ value: TelegramCode; name: string } | null>(null);
+  const candidates = useApi<Paged<ParentListItem>>(
+    `/api/parents?pageSize=50${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`,
+  );
+  const full = student.parents.length >= MAX_PARENTS;
+
+  useEffect(() => {
+    if (linking) {
+      setMode("existing");
+      setParentId("");
+      setRelation("");
+      setName("");
+      setPhone("");
+      setSearch("");
+      setFieldErrors({});
+    }
+  }, [linking, setFieldErrors]);
+
+  const link = async (e: FormEvent) => {
+    e.preventDefault();
+    let id = parentId;
+    if (mode === "new") {
+      const r = await run(
+        () =>
+          api<{ id: string }>("/api/parents", {
+            method: "POST",
+            body: { fullName: name, phone },
+          }),
+        t.api.created,
+      );
+      if (!r.ok || !r.data) return;
+      id = r.data.id;
+    }
+    if (!id) {
+      setFieldErrors({ parentId: s.pickParent });
+      return;
+    }
+    const ok = await act(
+      () =>
+        api(`/api/students/${student.id}/parents`, {
+          method: "POST",
+          body: { parentId: id, relation: relation || undefined },
+        }),
+      s.linked,
+    );
+    if (ok) {
+      setLinking(false);
+      onChanged();
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title={s.parents}
+        description={s.parentsHint}
+        action={
+          manage && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={full}
+              title={full ? s.maxParents : undefined}
+              onClick={() => setLinking(true)}
+            >
+              <Plus /> {s.linkParent}
+            </Button>
+          )
+        }
+      />
+      <CardContent>
+        {student.parents.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{s.noParents}</p>
+        ) : (
+          <ul className="divide-y">
+            {student.parents.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+                <span className="grid size-9 place-items-center rounded-full bg-surface-soft text-xs font-bold text-primary">
+                  {initials(p.fullName)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {p.fullName}
+                    {p.relation && (
+                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                        · {s.relations[p.relation as Relation] ?? p.relation}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{p.phone}</p>
+                </div>
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  <Badge variant={p.telegramLinked ? "success" : "default"}>
+                    <Send className="size-3" aria-hidden />{" "}
+                    {p.telegramLinked ? s.telegramYes : s.telegramNo}
+                  </Badge>
+                  {manage && !p.telegramLinked && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      aria-label={`${s.makeCode}: ${p.fullName}`}
+                      onClick={async () => {
+                        const r = await run(
+                          () =>
+                            api<TelegramCode>(`/api/parents/${p.id}/telegram-code`, {
+                              method: "POST",
+                              body: {},
+                            }),
+                          s.codeTitle,
+                        );
+                        if (r.ok && r.data) setCode({ value: r.data, name: p.fullName });
+                      }}
+                    >
+                      <KeyRound /> {s.makeCode}
+                    </Button>
+                  )}
+                  {manage && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      aria-label={`${s.unlink}: ${p.fullName}`}
+                      onClick={async () => {
+                        if (
+                          await act(
+                            () =>
+                              api(`/api/students/${student.id}/parents/${p.id}`, {
+                                method: "DELETE",
+                              }),
+                            s.unlinked,
+                          )
+                        )
+                          onChanged();
+                      }}
+                    >
+                      <Trash2 className="text-destructive" /> {s.unlink}
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+
+      <Modal open={linking} onOpenChange={setLinking} title={s.linkParent}>
+        <form onSubmit={link} className="space-y-4" noValidate>
+          <div role="radiogroup" aria-label={s.linkParent} className="flex gap-2">
+            {(["existing", "new"] as const).map((m) => (
+              <Button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                variant={mode === m ? "default" : "outline"}
+                size="sm"
+                onClick={() => setMode(m)}
+              >
+                {m === "existing" ? s.linkExisting : s.newParent}
+              </Button>
+            ))}
+          </div>
+          {mode === "existing" ? (
+            <div className="space-y-2">
+              <Input
+                aria-label={s.parentsSearch}
+                placeholder={s.parentsSearch}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <Select
+                aria-label={s.pickParent}
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+              >
+                <option value="">{s.pickParent}</option>
+                {candidates.data?.items
+                  .filter((c) => !student.parents.some((p) => p.id === c.id))
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.fullName} · {c.phone}
+                    </option>
+                  ))}
+              </Select>
+              <FieldError msg={fieldErrors.parentId} />
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="lp-name">{s.fullName}</Label>
+                <Input
+                  id="lp-name"
+                  className="mt-1"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <FieldError msg={fieldErrors.fullName} />
+              </div>
+              <div>
+                <Label htmlFor="lp-phone">{s.phone}</Label>
+                <Input
+                  id="lp-phone"
+                  className="mt-1"
+                  inputMode="tel"
+                  placeholder={s.phonePh}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+                <FieldError msg={fieldErrors.phone} />
+              </div>
+            </div>
+          )}
+          <div>
+            <Label htmlFor="lp-rel">{s.relation}</Label>
+            <Select
+              id="lp-rel"
+              className="mt-1"
+              value={relation}
+              onChange={(e) => setRelation(e.target.value as Relation | "")}
+            >
+              <option value="">{s.none}</option>
+              {(["ona", "ota", "vasiy"] as const).map((r) => (
+                <option key={r} value={r}>
+                  {s.relations[r]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setLinking(false)}>
+              {s.cancel}
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {mode === "new" ? s.createParent : s.link}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+      <TelegramCodeModal
+        code={code?.value ?? null}
+        name={code?.name ?? ""}
+        onClose={() => setCode(null)}
+      />
+    </Card>
+  );
+}
+
+// --- Fanlar tabi ---
+
+function SubjectsTab({
+  student,
+  manage,
+  onChanged,
+}: {
+  student: StudentDetail;
+  manage: boolean;
+  onChanged: () => void;
+}) {
+  const lookups = useApi<StudentLookups>(manage ? "/api/students/lookups" : "");
+  const { act, busy } = useMutation();
+  const [pick, setPick] = useState("");
+  const full = student.subjects.length >= MAX_SUBJECTS;
+  const options = (lookups.data?.subjects ?? []).filter(
+    (x) => x.active && !student.subjects.some((y) => y.id === x.id),
+  );
+
+  return (
+    <Card>
+      <CardHeader title={s.subjectsTitle} description={s.subjectsHint} />
+      <CardContent className="space-y-4">
+        {student.subjects.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{s.noSubjects}</p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {student.subjects.map((x, i) => (
+              <li key={x.id} className="flex items-center gap-3 rounded-md border p-3">
+                <BookOpen className="size-5 text-accent" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">{s.subjectSlot(i + 1)}</p>
+                  <p className="font-semibold">{x.name}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{formatSom(x.price)}</p>
+                </div>
+                {manage && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-label={`${s.removeSubject}: ${x.name}`}
+                    onClick={async () => {
+                      if (
+                        await act(
+                          () =>
+                            api(`/api/students/${student.id}/subjects/${x.id}`, {
+                              method: "DELETE",
+                            }),
+                          s.subjectRemoved,
+                        )
+                      )
+                        onChanged();
+                    }}
+                  >
+                    <Trash2 className="text-destructive" />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm">
+          {s.monthlyFee}: <strong className="tabular-nums">{formatSom(student.monthlyFee)}</strong>
+        </p>
+        {manage && (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!pick) return;
+              if (
+                await act(
+                  () =>
+                    api(`/api/students/${student.id}/subjects`, {
+                      method: "POST",
+                      body: { subjectId: pick },
+                    }),
+                  s.subjectAdded,
+                )
+              ) {
+                setPick("");
+                onChanged();
+              }
+            }}
+          >
+            <Select
+              aria-label={s.pickSubject}
+              className="w-56"
+              value={pick}
+              onChange={(e) => setPick(e.target.value)}
+            >
+              <option value="">{s.pickSubject}</option>
+              {options.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name} · {formatSom(x.price)}
+                </option>
+              ))}
+            </Select>
+            <Button type="submit" disabled={busy || !pick}>
+              <Plus /> {s.addSubject}
+            </Button>
+            {full && <p className="w-full text-xs text-muted-foreground">{s.maxSubjects}</p>}
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// --- Moliya / Yotoqxona / Testlar tablari (haqiqiy ma'lumot, o'qish) ---
+
+function FinanceTab({ id }: { id: string }) {
+  return (
+    <TabData<StudentFinance>
+      path={`/api/students/${id}/finance`}
+      empty={(d) => d.months.length === 0 && d.payments.length === 0}
+      emptyTitle={s.noFinance}
+      emptyHint={s.noFinanceHint}
+    >
+      {(d) => (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="p-4">
+              <p className="text-xs text-muted-foreground">{s.monthlyFee}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums">{formatSom(d.monthlyFee)}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs text-muted-foreground">{s.debt}</p>
+              <p
+                className={cn(
+                  "mt-1 text-xl font-bold tabular-nums",
+                  d.debt > 0 ? "text-destructive" : "text-success",
+                )}
+              >
+                {formatSom(d.debt)}
+              </p>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader title={s.months} />
+            <CardContent>
+              <ul className="divide-y">
+                {d.months.map((m) => (
+                  <li key={m.month} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="font-medium tabular-nums">{monthLabel(m.month)}</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {formatSom(m.paid)} / {formatSom(m.planned)}
+                    </span>
+                    <PaymentBadge value={m.status} />
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader title={s.payments} />
+            <CardContent>
+              {d.payments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">—</p>
+              ) : (
+                <ul className="divide-y">
+                  {d.payments.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="text-sm tabular-nums">{dateLabel(p.paidAt)}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {monthLabel(p.month)} · {p.method}
+                      </span>
+                      <span className="font-semibold tabular-nums">{formatSom(p.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </TabData>
+  );
+}
+
+function DormTab({ id }: { id: string }) {
+  return (
+    <TabData<StudentDorm>
+      path={`/api/students/${id}/dorm`}
+      empty={(d) => !d.room}
+      emptyTitle={s.notInDorm}
+    >
+      {(d) => (
+        <div className="space-y-4">
+          {d.room && (
+            <Card className="flex items-center gap-3 p-4">
+              <BedDouble className="size-6 text-accent" aria-hidden />
+              <div>
+                <p className="font-semibold">
+                  {s.room}: {d.room.number}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {s.floor(d.room.floor)} · {s.group[d.room.group]}
+                </p>
+              </div>
+            </Card>
+          )}
+          {d.logs.length === 0 ? (
+            <EmptyState icon={BedDouble} title={s.noDormLogs} description={s.noDormLogsHint} />
+          ) : (
+            <Card>
+              <CardHeader title={s.dormLogs} />
+              <CardContent>
+                <ul className="divide-y">
+                  {d.logs.map((l) => (
+                    <li key={l.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="tabular-nums">{dateLabel(l.date)}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {l.sleep && l.wake ? s.sleepWake(l.sleep, l.wake) : ""}
+                      </span>
+                      <Badge variant={l.status === "uxlamadi" ? "danger" : "info"}>
+                        {s.dormStatus[l.status as keyof typeof s.dormStatus] ?? l.status}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+    </TabData>
+  );
+}
+
+function TestsTab({ id }: { id: string }) {
+  return (
+    <TabData<StudentTests>
+      path={`/api/students/${id}/tests`}
+      empty={(d) => d.attempts.length === 0}
+      emptyTitle={s.noTests}
+      emptyHint={s.noTestsHint}
+    >
+      {(d) => (
+        <div className="space-y-4">
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground">{s.average}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums">{d.average ?? "—"}</p>
+          </Card>
+          <Card>
+            <CardContent className="pt-5">
+              <ul className="divide-y">
+                {d.attempts.map((a) => (
+                  <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="font-medium">
+                        {a.subject} · {a.topic}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {a.title} · {dateLabel(a.submittedAt)} · {s.correct(a.correct, a.total)}
+                      </p>
+                    </div>
+                    <Badge variant={a.score >= 85 ? "success" : a.score >= 65 ? "info" : "warning"}>
+                      {s.score(a.score)}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </TabData>
+  );
+}
+
+// --- Profil ---
+
+/**
+ * O'quvchi profili (haqiqiy API).
+ * - manage: direktor/admin — tahrirlash, arxivlash, fan va ota-onani boshqarish;
+ * - aks holda (ota-ona) — faqat o'qish; API boshqa farzandga 404 qaytaradi.
+ */
+export function StudentProfile({
+  id,
+  manage,
+  backHref,
+}: {
+  id: string;
+  manage: boolean;
+  backHref?: string;
+}) {
+  const q = useApi<StudentDetail>(`/api/students/${id}`);
+  const { act, busy } = useMutation();
+  const [editing, setEditing] = useState(false);
+  const [askArchive, setAskArchive] = useState(false);
+  const d = q.data;
+
+  const tabs = [
+    { value: "umumiy", label: s.tabs.general, icon: User },
+    { value: "fanlar", label: s.tabs.subjects, icon: BookOpen },
+    { value: "moliya", label: s.tabs.finance, icon: Wallet },
+    { value: "yotoqxona", label: s.tabs.dorm, icon: BedDouble },
+    { value: "testlar", label: s.tabs.tests, icon: ClipboardList },
+    ...(manage
+      ? [
+          { value: "hisobot", label: s.tabs.report, icon: FileText },
+          { value: "mentorlar", label: s.tabs.mentors, icon: Bot },
+        ]
+      : []),
+  ];
+
+  return (
+    <div className="space-y-5">
+      {backHref && (
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> {s.back}
+        </Link>
+      )}
+      <LoadState
+        loading={q.loading && !d}
+        error={q.error as ApiRequestError | null}
+        empty={false}
+        emptyTitle=""
+        onRetry={q.reload}
+      >
+        {d && (
+          <>
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="grid size-14 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
+                {initials(d.fullName)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-primary sm:text-2xl">
+                  {d.fullName}
+                  {d.archived && <Badge>{s.archivedBadge}</Badge>}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {d.className ?? s.noClass} · {d.subjects.map((x) => x.name).join(" + ") || "—"}
+                </p>
+              </div>
+              {manage && (
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  {!d.archived && (
+                    <Button variant="outline" onClick={() => setEditing(true)}>
+                      <Pencil /> {s.edit}
+                    </Button>
+                  )}
+                  {d.archived ? (
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (
+                          await act(
+                            () => api(`/api/students/${id}/restore`, { method: "POST", body: {} }),
+                            s.restoredOk,
+                          )
+                        )
+                          void q.reload();
+                      }}
+                    >
+                      <ArchiveRestore /> {s.restore}
+                    </Button>
+                  ) : askArchive ? (
+                    <span className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">{s.archiveAsk}</span>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={busy}
+                        onClick={async () => {
+                          setAskArchive(false);
+                          if (
+                            await act(
+                              () =>
+                                api(`/api/students/${id}/archive`, { method: "POST", body: {} }),
+                              s.archivedOk,
+                            )
+                          )
+                            void q.reload();
+                        }}
+                      >
+                        {s.yes}
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setAskArchive(false)}>
+                        {s.no}
+                      </Button>
+                    </span>
+                  ) : (
+                    <Button variant="outline" onClick={() => setAskArchive(true)}>
+                      <Archive /> {s.archive}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Tabs defaultValue="umumiy">
+              <TabsList aria-label={d.fullName}>
+                {tabs.map(({ value, label, icon: Icon }) => (
+                  <TabsTrigger key={value} value={value}>
+                    <Icon className="size-4" aria-hidden /> {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              <TabsContent value="umumiy">
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <Card>
+                    <CardHeader title={s.personal} />
+                    <CardContent>
+                      <dl className="grid grid-cols-2 gap-4">
+                        <Field label={s.fullName}>{d.fullName}</Field>
+                        <Field label={s.gender}>{s.genders[d.gender]}</Field>
+                        <Field label={s.birthDate}>
+                          {d.birthDate ? dateLabel(d.birthDate) : "—"}
+                        </Field>
+                        <Field label={s.class}>{d.className ?? "—"}</Field>
+                        <Field label={s.enrolled}>{dateLabel(d.enrolledAt)}</Field>
+                        <Field label={s.dormRoom}>{d.dormRoom ?? s.noDorm}</Field>
+                      </dl>
+                    </CardContent>
+                  </Card>
+                  <ParentsCard student={d} manage={manage && !d.archived} onChanged={q.reload} />
+                </div>
+              </TabsContent>
+              <TabsContent value="fanlar">
+                <SubjectsTab student={d} manage={manage && !d.archived} onChanged={q.reload} />
+              </TabsContent>
+              <TabsContent value="moliya">
+                <FinanceTab id={id} />
+              </TabsContent>
+              <TabsContent value="yotoqxona">
+                <DormTab id={id} />
+              </TabsContent>
+              <TabsContent value="testlar">
+                <TestsTab id={id} />
+              </TabsContent>
+              {manage && (
+                <>
+                  <TabsContent value="hisobot">
+                    <ComingSoon stage={10} icon={FileText} />
+                  </TabsContent>
+                  <TabsContent value="mentorlar">
+                    <ComingSoon stage={9} icon={Bot} />
+                  </TabsContent>
+                </>
+              )}
+            </Tabs>
+            {manage && (
+              <StudentForm
+                open={editing}
+                onOpenChange={setEditing}
+                student={d}
+                onSaved={() => void q.reload()}
+              />
+            )}
+          </>
+        )}
+      </LoadState>
+    </div>
+  );
+}

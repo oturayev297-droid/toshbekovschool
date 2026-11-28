@@ -67,13 +67,20 @@ export async function api<T>(
   return json as T;
 }
 
-/** Ma'lumot yuklash: loading / error / data + reload. Dev rol o'zgarsa qayta yuklanadi. */
+/**
+ * Ma'lumot yuklash: loading / error / data + reload. Dev rol o'zgarsa qayta yuklanadi.
+ * path bo'sh bo'lsa — so'rov yuborilmaydi (shartli yuklash).
+ */
 export function useApi<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiRequestError | null>(null);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
+    if (!path) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {

@@ -173,6 +173,8 @@ model Student {
   classId    String?
   dormRoomId String?
   userId     String?   @unique
+  /// Arxivlangan (o'qishdan ketgan) o'quvchi: ro'yxatda ko'rinmaydi, ma'lumoti saqlanadi
+  archivedAt DateTime?
   isSample   Boolean   @default(false)
   createdAt  DateTime  @default(now())
 
@@ -193,13 +195,16 @@ model Student {
 }
 
 model Parent {
-  id             String   @id @default(uuid())
-  fullName       String
-  phone          String
-  telegramLinked Boolean  @default(false)
-  userId         String?  @unique
-  isSample       Boolean  @default(false)
-  createdAt      DateTime @default(now())
+  id                    String    @id @default(uuid())
+  fullName              String
+  phone                 String
+  telegramLinked        Boolean   @default(false)
+  /// Telegram botga ulanish uchun bir martalik kod (6-bosqichda bot tekshiradi)
+  telegramCode          String?   @unique
+  telegramCodeExpiresAt DateTime?
+  userId                String?   @unique
+  isSample              Boolean   @default(false)
+  createdAt             DateTime  @default(now())
 
   user     User?           @relation(fields: [userId], references: [id])
   children StudentParent[]
@@ -218,6 +223,8 @@ model StudentParent {
   @@id([studentId, parentId])
   @@map("student_parent")
 }
+
+/// Har o'quvchiga 1–2 ota-ona: DB triggeri (student_parent_max2) + API tekshiruvi.
 
 /// Har o'quvchi aniq 2 ta fan: slot 1 yoki 2 (DB CHECK) + (studentId, slot) unikal → ko'pi bilan 2 ta.
 /// "Aniq 2 ta" API darajasida tekshiriladi (4-bosqich).

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { can, PERMISSIONS, ROLES } from "@toshbekov/shared";
 import { buildApp } from "../src/app";
+import { prisma } from "../src/db";
 import { as, type TestApp } from "./helpers";
 
 describe("RBAC matritsasi", () => {
@@ -80,6 +81,14 @@ describe("Auth va xato formati", () => {
     process.env.NODE_ENV = prev;
     const res = await as(prod, "direktor").get("/api/settings/classes");
     expect(res.statusCode).toBe(401);
+    // x-dev-user ham e'tiborsiz (mavjud foydalanuvchi id bo'lsa ham)
+    const user = await prisma.user.create({ data: { fullName: "Direktor", role: "direktor" } });
+    const byUser = await prod.inject({
+      method: "GET",
+      url: "/api/students",
+      headers: { "x-dev-user": user.id },
+    });
+    expect(byUser.statusCode).toBe(401);
     await prod.close();
   });
 });
