@@ -59,6 +59,14 @@ toshbekovschool/
 **Ish:** O'qituvchi, O'quvchi va Zavuch kabinetlari + Dars jadvali sahifasi, mavjud dizayn tilida, mock bilan.
 **Qabul:** 375 va 1280 px skrinshotlar; tugmalar mock (haqiqiy API 2-bosqichdan).
 
+### 1c — Har rolga alohida kabinet (`bosqich-1-dizayn`)
+- Marshrutlar: `/direktor`, `/zavuch`, `/oqituvchi`, `/oquvchi`, `/ota-ona`. Har birining o'z layout'i (direktor/zavuch/ustoz — sidebar; o'quvchi/ota-ona — mobil pastki navigatsiya), o'z bosh sahifasi va «Profilim» sahifasi.
+- Profilim: direktor/zavuch — ism, telefon, bildirishnoma sozlamalari; ustoz — fanlari, guruhlari, oyligi, sertifikatlari; ota-ona — farzandlari, Telegram ulanishi, bildirishnoma sozlamalari; o'quvchi — fanlari, yutuqlari, o'quv maqsadi.
+- «Maket» guruhi olib tashlandi. Rolni almashtirish faqat dev rejimida yuqoridagi «Rol: …» tugmasi bilan (productionda ko'rinmaydi, rolni login aniqlaydi — 12-bosqich).
+- «Xabar namunalari» → Direktor → Sozlamalar → «Xabar shablonlari».
+- Boshqa rol sahifasiga o'tishga urinish «Ruxsat yo'q» sahifasini ko'rsatadi (maketda — brauzerdagi rol bo'yicha; 2-bosqichdan API RBAC ham tekshiradi).
+- Qabul: har rol uchun bosh sahifa va Profilim skrinshoti (375 va 1280 px), direktor kabineti tahlili (PLAN 3.1–3.9: bor / qisman / yo'q).
+
 ### 2 — Ma'lumotlar bazasi va API asosi
 **Ish:** Prisma sxemasi (PLAN.md 4-bo'lim jadvallari), migratsiyalar, seed (30 o'quvchi, 8 o'qituvchi, fanlar), RBAC middleware (PLAN 2-bo'limdagi 9 ta rol: direktor, zavuch, admin/buxgalter, o'qituvchi, tarbiyachi, psixolog, oshpaz, ota-ona, o'quvchi), Zod validatsiya, xatolar formati. Auth hali yo'q — **faqat dev rejimida "rolni almashtirish"** tugmasi (productionda o'chiq).
 **Qabul:** har endpoint rolga qarab ruxsat tekshiradi (ota-ona boshqa bolani ko'ra olmasligi testlanadi), seed ishlaydi.
@@ -135,7 +143,8 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | Bosqich | Branch | Holat |
 | --- | --- | --- |
 | 0 — Poydevor | `bosqich-0-poydevor` | qabul qilindi (deploy keyinroq) |
-| 1 — Dizayn tizimi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27; merge kutilmoqda) |
+| 1 — Dizayn tizimi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27; main ga merge qilindi, teg `zaxira-bosqich-1`) |
 | 1b — Kabinetlar maketi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27) |
-| 2 — DB va API asosi | — | kutilmoqda |
+| 1c — Har rolga alohida kabinet | `bosqich-1-dizayn` | ko'rib chiqishda (2026-11-28) |
+| 2 — DB va API asosi | `bosqich-2-baza-api` | boshlangan, 1c uchun to'xtatilgan (lokal WIP commit, push qilinmagan) |
 | 3–13 | — | kutilmoqda |

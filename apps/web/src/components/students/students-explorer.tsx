@@ -20,7 +20,7 @@ const columns: Column<Student>[] = [
     header: "O'quvchi",
     cell: (s) => (
       <Link
-        href={`/oquvchilar/${s.id}`}
+        href={`/direktor/oquvchilar/${s.id}`}
         className="flex items-center gap-3 font-semibold hover:text-accent"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-soft text-xs font-bold text-primary">

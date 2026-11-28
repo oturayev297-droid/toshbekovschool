@@ -1,0 +1,45 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { CABINET_ROLES, type CabinetRole, ROLE_HOME } from "@/config/nav";
+import { t } from "@/i18n";
+import { DEV_ROLE_SWITCH, setRole, useRole } from "@/lib/role";
+import { cn } from "@/lib/utils";
+
+/**
+ * "Rol: …" — faqat dev rejimida. Tanlansa rol saqlanadi va shu rol kabinetiga o'tiladi.
+ * Productionda ko'rinmaydi: rolni login aniqlaydi (12-bosqich).
+ */
+export function RoleSwitcher({ className }: { className?: string }) {
+  const role = useRole();
+  const router = useRouter();
+  if (!DEV_ROLE_SWITCH || !role) return null;
+
+  return (
+    <label
+      title={t.roleSwitch.hint}
+      className={cn(
+        "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-warning/60 bg-warning-soft/40 pr-2 pl-3 text-xs font-semibold text-warning",
+        className,
+      )}
+    >
+      {t.roleSwitch.label}:
+      <select
+        aria-label={t.roleSwitch.label}
+        value={role}
+        onChange={(e) => {
+          const r = e.target.value as CabinetRole;
+          setRole(r);
+          router.push(ROLE_HOME[r]);
+        }}
+        className="cursor-pointer bg-transparent font-semibold text-foreground focus-visible:outline-none"
+      >
+        {CABINET_ROLES.map((r) => (
+          <option key={r} value={r}>
+            {t.roles[r]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

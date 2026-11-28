@@ -32,7 +32,10 @@ const columns: Column<Attempt>[] = [
     key: "n",
     header: "O'quvchi",
     cell: (a) => (
-      <Link href={`/oquvchilar/${a.studentId}`} className="font-semibold hover:text-accent">
+      <Link
+        href={`/direktor/oquvchilar/${a.studentId}`}
+        className="font-semibold hover:text-accent"
+      >
         {a.fullName}
       </Link>
     ),
@@ -84,7 +87,7 @@ export function ResultsTable() {
           rows={rows}
           mobileCard={(a) => (
             <MobileRow
-              href={`/oquvchilar/${a.studentId}`}
+              href={`/direktor/oquvchilar/${a.studentId}`}
               title={a.fullName}
               subtitle={`${a.grade} · ${a.subject} · ${a.topic}`}
               trailing={<ScoreBadge score={a.score} />}

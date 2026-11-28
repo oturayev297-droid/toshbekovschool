@@ -46,6 +46,19 @@ toshbekovschool/
 | Ota-ona | Faqat o'z farzandi(lari): hisobot, to'lov, test, menyu |
 | O'quvchi | O'quvchi kabineti: 2 ta fan, 2 ta AI mentor, testlar, natijalar, o'quv rejasi, dars jadvali, menyu |
 
+### 2.1 Kabinetlar va marshrutlar
+Har rolning o'z kabineti, o'z layout'i, o'z bosh sahifasi va «Profilim» sahifasi bor. Rolni login aniqlaydi (12-bosqich) va foydalanuvchi o'z kabinetiga yo'naltiriladi (`/` → rol kabineti). Dev rejimida rol yuqoridagi «Rol: …» tugmasi bilan almashtiriladi; productionda bu tugma yo'q.
+
+| Rol | Marshrut | Layout | Bo'limlar | Profilim |
+|---|---|---|---|---|
+| Direktor | `/direktor` | sidebar | bosh sahifa, o'quvchilar, o'qituvchilar, dars jadvali, xodimlar, moliya, yotoqxona, oshxona, testlar, AI Markaz, AI Xodim, sozlamalar (jumladan «Xabar shablonlari») | ism, telefon, bildirishnoma sozlamalari |
+| Zavuch | `/zavuch` | sidebar | bosh sahifa, dars jadvali, davomat nazorati, o'qituvchilar sifati, akademik holat | ism, telefon, bildirishnoma sozlamalari |
+| Ustoz (o'qituvchi) | `/oqituvchi` | sidebar | bugun, guruhlarim, davomat, testlar, dars jadvali | fanlari, guruhlari, oyligi, sertifikatlari |
+| O'quvchi | `/oquvchi` | mobil pastki navigatsiya | bosh, testlar, reja, mentor, jadval, menyu | fanlari, yutuqlari, o'quv maqsadi |
+| Ota-ona | `/ota-ona` | mobil pastki navigatsiya | bosh, hisobot, to'lov, menyu, testlar, yotoqxona | farzandlari, Telegram ulanishi, bildirishnoma sozlamalari |
+
+Qoida: har kabinet faqat o'z rolidagi ma'lumotni ko'rsatadi. Boshqa rol marshrutiga o'tishga urinish «Ruxsat yo'q» sahifasini ko'rsatadi (UI himoyasi); haqiqiy himoya — API'da RBAC (2-bosqich). Admin, tarbiyachi, psixolog, oshpaz kabinetlari tegishli bosqichlarda qo'shiladi.
+
 ## 3. Bo'limlar (sahifalar xaritasi)
 
 ### 3.1 Direktor paneli (Platforma rahbari)
@@ -136,6 +149,7 @@ Qoidalar:
 - **O'quvchi:** 2 ta fan, 2 ta AI mentor, testlar, natijalar, o'quv rejasi, dars jadvali, menyu.
 - **Zavuch:** dars jadvali, davomat nazorati, o'qituvchilar sifati, testlar nazorati, akademik holat, AI Markaz (IQ'siz).
 - **Ota-ona:** 3.2 va 3.9 ga qarang.
+- Marshrutlar va «Profilim» tarkibi — 2.1 bo'lim.
 
 ## 4. Ma'lumotlar bazasi (asosiy jadvallar)
 `users`, `roles`, `students`, `classes`, `rooms`, `timetable`, `attendance`, `parents`, `student_parent`, `teachers`, `staff`, `subjects`, `student_subjects` (aniq 2 ta cheklov), `payments`, `tuition_plans`, `salaries`, `dorm_logs`, `dorm_shifts`, `meal_menus`, `tests`, `questions`, `test_attempts`, `ai_conversations`, `ai_messages`, `ai_reports`, `telegram_links`, `notifications_log`.

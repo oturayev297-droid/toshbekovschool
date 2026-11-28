@@ -1,15 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import {
-  AlertTriangle,
-  CalendarDays,
-  ClipboardCheck,
-  GraduationCap,
-  Home,
-  Star,
-} from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { AiCenter } from "@/components/ai/ai-center";
 import { ScheduleExplorer } from "@/components/schedule/schedule-explorer";
 import { TopicStats } from "@/components/tests/results";
@@ -21,9 +13,7 @@ import { dashboard, students } from "@/mock/data";
 import { teachers } from "@/mock/people";
 import { attendanceByGrade, timetable } from "@/mock/schedule";
 import { testsSummary } from "@/mock/tests";
-import { CabinetShell } from "./cabinet-shell";
-
-const ZAVUCH = "Dilfuza Rahmonova";
+import { CabinetSections } from "./cabinet-shell";
 
 /** O'qituvchilar sifati: jadvaldan haftalik darslar + mock ko'rsatkichlar */
 const quality = teachers.map((tc, i) => ({
@@ -58,20 +48,21 @@ function Bar({ value, warn }: { value: number; warn: boolean }) {
   );
 }
 
-export function ZavuchCabinet() {
+const SECTION_HREFS = {
+  home: "/zavuch",
+  schedule: "/zavuch/jadval",
+  attendance: "/zavuch/davomat",
+  quality: "/zavuch/sifat",
+  academic: "/zavuch/akademik",
+};
+export type ZavuchSection = keyof typeof SECTION_HREFS;
+
+export function ZavuchCabinet({ section = "home" }: { section?: ZavuchSection }) {
   const [academicTab, setAcademicTab] = useState<"classes" | "tests" | "ai">("classes");
   const lowAttendance = attendanceByGrade.filter((a) => a.percent < 92);
 
-  const nav = [
-    { key: "home" as const, label: t.cabinet.zavuchNav.home, icon: Home },
-    { key: "schedule" as const, label: t.cabinet.zavuchNav.schedule, icon: CalendarDays },
-    { key: "attendance" as const, label: t.cabinet.zavuchNav.attendance, icon: ClipboardCheck },
-    { key: "quality" as const, label: t.cabinet.zavuchNav.quality, icon: Star },
-    { key: "academic" as const, label: t.cabinet.zavuchNav.academic, icon: GraduationCap },
-  ];
-
   return (
-    <CabinetShell role={t.cabinet.roles.zavuch(ZAVUCH)} nav={nav}>
+    <CabinetSections active={section} hrefs={SECTION_HREFS}>
       {(active, go) => (
         <>
           {active === "home" && (
@@ -128,12 +119,9 @@ export function ZavuchCabinet() {
                           key={s.id}
                           className="flex items-center justify-between gap-3 px-5 py-2.5"
                         >
-                          <Link
-                            href={`/oquvchilar/${s.id}`}
-                            className="min-w-0 truncate text-sm font-semibold hover:text-accent"
-                          >
+                          <span className="min-w-0 truncate text-sm font-semibold">
                             {s.fullName}
-                          </Link>
+                          </span>
                           <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                             {s.grade} · {s.subjects.join(" + ")}
                             <Badge variant="warning">{s.avgScore}</Badge>
@@ -290,6 +278,6 @@ export function ZavuchCabinet() {
           )}
         </>
       )}
-    </CabinetShell>
+    </CabinetSections>
   );
 }

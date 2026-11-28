@@ -1,21 +1,22 @@
 import {
-  Backpack,
-  CalendarDays,
-  ClipboardList,
-  Presentation,
   Banknote,
   Bot,
   BriefcaseBusiness,
+  CalendarDays,
   ClipboardCheck,
+  CreditCard,
   FileBarChart,
+  FileText,
   GraduationCap,
+  House,
   LayoutDashboard,
-  MessageSquareText,
-  MessagesSquare,
-  UsersRound,
+  ListChecks,
   type LucideIcon,
   Moon,
+  NotebookPen,
   Settings,
+  Star,
+  UserRound,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
@@ -23,29 +24,100 @@ import { t } from "@/i18n";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon };
 
-// Direktor sidebar tartibi — PLAN.md 5-bo'lim
+/** Kabineti bor rollar (maket). Qolganlari (admin, tarbiyachi, psixolog, oshpaz) keyingi bosqichlarda. */
+export const CABINET_ROLES = ["direktor", "zavuch", "oqituvchi", "oquvchi", "otaona"] as const;
+export type CabinetRole = (typeof CABINET_ROLES)[number];
+
+/** Har rolning kabinet manzili (login/rol shu yerga yo'naltiradi) */
+export const ROLE_HOME: Record<CabinetRole, string> = {
+  direktor: "/direktor",
+  zavuch: "/zavuch",
+  oqituvchi: "/oqituvchi",
+  oquvchi: "/oquvchi",
+  otaona: "/ota-ona",
+};
+
+const n = t.roleNav;
+
+// Direktor sidebar tartibi — PLAN.md 5-bo'lim (+ Dars jadvali, Profilim)
 export const directorNav: NavItem[] = [
-  { label: t.nav.items.home, href: "/", icon: LayoutDashboard },
-  { label: t.nav.items.students, href: "/oquvchilar", icon: GraduationCap },
-  { label: t.nav.items.teachers, href: "/oqituvchilar", icon: Users },
-  { label: t.nav.items.schedule, href: "/dars-jadvali", icon: CalendarDays },
-  { label: t.nav.items.staff, href: "/xodimlar", icon: BriefcaseBusiness },
-  { label: t.nav.items.finance, href: "/moliya", icon: Banknote },
-  { label: t.nav.items.dorm, href: "/yotoqxona", icon: Moon },
-  { label: t.nav.items.kitchen, href: "/oshxona", icon: UtensilsCrossed },
-  { label: t.nav.items.tests, href: "/testlar", icon: ClipboardCheck },
-  { label: t.nav.items.aiCenter, href: "/ai-markaz", icon: Bot },
-  { label: t.nav.items.aiStaff, href: "/ai-xodim", icon: FileBarChart },
-  { label: t.nav.items.settings, href: "/sozlamalar", icon: Settings },
+  { label: t.nav.items.home, href: "/direktor", icon: LayoutDashboard },
+  { label: t.nav.items.students, href: "/direktor/oquvchilar", icon: GraduationCap },
+  { label: t.nav.items.teachers, href: "/direktor/oqituvchilar", icon: Users },
+  { label: t.nav.items.schedule, href: "/direktor/dars-jadvali", icon: CalendarDays },
+  { label: t.nav.items.staff, href: "/direktor/xodimlar", icon: BriefcaseBusiness },
+  { label: t.nav.items.finance, href: "/direktor/moliya", icon: Banknote },
+  { label: t.nav.items.dorm, href: "/direktor/yotoqxona", icon: Moon },
+  { label: t.nav.items.kitchen, href: "/direktor/oshxona", icon: UtensilsCrossed },
+  { label: t.nav.items.tests, href: "/direktor/testlar", icon: ClipboardCheck },
+  { label: t.nav.items.aiCenter, href: "/direktor/ai-markaz", icon: Bot },
+  { label: t.nav.items.aiStaff, href: "/direktor/ai-xodim", icon: FileBarChart },
+  { label: t.nav.items.settings, href: "/direktor/sozlamalar", icon: Settings },
+  { label: n.profile, href: "/direktor/profil", icon: UserRound },
 ];
 
-// Maket: boshqa rollar ko'rinishi va dizayn sahifalari (PLAN tartibiga kirmaydi, sidebar pastida alohida).
-// 2-bosqichda dev "rolni almashtirish" bilan almashtiriladi.
-export const designNav: NavItem[] = [
-  { label: t.nav.items.messageSamples, href: "/xabar-namunalari", icon: MessageSquareText },
-  { label: t.nav.items.parentCabinet, href: "/ota-ona", icon: UsersRound },
-  { label: t.nav.items.studentMentor, href: "/mentor", icon: MessagesSquare },
-  { label: t.nav.items.teacherCabinet, href: "/oqituvchi", icon: Presentation },
-  { label: t.nav.items.studentCabinet, href: "/oquvchi", icon: Backpack },
-  { label: t.nav.items.zavuchCabinet, href: "/zavuch", icon: ClipboardList },
+export const zavuchNav: NavItem[] = [
+  { label: n.home, href: "/zavuch", icon: LayoutDashboard },
+  { label: n.schedule, href: "/zavuch/jadval", icon: CalendarDays },
+  { label: n.zAttendance, href: "/zavuch/davomat", icon: ClipboardCheck },
+  { label: n.zQuality, href: "/zavuch/sifat", icon: Star },
+  { label: n.zAcademic, href: "/zavuch/akademik", icon: GraduationCap },
+  { label: n.profile, href: "/zavuch/profil", icon: UserRound },
 ];
+
+export const teacherNav: NavItem[] = [
+  { label: n.today, href: "/oqituvchi", icon: House },
+  { label: n.groups, href: "/oqituvchi/guruhlar", icon: Users },
+  { label: n.attendance, href: "/oqituvchi/davomat", icon: ClipboardCheck },
+  { label: n.tests, href: "/oqituvchi/testlar", icon: NotebookPen },
+  { label: n.schedule, href: "/oqituvchi/jadval", icon: CalendarDays },
+  { label: n.profile, href: "/oqituvchi/profil", icon: UserRound },
+];
+
+/** O'quvchi: desktopda hammasi, mobil pastki navigatsiyada `studentBottom` dagilar */
+export const studentNav: NavItem[] = [
+  { label: n.sHome, href: "/oquvchi", icon: House },
+  { label: n.sTests, href: "/oquvchi/testlar", icon: NotebookPen },
+  { label: n.sPlan, href: "/oquvchi/reja", icon: ListChecks },
+  { label: n.sMentor, href: "/oquvchi/mentor", icon: Bot },
+  { label: n.sSchedule, href: "/oquvchi/jadval", icon: CalendarDays },
+  { label: n.sMenu, href: "/oquvchi/menyu", icon: UtensilsCrossed },
+  { label: n.sProfile, href: "/oquvchi/profil", icon: UserRound },
+];
+export const studentBottom = [
+  "/oquvchi",
+  "/oquvchi/testlar",
+  "/oquvchi/mentor",
+  "/oquvchi/jadval",
+  "/oquvchi/profil",
+];
+
+export const parentNav: NavItem[] = [
+  { label: n.pHome, href: "/ota-ona", icon: House },
+  { label: n.pReport, href: "/ota-ona/hisobot", icon: FileText },
+  { label: n.pPayment, href: "/ota-ona/tolov", icon: CreditCard },
+  { label: n.pMenu, href: "/ota-ona/menyu", icon: UtensilsCrossed },
+  { label: n.pTests, href: "/ota-ona/testlar", icon: NotebookPen },
+  { label: n.pDorm, href: "/ota-ona/yotoqxona", icon: Moon },
+  { label: n.pProfile, href: "/ota-ona/profil", icon: UserRound },
+];
+export const parentBottom = [
+  "/ota-ona",
+  "/ota-ona/hisobot",
+  "/ota-ona/tolov",
+  "/ota-ona/menyu",
+  "/ota-ona/profil",
+];
+
+/** Rol → navigatsiya (client qobiqlar rol kaliti bo'yicha oladi: ikonkalar serverdan uzatilmaydi) */
+export const ROLE_NAV: Record<CabinetRole, NavItem[]> = {
+  direktor: directorNav,
+  zavuch: zavuchNav,
+  oqituvchi: teacherNav,
+  oquvchi: studentNav,
+  otaona: parentNav,
+};
+export const ROLE_BOTTOM: Partial<Record<CabinetRole, string[]>> = {
+  oquvchi: studentBottom,
+  otaona: parentBottom,
+};
