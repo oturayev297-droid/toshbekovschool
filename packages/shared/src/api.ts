@@ -27,3 +27,5 @@ export type ListResponse<T> = { items: T[] };
 
 /** Dev rejimida rolni almashtirish uchun header (productionda API buni e'tiborsiz qoldiradi) */
 export const DEV_ROLE_HEADER = "x-dev-role";
+/** Dev: aniq foydalanuvchi nomidan (userId). Berilmasa — shu roldagi birinchi faol foydalanuvchi */
+export const DEV_USER_HEADER = "x-dev-user";

@@ -13,6 +13,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import { useParent } from "@/components/parent/parent-shell";
 import { SalaryHistory } from "@/components/people/salary-history";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -313,6 +314,8 @@ export function StudentProfile() {
 
 export function ParentProfile() {
   const me = parentProfile;
+  // Farzandlar — haqiqiy API (ota-ona kabineti qobig'idan)
+  const { children: kids } = useParent();
   const [linked, setLinked] = useState(me.telegram.linked);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -321,7 +324,7 @@ export function ParentProfile() {
         <CardHeader title={p.children} />
         <CardContent>
           <ul className="divide-y">
-            {me.children.map((c) => (
+            {kids.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-3 text-sm">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-soft text-xs font-bold text-primary">
                   {initials(c.fullName)}
@@ -329,7 +332,7 @@ export function ParentProfile() {
                 <div className="min-w-0">
                   <p className="font-semibold">{c.fullName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {p.childMeta(c.grade, c.subjects.join(" + "))}
+                    {p.childMeta(c.className ?? "—", c.subjects.join(" + "))}
                   </p>
                 </div>
               </li>

@@ -6,7 +6,15 @@ export type TestApp = Awaited<ReturnType<typeof buildApp>>;
 
 /** Rol bilan so'rov (dev "rolni almashtirish" headeri). role = null — headersiz */
 export function as(app: TestApp, role: Role | null) {
-  const headers = role ? { "x-dev-role": role } : {};
+  return withHeaders(app, role ? { "x-dev-role": role } : {});
+}
+
+/** Aniq foydalanuvchi nomidan so'rov (dev: x-dev-user) — "faqat o'z farzandi" sinovlari uchun */
+export function asUser(app: TestApp, userId: string) {
+  return withHeaders(app, { "x-dev-user": userId });
+}
+
+function withHeaders(app: TestApp, headers: Record<string, string>) {
   return {
     get: (url: string) => app.inject({ method: "GET", url, headers }),
     post: (url: string, payload: unknown) =>
@@ -25,6 +33,7 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE "student_subjects", "student_parent", "attendance", "timetable", "students",
       "parents", "teachers", "staff", "subjects", "classes", "rooms", "dorm_rooms",
-      "school_settings", "users" RESTART IDENTITY CASCADE;
+      "school_settings", "tuition_plans", "payments", "tests", "test_attempts", "dorm_logs",
+      "users" RESTART IDENTITY CASCADE;
   `);
 }

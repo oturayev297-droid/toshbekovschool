@@ -76,6 +76,16 @@ toshbekovschool/
 **Ish:** o'quvchi CRUD, qidiruv/filtr, profil tablari (Umumiy, Fanlar, Moliya, Yotoqxona, Testlar bo'sh holat bilan), ota-onani bog'lash, ota-ona ko'rinishi (faqat o'z farzandi). **Dars jadvali moduli** (PLAN 3.10): sinf × kun × dars × fan × o'qituvchi × xona, o'qituvchi/xona to'qnashuvi nazorati. **Davomat moduli:** dars jadvali bo'yicha davomat (o'qituvchi belgilaydi); 1-dars davomati yotoqxonadagi o'quvchining «darsga tushish» vaqti sifatida avtomatik olinadi.
 **Qabul:** direktor hamma o'quvchini, ota-ona faqat o'zinikini ko'radi (avtotest); bir o'qituvchi yoki xonaga bir vaqtda ikkita dars qo'yib bo'lmaydi (avtotest); 1-dars davomati belgilanganda «darsga tushish» vaqti yotoqxona yozuvida paydo bo'ladi.
 
+### 3a — O'quvchilar va ota-onalar (`bosqich-3a-oquvchilar`)
+3-bosqichning birinchi qismi (dars jadvali va davomat — 3b).
+- O'quvchilar: ro'yxat (qidiruv, sinf/fan/to'lov filtri, arxiv, sahifalash), qo'shish, tahrirlash, arxivlash/qaytarish. Bitta o'quvchiga ko'pi bilan 2 ta fan — DB (slot 1/2) va API (409, o'zbekcha xabar).
+- Ota-onalar: o'quvchiga 1–2 ota-ona bog'lash/ajratish (API 409 + DB triggeri), ota-onalar ro'yxati, Telegram ulanish kodi (8 belgi, 24 soat; faqat kod — bot 6-bosqichda).
+- Profil tablari (Umumiy, Fanlar, Moliya, Yotoqxona, Testlar) haqiqiy ma'lumotdan; moduli yo'qlar (Hisobot AI, AI mentorlar) — «Tez orada».
+- Ota-ona kabineti: farzandlarim, farzand tanlash, farzand profili; boshqa farzandga API 404. Qolgan ota-ona sahifalari — «Maket» belgisi bilan.
+- Direktor dashboard: o'quvchilar, xodimlar, qarzdorlik, oylik tushum — haqiqiy; qolgan kartalar «Tez orada».
+- Dev: `x-dev-user` (aniq foydalanuvchi nomidan; productionda e'tiborsiz).
+**Qabul:** ota-ona boshqa farzandni ko'ra olmaydi, 2-fan va 2-ota-ona cheklovlari (avtotest); Chrome'da har tugma.
+
 ### 4 — Fanlar (2 ta qoidasi) va moliya
 **Ish:** fanlar/yo'nalishlar, `student_subjects` da **aniq 2 ta** cheklovi (DB va API darajasida), narx fan bo'yicha, oylik to'lov rejasi, to'lov kiritish, qarzdorlik hisobi, qarzdorlar ro'yxati.
 **Qabul:** 3-fan qo'shib bo'lmaydi; qarz to'g'ri hisoblanadi (misol hisoblar bilan test).
@@ -148,5 +158,6 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 1 — Dizayn tizimi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27; main ga merge qilindi, teg `zaxira-bosqich-1`) |
 | 1b — Kabinetlar maketi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27) |
 | 1c — Har rolga alohida kabinet | `bosqich-1c` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-1c`) |
-| 2 — DB va API asosi | `bosqich-2-baza-api` | ko'rib chiqishda (2026-11-28; main ustiga ko'tarildi, zaxira teg `zaxira-bosqich-2-wip`) |
+| 2 — DB va API asosi | `bosqich-2-baza-api` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-2`) |
+| 3a — O'quvchilar va ota-onalar | `bosqich-3a-oquvchilar` | ko'rib chiqishda (2026-11-28) |
 | 3–13 | — | kutilmoqda |

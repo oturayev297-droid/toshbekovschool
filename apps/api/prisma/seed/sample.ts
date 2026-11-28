@@ -9,6 +9,10 @@ const isSample = true;
 const MONTHS = ["2026-09", "2026-10", "2026-11"];
 const METHODS = ["Click", "Payme", "Naqd", "Bank"];
 
+/** Familiya -ova/-eva bilan tugasa — ona, aks holda ota (namunaviy ma'lumot uchun) */
+const relationOf = (fullName: string) =>
+  /(ova|eva|a)$/.test(fullName.split(" ")[1] ?? "") ? "ona" : "ota";
+
 async function main() {
   await resetSample(prisma);
 
@@ -125,13 +129,15 @@ async function main() {
     });
     studentIds.push(student.id);
 
-    for (const [pi, p] of s.parents.entries()) {
+    for (const p of s.parents) {
       let parentId = parents.get(p.phone);
       if (!parentId) {
         parentId = (
           await prisma.parent.create({
             data: {
               ...p,
+              // API bilan bir xil format: +998XXXXXXXXX (bo'shliqsiz)
+              phone: p.phone.replace(/\s/g, ""),
               userId: p.fullName === "Dilnoza Karimova" ? users.get("otaona") : undefined,
               isSample,
             },
@@ -140,7 +146,7 @@ async function main() {
         parents.set(p.phone, parentId);
       }
       await prisma.studentParent.create({
-        data: { studentId: student.id, parentId, relation: pi === 0 ? "asosiy" : "ikkinchi" },
+        data: { studentId: student.id, parentId, relation: relationOf(p.fullName) },
       });
     }
 

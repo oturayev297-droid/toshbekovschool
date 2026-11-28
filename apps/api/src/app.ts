@@ -4,7 +4,10 @@ import type { Health } from "@toshbekov/shared";
 import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
+import { dashboardRoutes } from "./modules/dashboard/routes";
+import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
+import { studentsRoutes } from "./modules/students/routes";
 
 export type AppOptions = {
   /** Dev "rolni almashtirish" (x-dev-role). Productionda doim o'chiq. */
@@ -46,6 +49,10 @@ export async function buildApp(opts: AppOptions = {}) {
   app.get("/", async () => ({ message: "Salom! ToshbekovSchool API" }));
 
   await app.register(settingsRoutes, { prefix: "/api/settings" });
+  await app.register(studentsRoutes, { prefix: "/api/students" });
+  await app.register(parentsRoutes, { prefix: "/api/parents" });
+  await app.register(meRoutes, { prefix: "/api/me" });
+  await app.register(dashboardRoutes, { prefix: "/api/dashboard" });
 
   return app;
 }
