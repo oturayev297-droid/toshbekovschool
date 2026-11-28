@@ -8,7 +8,11 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "pnpm -r --if-present test",
+    "db:migrate": "pnpm --filter @toshbekov/api db:migrate",
+    "seed:sample": "pnpm --filter @toshbekov/api seed:sample",
+    "seed:reset": "pnpm --filter @toshbekov/api seed:reset"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

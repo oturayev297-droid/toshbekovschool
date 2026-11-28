@@ -4,6 +4,7 @@ import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Bell, Menu, Search, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { DevRoleSwitcher } from "@/components/dev/role-switcher";
 import { Button } from "@/components/ui/button";
 import { SidebarBody } from "./sidebar";
 
@@ -54,6 +55,7 @@ export function Topbar() {
       </label>
 
       <div className="ml-auto flex items-center gap-2">
+        <DevRoleSwitcher />
         <Button variant="ghost" size="icon" aria-label="Bildirishnomalar" className="relative">
           <Bell className="size-5" />
           <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />
