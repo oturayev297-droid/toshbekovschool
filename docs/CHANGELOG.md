@@ -106,3 +106,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - AI Markaz → «AI mentorlar»: 9 mentor, xavfsizlik qoidalari, yoqish/o'chirish, kunlik limit, statistika, suhbat tarixi va «Ko'rildi» jurnali.
 - Sozlamalar → Telegram → «Xabar jurnali» (filtr, qayta yuborish); yangi shablonlar: to'lov eslatmasi, haftalik AI tahlil.
 - Mobilda dev «Rol» tugmasi sarlavhadan suzuvchi kichik tugmaga ko'chdi; yotoqxona «Muammolar» ro'yxati joyida ekani tasdiqlandi.
+
+## Bosqich 2 — Ma'lumotlar bazasi va API asosi (2026-11-28)
+
+- Prisma sxemasi (PLAN 4 + sinflar, xonalar, dars jadvali, davomat), migratsiyalar va DB cheklovlari (o'quvchida ko'pi bilan 2 fan, jadval to'qnashuvlari).
+- 9 rolli RBAC (`packages/shared/src/rbac.ts` — API va UI uchun bitta manba), Zod validatsiya, yagona xato formati; dev rolni almashtirish (productionda o'chiq) 1c «Rol» tugmasi bilan birlashtirildi.
+- `pnpm seed:sample` / `pnpm seed:reset` (faqat namunaviy yozuvlar); 32 ta avtotest alohida `_test` bazasida.
+- Sozlamalar: sinflar, fanlar va narxlar, yotoqxona xonalari va smena — haqiqiy API bilan (yuklanish/xato/bo'sh holat, toast, maydon xatolari); Telegram, Xabar jurnali va Xabar shablonlari — maket.

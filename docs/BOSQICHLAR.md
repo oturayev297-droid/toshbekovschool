@@ -97,7 +97,8 @@ toshbekovschool/
 
 ### 9 — AI mentorlar
 **Ish:** har fan uchun alohida prompt fayli (`apps/api/src/ai/mentors/*.md`), suhbat tarixi, o'quvchi konteksti (daraja, zaif mavzular), faqat tanlangan 2 fan mentori ochiq, boshlang'ich (Prezident maktabi) mentorlari, limit va xavfsizlik filtri, faollik statistikasi.
-**Qabul:** o'quvchi tanlamagan fan mentoriga kira olmaydi; mentor mavzudan chiqmaydi.
+**Shaffoflik:** o'quvchi mentor oynasida doim ko'rinadigan ochiq yozuv: «Suhbatlar o'qituvchi va direktor tomonidan ko'rilishi mumkin». Direktorning har ko'rishi «Ko'rildi» jurnaliga yoziladi (1c maketi).
+**Qabul:** o'quvchi tanlamagan fan mentoriga kira olmaydi; mentor mavzudan chiqmaydi; shaffoflik yozuvi mentor oynasida ko'rinadi.
 
 ### 10 — AI Markaz
 **Ish:** bilim darajasi diagnostikasi, kuchli/zaif tomonlar, xulq-atvor tahlili (yotoqxona/davomat/test ma'lumotlaridan), IQ va maqsad muddati bahosi (taxminiy ko'rsatkich sifatida), moslashgan testlar, xatolar tahlili, haftalik shaxsiy o'quv rejasi. Ota-onaga ko'rinadigan matn muloyim va konstruktiv.
@@ -146,6 +147,6 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 0 — Poydevor | `bosqich-0-poydevor` | qabul qilindi (deploy keyinroq) |
 | 1 — Dizayn tizimi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27; main ga merge qilindi, teg `zaxira-bosqich-1`) |
 | 1b — Kabinetlar maketi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27) |
-| 1c — Har rolga alohida kabinet | `bosqich-1-dizayn` → `bosqich-1c` | qabul qilindi; to'ldirish ko'rib chiqishda (2026-11-28) |
-| 2 — DB va API asosi | `bosqich-2-baza-api` | boshlangan, 1c uchun to'xtatilgan (lokal WIP commit, push qilinmagan) |
+| 1c — Har rolga alohida kabinet | `bosqich-1c` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-1c`) |
+| 2 — DB va API asosi | `bosqich-2-baza-api` | ko'rib chiqishda (2026-11-28; main ustiga ko'tarildi, zaxira teg `zaxira-bosqich-2-wip`) |
 | 3–13 | — | kutilmoqda |
