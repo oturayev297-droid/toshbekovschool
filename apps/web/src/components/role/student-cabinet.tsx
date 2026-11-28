@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
 import { aiProfile } from "@/mock/ai";
 import { students, testList, testResults } from "@/mock/data";
 import { currentWeek, meals } from "@/mock/kitchen";
-import { lessonTimes, timetable } from "@/mock/schedule";
+import { timetable } from "@/mock/schedule";
+import { MyTodayLessons } from "@/components/attendance/teacher-views";
 import { CabinetSections } from "./cabinet-shell";
 
 const me = students.find((s) => s.id === "s-001")!; // Aziza Karimova, 9-A, English + IT
@@ -36,14 +37,10 @@ export type StudentSection = keyof typeof SECTION_HREFS;
 
 export function StudentCabinet({ section = "home" }: { section?: StudentSection }) {
   const [todayIso, setTodayIso] = useState<string>();
-  const [dayIdx, setDayIdx] = useState<number | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({ Du: true });
   useEffect(() => {
     setTodayIso(tashkentISODate(new Date()));
-    const w = new Date(Date.now() + 5 * 3600 * 1000).getUTCDay();
-    setDayIdx(w === 0 ? null : w - 1);
   }, []);
-  const todays = myLessons.filter((l) => l.day === dayIdx).sort((a, b) => a.lesson - b.lesson);
   const menuToday = currentWeek.days.find((d) => d.date === todayIso);
   const upcoming = [
     {
@@ -91,35 +88,8 @@ export function StudentCabinet({ section = "home" }: { section?: StudentSection 
                 ))}
               </section>
 
-              <Card>
-                <CardHeader title={t.cabinet.todayLessons} />
-                <CardContent className="px-0 pb-2">
-                  {todays.length ? (
-                    <ul className="divide-y">
-                      {todays.map((l) => {
-                        const lt = lessonTimes.find((x) => x.n === l.lesson)!;
-                        return (
-                          <li key={l.id} className="flex items-center gap-3 px-5 py-3">
-                            <span className="w-14 shrink-0 text-xs font-semibold tabular-nums">
-                              {lt.start}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold">{l.subject}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {l.teacher} · {t.schedule.room(l.room)}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : (
-                    <p className="px-5 pb-4 text-sm text-muted-foreground">
-                      {t.cabinet.noLessonsToday}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+              {/* Bugungi darslar — haqiqiy jadvaldan (3b) */}
+              <MyTodayLessons />
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <Card className="p-4">

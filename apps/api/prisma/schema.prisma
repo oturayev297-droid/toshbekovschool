@@ -49,6 +49,8 @@ enum AttendanceStatus {
   keldi
   kechikdi
   kelmadi
+  /// Sababli (kasallik, ariza) — kelmagan, lekin uzrli
+  sababli
 }
 
 enum DeliveryStatus {
@@ -352,18 +354,22 @@ model TimetableEntry {
 }
 
 model Attendance {
-  id        String           @id @default(uuid())
-  entryId   String
-  studentId String
-  date      DateTime         @db.Date
-  status    AttendanceStatus
-  markedAt  DateTime         @default(now())
-  isSample  Boolean          @default(false)
+  id         String           @id @default(uuid())
+  entryId    String
+  studentId  String
+  date       DateTime         @db.Date
+  status     AttendanceStatus
+  markedAt   DateTime         @default(now())
+  /// Kim belgiladi (foydalanuvchi). Tahrirlanganda yangilanadi
+  markedById String?
+  updatedAt  DateTime         @default(now()) @updatedAt
+  isSample   Boolean          @default(false)
 
   entry   TimetableEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
   student Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([entryId, studentId, date])
+  @@index([date])
   @@map("attendance")
 }
 
@@ -382,21 +388,24 @@ model DormShift {
 }
 
 model DormLog {
-  id          String     @id @default(uuid())
-  studentId   String
+  id           String     @id @default(uuid())
+  studentId    String
   /// Smena boshlangan kun
-  date        DateTime   @db.Date
-  status      DormStatus @default(belgilanmagan)
-  sleep       String?
-  wake        String?
-  lesson      String?
-  checkedAt   String?
+  date         DateTime   @db.Date
+  status       DormStatus @default(belgilanmagan)
+  sleep        String?
+  wake         String?
+  /// "Darsga tushish" vaqti (SS:DD). Manba: lessonSource
+  lesson       String?
+  /// davomat — 1-dars davomatidan avtomatik; qolda — tarbiyachi (davomat bo'lmasa, zaxira)
+  lessonSource String?
+  checkedAt    String?
   /// Salomatlik ma'lumoti — faqat direktor/tarbiyachi/psixolog (healthNotes)
-  reason      String?
-  reasonNote  String?
-  notifiedAt  DateTime?
-  cancelledAt DateTime?
-  isSample    Boolean    @default(false)
+  reason       String?
+  reasonNote   String?
+  notifiedAt   DateTime?
+  cancelledAt  DateTime?
+  isSample     Boolean    @default(false)
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 

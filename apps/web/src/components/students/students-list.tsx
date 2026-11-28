@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { Paged, PaymentStatus, StudentListItem, StudentLookups } from "@toshbekov/shared";
-import { LoadState } from "@/components/api/load-state";
+import { LoadState } from "@/components/api/api-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

@@ -1,4 +1,4 @@
-import { DirectorDashboard } from "@/components/dashboard/director-dashboard";
+import { DirectorDashboard } from "@/components/dashboard/director-home";
 import { PageHeader } from "@/components/layout/page-header";
 import { TodayLabel } from "@/components/layout/today-label";
 

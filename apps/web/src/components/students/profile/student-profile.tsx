@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   BedDouble,
   BookOpen,
+  CalendarCheck,
   Bot,
   ClipboardList,
   FileText,
@@ -27,13 +28,15 @@ import {
   type ParentListItem,
   type Relation,
   type StudentDetail,
+  type StudentAttendance,
   type StudentDorm,
+  tashkentToday,
   type StudentFinance,
   type StudentLookups,
   type StudentTests,
   type TelegramCode,
 } from "@toshbekov/shared";
-import { FieldError, LoadState, useMutation } from "@/components/api/load-state";
+import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -45,11 +48,13 @@ import { t } from "@/i18n";
 import { api, type ApiRequestError, useApi } from "@/lib/api";
 import { formatSom, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { TelegramCodeModal } from "./parents-list";
-import { StudentForm } from "./student-form";
-import { PaymentBadge } from "./students-list";
+import { statusBadge } from "@/components/attendance/attendance-roster";
+import { TelegramCodeModal } from "../parents-list";
+import { StudentForm } from "../student-form";
+import { PaymentBadge } from "../students-list";
 
 const s = t.studentsApi;
+const at = t.attendanceApi;
 
 /** Moduli hali yo'q bo'lim: mock emas, aniq "Tez orada" */
 export function ComingSoon({ stage, icon = Sparkles }: { stage: number; icon?: typeof Sparkles }) {
@@ -547,9 +552,77 @@ function FinanceTab({ id }: { id: string }) {
   );
 }
 
-function DormTab({ id }: { id: string }) {
+/** Yotoqxona: smena yozuvi D kuni → "darsga tushish" D+1 kuni ertalab */
+const nextDay = (d: string) => {
+  const x = new Date(`${d}T00:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + 1);
+  return x.toISOString().slice(0, 10);
+};
+
+/** "Darsga tushish" — qo'lda (zaxira; 1-dars davomati bo'lmasa). Faqat yotoqxona huquqi borlar */
+function DormLessonForm({ studentId, onSaved }: { studentId: string; onSaved: () => void }) {
+  const { act, busy, fieldErrors } = useMutation();
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("08:00");
+  useEffect(() => setDate(tashkentToday()), []);
+  return (
+    <Card>
+      <CardHeader title={at.setManual} description={at.manualHint} />
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (
+              await act(
+                () => api("/api/dorm/lesson", { method: "PUT", body: { studentId, date, time } }),
+                at.manualSaved,
+              )
+            )
+              onSaved();
+          }}
+        >
+          <div>
+            <Label htmlFor="dl-date" className="block">
+              {at.date}
+            </Label>
+            <Input
+              id="dl-date"
+              type="date"
+              className="mt-1 w-44"
+              max={tashkentToday()}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+            <FieldError msg={fieldErrors.date} />
+          </div>
+          <div>
+            <Label htmlFor="dl-time" className="block">
+              {at.time}
+            </Label>
+            <Input
+              id="dl-time"
+              type="time"
+              className="mt-1 w-32"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+            <FieldError msg={fieldErrors.time} />
+          </div>
+          <Button type="submit" disabled={busy}>
+            {at.save}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DormTab({ id, manage }: { id: string; manage: boolean }) {
+  const [version, setVersion] = useState(0);
   return (
     <TabData<StudentDorm>
+      key={version}
       path={`/api/students/${id}/dorm`}
       empty={(d) => !d.room}
       emptyTitle={s.notInDorm}
@@ -577,10 +650,19 @@ function DormTab({ id }: { id: string }) {
               <CardContent>
                 <ul className="divide-y">
                   {d.logs.map((l) => (
-                    <li key={l.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="tabular-nums">{dateLabel(l.date)}</span>
-                      <span className="text-xs text-muted-foreground">
+                    <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                      <span className="w-20 tabular-nums">{dateLabel(l.date)}</span>
+                      <span className="min-w-0 flex-1 text-xs text-muted-foreground">
                         {l.sleep && l.wake ? s.sleepWake(l.sleep, l.wake) : ""}
+                        {l.lesson && (
+                          <span className="block text-foreground">
+                            {at.lessonArrive} ({dateLabel(nextDay(l.date)).slice(0, 5)}):{" "}
+                            <strong className="tabular-nums">{l.lesson}</strong>{" "}
+                            <span className="text-muted-foreground">
+                              · {l.lessonSource === "davomat" ? at.fromAttendance : at.manual}
+                            </span>
+                          </span>
+                        )}
                       </span>
                       <Badge variant={l.status === "uxlamadi" ? "danger" : "info"}>
                         {s.dormStatus[l.status as keyof typeof s.dormStatus] ?? l.status}
@@ -591,6 +673,58 @@ function DormTab({ id }: { id: string }) {
               </CardContent>
             </Card>
           )}
+          {manage && d.room && (
+            <DormLessonForm studentId={id} onSaved={() => setVersion((v) => v + 1)} />
+          )}
+        </div>
+      )}
+    </TabData>
+  );
+}
+
+function AttendanceTab({ id }: { id: string }) {
+  return (
+    <TabData<StudentAttendance>
+      path={`/api/students/${id}/attendance`}
+      empty={(d) => d.records.length === 0}
+      emptyTitle={at.noRecords}
+    >
+      {(d) => (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <Card className="p-4">
+              <p className="text-xs text-muted-foreground">
+                {at.percent} · {at.last4}
+              </p>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {d.percent === null ? "—" : `${String(d.percent).replace(".", ",")}%`}
+              </p>
+            </Card>
+            {(["keldi", "kechikdi", "kelmadi", "sababli"] as const).map((k) => (
+              <Card key={k} className="p-4">
+                <p className="text-xs text-muted-foreground">{at.status[k]}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums">{d.counts[k]}</p>
+              </Card>
+            ))}
+          </div>
+          <Card>
+            <CardContent className="pt-5">
+              <ul className="divide-y">
+                {d.records.map((r) => (
+                  <li
+                    key={`${r.date}|${r.lesson}|${r.subject}`}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <span className="w-20 tabular-nums">{dateLabel(r.date)}</span>
+                    <span className="min-w-0 flex-1 text-sm">
+                      {t.scheduleApi.lesson(r.lesson)} · {r.subject}
+                    </span>
+                    <Badge variant={statusBadge[r.status]}>{at.status[r.status]}</Badge>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         </div>
       )}
     </TabData>
@@ -666,6 +800,7 @@ export function StudentProfile({
     { value: "moliya", label: s.tabs.finance, icon: Wallet },
     { value: "yotoqxona", label: s.tabs.dorm, icon: BedDouble },
     { value: "testlar", label: s.tabs.tests, icon: ClipboardList },
+    { value: "davomat", label: t.attendanceApi.childAttendance, icon: CalendarCheck },
     ...(manage
       ? [
           { value: "hisobot", label: s.tabs.report, icon: FileText },
@@ -798,7 +933,10 @@ export function StudentProfile({
                 <FinanceTab id={id} />
               </TabsContent>
               <TabsContent value="yotoqxona">
-                <DormTab id={id} />
+                <DormTab id={id} manage={manage} />
+              </TabsContent>
+              <TabsContent value="davomat">
+                <AttendanceTab id={id} />
               </TabsContent>
               <TabsContent value="testlar">
                 <TestsTab id={id} />

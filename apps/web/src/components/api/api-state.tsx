@@ -14,8 +14,11 @@ export function useMutation() {
   const { push } = useToast();
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  /** Natija: ok — muvaffaqiyat (204 bo'sh javob ham), data — javob tanasi */
-  const run = async <T,>(fn: () => Promise<T>, ok: string): Promise<{ ok: boolean; data?: T }> => {
+  /** Natija: ok — muvaffaqiyat (204 bo'sh javob ham), data — javob tanasi, error — API xatosi */
+  const run = async <T,>(
+    fn: () => Promise<T>,
+    ok: string,
+  ): Promise<{ ok: boolean; data?: T; error?: ApiRequestError }> => {
     setBusy(true);
     setFieldErrors({});
     try {
@@ -27,7 +30,7 @@ export function useMutation() {
         e instanceof ApiRequestError ? e : new ApiRequestError("INTERNAL", t.api.unknown, 0);
       if (err.details) setFieldErrors(err.details);
       push({ kind: "error", title: err.message });
-      return { ok: false };
+      return { ok: false, error: err };
     } finally {
       setBusy(false);
     }
@@ -37,7 +40,7 @@ export function useMutation() {
   return { run, act, busy, fieldErrors, setFieldErrors };
 }
 
-/** Yuklanish / xato / bo'sh holat */
+/** Yuklanish / xato / bo'sh holat (umumiy: Sozlamalar, O'quvchilar, Jadval, Davomat) */
 export function LoadState({
   loading,
   error,

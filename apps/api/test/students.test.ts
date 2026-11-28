@@ -405,6 +405,7 @@ describe("Direktor dashboard", () => {
       revenueMonth: 2_200_000,
       // Kamron 500 000 + Bobur 850 000 + 100 000 (arxivlangan Aziza hisoblanmaydi)
       debt: { amount: 1_450_000, students: 2 },
+      attendanceToday: expect.objectContaining({ percent: null, records: 0 }),
     });
   });
 

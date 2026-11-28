@@ -47,7 +47,7 @@ toshbekovschool/
 | O'quvchi | O'quvchi kabineti: 2 ta fan, 2 ta AI mentor, testlar, natijalar, o'quv rejasi, dars jadvali, menyu |
 
 ### 2.1 Kabinetlar va marshrutlar
-Har rolning o'z kabineti, o'z layout'i, o'z bosh sahifasi va «Profilim» sahifasi bor. Rolni login aniqlaydi (12-bosqich) va foydalanuvchi o'z kabinetiga yo'naltiriladi (`/` → rol kabineti). Dev rejimida rol yuqoridagi «Rol: …» tugmasi bilan almashtiriladi; productionda bu tugma yo'q.
+Har rolning o'z kabineti, o'z layout'i, o'z bosh sahifasi va «Profilim» sahifasi bor. Rolni login aniqlaydi (4-bosqich) va foydalanuvchi o'z kabinetiga yo'naltiriladi (`/` → rol kabineti). Dev rejimida rol yuqoridagi «Rol: …» tugmasi bilan almashtiriladi; productionda bu tugma yo'q.
 
 | Rol | Marshrut | Layout | Bo'limlar | Profilim |
 |---|---|---|---|---|

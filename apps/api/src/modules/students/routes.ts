@@ -265,6 +265,8 @@ export async function studentsRoutes(app: FastifyInstance) {
         status: l.status,
         sleep: l.sleep,
         wake: l.wake,
+        lesson: l.lesson,
+        lessonSource: (l.lessonSource as "davomat" | "qolda" | null) ?? null,
       })),
     };
   });

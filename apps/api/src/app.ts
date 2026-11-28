@@ -4,10 +4,12 @@ import type { Health } from "@toshbekov/shared";
 import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
+import { attendanceRoutes } from "./modules/attendance/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { studentsRoutes } from "./modules/students/routes";
+import { timetableRoutes } from "./modules/timetable/routes";
 
 export type AppOptions = {
   /** Dev "rolni almashtirish" (x-dev-role). Productionda doim o'chiq. */
@@ -53,6 +55,8 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(parentsRoutes, { prefix: "/api/parents" });
   await app.register(meRoutes, { prefix: "/api/me" });
   await app.register(dashboardRoutes, { prefix: "/api/dashboard" });
+  await app.register(timetableRoutes, { prefix: "/api/timetable" });
+  await app.register(attendanceRoutes, { prefix: "/api" });
 
   return app;
 }

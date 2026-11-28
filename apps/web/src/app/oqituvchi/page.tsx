@@ -1,8 +1,14 @@
-import { TeacherCabinet } from "@/components/role/teacher-cabinet";
+import { TeacherToday } from "@/components/attendance/teacher-views";
+import { PageHeader } from "@/components/layout/page-header";
 import { t } from "@/i18n";
 
-export const metadata = { title: t.nav.items.teacherCabinet };
+export const metadata = { title: t.roleNav.today };
 
-export default function TeacherCabinetPage() {
-  return <TeacherCabinet />;
+export default function TeacherTodayPage() {
+  return (
+    <>
+      <PageHeader title={t.roleNav.today} />
+      <TeacherToday />
+    </>
+  );
 }

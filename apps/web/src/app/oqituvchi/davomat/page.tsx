@@ -1,7 +1,18 @@
-import { TeacherCabinet } from "@/components/role/teacher-cabinet";
+import { Suspense } from "react";
+import { TeacherAttendance } from "@/components/attendance/teacher-views";
+import { PageHeader } from "@/components/layout/page-header";
+import { t } from "@/i18n";
 
-export const metadata = { title: "Davomat" };
+export const metadata = { title: t.attendanceApi.attTitle };
 
-export default function Page() {
-  return <TeacherCabinet section="attendance" />;
+export default function TeacherAttendancePage() {
+  return (
+    <>
+      <PageHeader title={t.attendanceApi.attTitle} />
+      {/* useSearchParams (dars va sana havolada) — Suspense ichida */}
+      <Suspense>
+        <TeacherAttendance />
+      </Suspense>
+    </>
+  );
 }
