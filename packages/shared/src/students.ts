@@ -116,7 +116,16 @@ export type StudentFinance = {
 
 export type StudentDorm = {
   room: { number: string; floor: number; group: "qiz" | "ogil" } | null;
-  logs: { id: string; date: string; status: string; sleep: string | null; wake: string | null }[];
+  logs: {
+    id: string;
+    date: string;
+    status: string;
+    sleep: string | null;
+    wake: string | null;
+    /** "Darsga tushish" vaqti va manbasi (davomat — 1-dars davomatidan; qolda — tarbiyachi) */
+    lesson: string | null;
+    lessonSource: "davomat" | "qolda" | null;
+  }[];
 };
 
 export type StudentTests = {
@@ -192,6 +201,13 @@ export type DashboardSummary = {
   staff: { teachers: number; staff: number; total: number };
   revenueMonth: number;
   debt: { amount: number; students: number };
+  /** Bugungi davomat: (keldi + kechikdi) / belgilanganlar; belgilanmagan bo'lsa percent = null */
+  attendanceToday: {
+    percent: number | null;
+    records: number;
+    lessonsMarked: number;
+    lessons: number;
+  };
 };
 
 /** "Ota-ona kabineti → farzandlarim" */

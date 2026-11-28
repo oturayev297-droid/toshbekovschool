@@ -3,7 +3,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import type { MyChild } from "@toshbekov/shared";
-import { LoadState } from "@/components/api/load-state";
+import { LoadState } from "@/components/api/api-state";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { t } from "@/i18n";
 import { useApi } from "@/lib/api";

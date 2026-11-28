@@ -15,7 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import type { DashboardSummary } from "@toshbekov/shared";
-import { LoadState } from "@/components/api/load-state";
+import { LoadState } from "@/components/api/api-state";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { t } from "@/i18n";
@@ -91,8 +91,15 @@ export function DirectorDashboard() {
             />
             <StatCard
               label={d.attendance}
-              value={d.soon}
-              hint={d.soonStage(3)}
+              value={
+                q.data.attendanceToday.percent === null
+                  ? "—"
+                  : `${String(q.data.attendanceToday.percent).replace(".", ",")}%`
+              }
+              hint={d.attendanceHint(
+                q.data.attendanceToday.lessonsMarked,
+                q.data.attendanceToday.lessons,
+              )}
               icon={CalendarCheck}
               tone="success"
             />
@@ -125,7 +132,6 @@ export function DirectorDashboard() {
           <SoonCard title={c.chart.title} stage={c.chart.stage} icon={TrendingUp} />
         </div>
         <SoonCard title={c.alerts.title} stage={c.alerts.stage} icon={Sparkles} />
-        <SoonCard title={c.attendance.title} stage={c.attendance.stage} icon={CalendarCheck} />
         <SoonCard title={c.dorm.title} stage={c.dorm.stage} icon={Moon} />
         <SoonCard title={c.payments.title} stage={c.payments.stage} icon={Receipt} />
       </div>

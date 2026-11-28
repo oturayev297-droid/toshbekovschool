@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
 import { t } from "@/i18n";
-import { FieldError, LoadState, useMutation } from "@/components/api/load-state";
+import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { api, useApi } from "@/lib/api";
 import { formatSom } from "@/lib/format";
 import { cn } from "@/lib/utils";

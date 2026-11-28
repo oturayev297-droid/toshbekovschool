@@ -86,6 +86,15 @@ toshbekovschool/
 - Dev: `x-dev-user` (aniq foydalanuvchi nomidan; productionda e'tiborsiz).
 **Qabul:** ota-ona boshqa farzandni ko'ra olmaydi, 2-fan va 2-ota-ona cheklovlari (avtotest); Chrome'da har tugma.
 
+### 3b — Dars jadvali va davomat (`bosqich-3b-jadval-davomat`)
+- Dars jadvali (haftalik shablon; direktor/zavuch): sinf, o'qituvchi yoki xona bo'yicha ko'rinish; dars qo'shish, tahrirlash, o'chirish. To'qnashuv (sinf, o'qituvchi, xona) — 409, o'zbekcha xabar qaysi dars bilan to'qnashganini aytadi; DB unikal cheklovlari ham bor.
+- O'qituvchi kabineti: Bugun, Guruhlarim, Davomat (keldi / kelmadi / kech qoldi / sababli; saqlash va tahrirlash), Dars jadvali. Boshqa o'qituvchi darsiga API 403.
+- Zavuch: sinflar bo'yicha davomat (kun/hafta), belgilanmagan darslar va shu yerdan belgilash. O'quvchisi yo'q darslar hisobga kirmaydi.
+- O'quvchi: haftalik jadval va bugungi darslar (o'z sinfi va 2 ta fani). Ota-ona: farzand profilida «Davomat» tabi.
+- Direktor dashboard: «Bugungi davomat» haqiqiy.
+- Yotoqxona: «darsga tushish» 1-dars davomatidan avtomatik (keldi — 1-dars boshlanishi; kech qoldi — belgilangan vaqt); davomat bo'lmasa tarbiyachi/direktor qo'lda (zaxira, kelajak sanasi rad etiladi).
+**Qabul:** jadval to'qnashuvlari, boshqa o'qituvchi davomati 403, ota-ona faqat o'z farzandi, 1-dars davomatidan «darsga tushish» (avtotest); Chrome'da har tugma.
+
 ### 4 — Fanlar (2 ta qoidasi) va moliya
 **Ish:** fanlar/yo'nalishlar, `student_subjects` da **aniq 2 ta** cheklovi (DB va API darajasida), narx fan bo'yicha, oylik to'lov rejasi, to'lov kiritish, qarzdorlik hisobi, qarzdorlar ro'yxati.
 **Qabul:** 3-fan qo'shib bo'lmaydi; qarz to'g'ri hisoblanadi (misol hisoblar bilan test).
@@ -159,5 +168,6 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 1b — Kabinetlar maketi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27) |
 | 1c — Har rolga alohida kabinet | `bosqich-1c` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-1c`) |
 | 2 — DB va API asosi | `bosqich-2-baza-api` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-2`) |
-| 3a — O'quvchilar va ota-onalar | `bosqich-3a-oquvchilar` | ko'rib chiqishda (2026-11-28) |
+| 3a — O'quvchilar va ota-onalar | `bosqich-3a-oquvchilar` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-3a`) |
+| 3b — Dars jadvali va davomat | `bosqich-3b-jadval-davomat` | ko'rib chiqishda (2026-11-29) |
 | 3–13 | — | kutilmoqda |

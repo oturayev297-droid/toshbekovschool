@@ -1,4 +1,4 @@
-import { StudentProfile } from "@/components/students/student-profile";
+import { StudentProfile } from "@/components/students/profile/student-profile";
 
 export const metadata = { title: "O'quvchi profili" };
 

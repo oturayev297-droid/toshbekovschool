@@ -1,6 +1,15 @@
 // `pnpm seed:sample` — namunaviy ma'lumot (isSample = true). Qayta ishga tushirsa — avval eski
 // namunani o'chiradi (`seed:reset` bilan bir xil), keyin yangidan yaratadi. Haqiqiy ma'lumotga tegmaydi.
 import { PrismaClient } from "@prisma/client";
+import {
+  addDays,
+  type AttendanceStatus,
+  dayIndex,
+  LESSONS,
+  tashkentTime,
+  tashkentToday,
+} from "@toshbekov/shared";
+import { applyFirstLesson } from "../../src/lib/dorm-lesson";
 import { ROOM_BY_SUBJECT, STAFF, STUDENTS, SUBJECTS, TEACHERS, TOPICS, USERS } from "./data";
 import { resetSample } from "./lib";
 
@@ -245,6 +254,64 @@ async function main() {
     }
   }
 
+  // 10. Davomat: oxirgi 2 haftaning o'tgan dars kunlari (har ~8-dars belgilanmagan qoldiriladi —
+  // zavuch nazorati uchun). 1-dars davomati yotoqxonadagi "darsga tushish" vaqtini to'ldiradi.
+  const today = tashkentToday();
+  const nowTime = tashkentTime();
+  const entries = await prisma.timetableEntry.findMany({
+    where: { isSample: true },
+    include: { subject: { select: { id: true } } },
+  });
+  const roster = new Map<string, string[]>();
+  const rosterOf = async (classId: string, subjectId: string) => {
+    const key = `${classId}|${subjectId}`;
+    if (!roster.has(key))
+      roster.set(
+        key,
+        (
+          await prisma.student.findMany({
+            where: { classId, archivedAt: null, subjects: { some: { subjectId } } },
+            select: { id: true },
+            orderBy: { fullName: "asc" },
+          })
+        ).map((s) => s.id),
+      );
+    return roster.get(key)!;
+  };
+  let attendanceRows = 0;
+  let n = 0;
+  for (let back = 13; back >= 0; back--) {
+    const date = addDays(today, -back);
+    const day = dayIndex(date);
+    if (day === null) continue;
+    for (const e of entries.filter((x) => x.day === day)) {
+      if (date === today && LESSONS[e.lesson - 1].start > nowTime) continue;
+      n++;
+      if (n % 8 === 0) continue; // belgilanmagan dars
+      const ids = await rosterOf(e.classId, e.subjectId);
+      const marks = ids.map((studentId, i) => {
+        const k = (n + i) * 7;
+        const status: AttendanceStatus =
+          k % 29 === 0 ? "kelmadi" : k % 17 === 0 ? "kechikdi" : k % 37 === 0 ? "sababli" : "keldi";
+        return { studentId, status };
+      });
+      if (!marks.length) continue;
+      await prisma.attendance.createMany({
+        data: marks.map((m) => ({
+          entryId: e.id,
+          studentId: m.studentId,
+          date: new Date(`${date}T00:00:00Z`),
+          status: m.status,
+          isSample,
+        })),
+      });
+      attendanceRows += marks.length;
+      if (e.lesson === 1) await applyFirstLesson(prisma, date, marks);
+    }
+  }
+  // Davomatdan yaratilgan yotoqxona yozuvlari ham namunaviy (faqat namunaviy o'quvchilarniki)
+  await prisma.dormLog.updateMany({ where: { student: { isSample: true } }, data: { isSample } });
+
   const counts = {
     sinflar: classes.size,
     fanlar: subjects.size,
@@ -255,6 +322,7 @@ async function main() {
     xodimlar: STAFF.length,
     "test natijalari": 14,
     "dars jadvali (dars)": lessons,
+    "davomat (yozuv)": attendanceRows,
     foydalanuvchilar: users.size,
   };
   console.warn("Namunaviy ma'lumot yaratildi:");

@@ -1,7 +1,8 @@
-import { StudentCabinet } from "@/components/role/student-cabinet";
+import { MyTimetable } from "@/components/attendance/teacher-views";
+import { t } from "@/i18n";
 
-export const metadata = { title: "Dars jadvali" };
+export const metadata = { title: t.scheduleApi.title };
 
-export default function Page() {
-  return <StudentCabinet section="schedule" />;
+export default function StudentSchedulePage() {
+  return <MyTimetable detail="student" />;
 }

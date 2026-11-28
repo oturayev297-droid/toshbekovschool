@@ -7,7 +7,7 @@ import {
   type StudentInput,
   type StudentLookups,
 } from "@toshbekov/shared";
-import { FieldError, LoadState, useMutation } from "@/components/api/load-state";
+import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";

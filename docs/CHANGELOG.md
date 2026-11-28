@@ -120,3 +120,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Ota-onalar: 1–2 ta bog'lash/ajratish (API 409 + DB triggeri), ro'yxat, Telegram ulanish kodi; ota-ona kabineti — farzandlarim va farzand profili (begona farzand → 404).
 - Profil tablari haqiqiy ma'lumotdan (Umumiy, Fanlar, Moliya, Yotoqxona, Testlar), moduli yo'qlar «Tez orada»; direktor dashboardida 4 ta haqiqiy karta.
 - Migratsiya: `students.archivedAt`, ota-ona Telegram kodi, `student_parent_max2` triggeri; dev `x-dev-user`; 23 ta yangi avtotest (jami 55).
+
+## Bosqich 3b — Dars jadvali va davomat (2026-11-29)
+
+- Dars jadvali API va muharriri (sinf/o'qituvchi/xona bo'yicha): qo'shish, tahrirlash, o'chirish; to'qnashuv 409 — qaysi dars bilan ekanini aytadi.
+- Davomat: o'qituvchi faqat o'z darsiga (boshqasiga 403), 4 holat (keldi / kelmadi / kech qoldi / sababli), saqlash va tahrirlash; zavuch nazorati (kun/hafta, belgilanmaganlar).
+- O'quvchi jadvali va bugungi darslari, ota-ona uchun farzand davomati, dashboardda «Bugungi davomat».
+- Yotoqxona «darsga tushish» 1-dars davomatidan avtomatik, qo'lda — zaxira; migratsiya: «sababli» holati, `lessonSource`; 21 ta yangi avtotest (jami 76).
