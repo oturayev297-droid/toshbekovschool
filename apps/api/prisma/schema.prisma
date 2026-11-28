@@ -1,3 +1,6 @@
+// ToshbekovSchool — ma'lumotlar bazasi sxemasi (PLAN.md 4-bo'lim + 3.10 dars jadvali/davomat).
+// Namunaviy ma'lumot `isSample = true` bilan belgilanadi: `pnpm seed:reset` faqat shularni o'chiradi.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,9 +10,530 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Bosqich 0: ulanishni tekshirish uchun minimal model.
+// --- Enumlar ---
+
+enum Role {
+  direktor
+  zavuch
+  admin
+  oqituvchi
+  tarbiyachi
+  psixolog
+  oshpaz
+  otaona
+  oquvchi
+}
+
+enum Gender {
+  qiz
+  ogil
+}
+
+enum SubjectGroup {
+  asosiy
+  boshlangich
+}
+
+enum DormGroup {
+  qiz
+  ogil
+}
+
+enum DormStatus {
+  uxladi
+  uxlamadi
+  belgilanmagan
+}
+
+enum AttendanceStatus {
+  keldi
+  kechikdi
+  kelmadi
+}
+
+enum DeliveryStatus {
+  kutilmoqda
+  yetkazildi
+  navbatda
+  xato
+  bekor
+}
+
+enum SalaryStatus {
+  tolandi
+  kutilmoqda
+  kechikdi
+}
+
+// --- Bosqich 0 ---
+
 model AppMeta {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// --- Foydalanuvchilar va rollar ---
+
+model User {
+  id        String   @id @default(uuid())
+  fullName  String
+  login     String?  @unique
+  phone     String?
+  role      Role
+  active    Boolean  @default(true)
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  teacher       Teacher?
+  parent        Parent?
+  student       Student?
+  telegramLinks TelegramLink[]
+
+  @@map("users")
+}
+
+// --- Maktab tuzilmasi (Sozlamalardan tahrirlanadi) ---
+
+model SchoolClass {
+  id        String   @id @default(uuid())
+  grade     Int
+  letter    String
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  students  Student[]
+  timetable TimetableEntry[]
+
+  @@unique([grade, letter])
+  @@map("classes")
+}
+
+model Subject {
+  id        String       @id @default(uuid())
+  name      String       @unique
+  /// Oylik narx, so'm. Oylik to'lov = tanlangan 2 ta fan narxi yig'indisi
+  price     Int
+  group     SubjectGroup @default(asosiy)
+  active    Boolean      @default(true)
+  isSample  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  studentSubjects StudentSubject[]
+  teachers        Teacher[]
+  timetable       TimetableEntry[]
+  tests           Test[]
+
+  @@map("subjects")
+}
+
+/// O'quv xonalari (dars jadvali uchun)
+model Room {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  isSample Boolean @default(false)
+
+  timetable TimetableEntry[]
+
+  @@map("rooms")
+}
+
+model DormRoom {
+  id        String    @id @default(uuid())
+  /// 3 xonali raqam, birinchi raqam — qavat (201 → 2-qavat)
+  number    String    @unique
+  group     DormGroup
+  floor     Int
+  capacity  Int       @default(2)
+  isSample  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  students Student[]
+
+  @@map("dorm_rooms")
+}
+
+/// Kalit-qiymat sozlamalar (masalan "dorm": { shiftStart, shiftEnd, undoSeconds })
+model SchoolSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("school_settings")
+}
+
+// --- Odamlar ---
+
+model Student {
+  id         String    @id @default(uuid())
+  fullName   String
+  gender     Gender
+  birthDate  DateTime?
+  enrolledAt DateTime  @default(now())
+  classId    String?
+  dormRoomId String?
+  userId     String?   @unique
+  isSample   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+
+  class         SchoolClass?     @relation(fields: [classId], references: [id], onDelete: Restrict)
+  dormRoom      DormRoom?        @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
+  user          User?            @relation(fields: [userId], references: [id])
+  parents       StudentParent[]
+  subjects      StudentSubject[]
+  payments      Payment[]
+  tuitionPlans  TuitionPlan[]
+  dormLogs      DormLog[]
+  attempts      TestAttempt[]
+  attendance    Attendance[]
+  conversations AiConversation[]
+  aiReports     AiReport[]
+
+  @@map("students")
+}
+
+model Parent {
+  id             String   @id @default(uuid())
+  fullName       String
+  phone          String
+  telegramLinked Boolean  @default(false)
+  userId         String?  @unique
+  isSample       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user     User?           @relation(fields: [userId], references: [id])
+  children StudentParent[]
+
+  @@map("parents")
+}
+
+model StudentParent {
+  studentId String
+  parentId  String
+  relation  String?
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent  Parent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, parentId])
+  @@map("student_parent")
+}
+
+/// Har o'quvchi aniq 2 ta fan: slot 1 yoki 2 (DB CHECK) + (studentId, slot) unikal → ko'pi bilan 2 ta.
+/// "Aniq 2 ta" API darajasida tekshiriladi (4-bosqich).
+model StudentSubject {
+  studentId String
+  subjectId String
+  slot      Int
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+
+  @@id([studentId, subjectId])
+  @@unique([studentId, slot])
+  @@map("student_subjects")
+}
+
+model Teacher {
+  id        String   @id @default(uuid())
+  fullName  String
+  phone     String?
+  subjectId String?
+  salary    Int
+  rating    Float?
+  userId    String?  @unique
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  subject   Subject?         @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  user      User?            @relation(fields: [userId], references: [id])
+  timetable TimetableEntry[]
+  salaries  Salary[]
+  tests     Test[]
+
+  @@map("teachers")
+}
+
+model Staff {
+  id         String   @id @default(uuid())
+  fullName   String
+  position   String
+  department String
+  shift      String?
+  salary     Int
+  phone      String?
+  isSample   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  salaries Salary[]
+
+  @@map("staff")
+}
+
+// --- Moliya ---
+
+model TuitionPlan {
+  id        String  @id @default(uuid())
+  studentId String
+  /// "2026-11"
+  month     String
+  amount    Int
+  isSample  Boolean @default(false)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, month])
+  @@map("tuition_plans")
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  studentId String
+  month     String
+  amount    Int
+  method    String
+  paidAt    DateTime
+  isSample  Boolean  @default(false)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, month])
+  @@map("payments")
+}
+
+model Salary {
+  id        String       @id @default(uuid())
+  teacherId String?
+  staffId   String?
+  month     String
+  amount    Int
+  status    SalaryStatus @default(kutilmoqda)
+  paidAt    DateTime?
+  isSample  Boolean      @default(false)
+
+  teacher Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  staff   Staff?   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@map("salaries")
+}
+
+// --- Dars jadvali va davomat (PLAN 3.10) ---
+
+/// To'qnashuv nazorati DB darajasida: bir sinf, bir o'qituvchi, bir xona — bir vaqtda bitta dars
+model TimetableEntry {
+  id        String  @id @default(uuid())
+  classId   String
+  /// 0 = Dushanba … 5 = Shanba
+  day       Int
+  /// 1 … 6
+  lesson    Int
+  subjectId String
+  teacherId String
+  roomId    String
+  isSample  Boolean @default(false)
+
+  class      SchoolClass  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject    Subject      @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  teacher    Teacher      @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  room       Room         @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  attendance Attendance[]
+
+  @@unique([classId, day, lesson])
+  @@unique([teacherId, day, lesson])
+  @@unique([roomId, day, lesson])
+  @@map("timetable")
+}
+
+model Attendance {
+  id        String           @id @default(uuid())
+  entryId   String
+  studentId String
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  markedAt  DateTime         @default(now())
+  isSample  Boolean          @default(false)
+
+  entry   TimetableEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  student Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, studentId, date])
+  @@map("attendance")
+}
+
+// --- Yotoqxona ---
+
+model DormShift {
+  id            String    @id @default(uuid())
+  date          DateTime  @db.Date
+  group         DormGroup
+  dutyName      String
+  assistantName String
+  isSample      Boolean   @default(false)
+
+  @@unique([date, group])
+  @@map("dorm_shifts")
+}
+
+model DormLog {
+  id          String     @id @default(uuid())
+  studentId   String
+  /// Smena boshlangan kun
+  date        DateTime   @db.Date
+  status      DormStatus @default(belgilanmagan)
+  sleep       String?
+  wake        String?
+  lesson      String?
+  checkedAt   String?
+  /// Salomatlik ma'lumoti — faqat direktor/tarbiyachi/psixolog (healthNotes)
+  reason      String?
+  reasonNote  String?
+  notifiedAt  DateTime?
+  cancelledAt DateTime?
+  isSample    Boolean    @default(false)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
+  @@map("dorm_logs")
+}
+
+// --- Oshxona ---
+
+model MealMenu {
+  id        String    @id @default(uuid())
+  weekStart DateTime  @db.Date
+  /// 0 = Dushanba … 6 = Yakshanba
+  day       Int
+  breakfast String
+  lunch     String
+  snack     String
+  dinner    String
+  sentAt    DateTime?
+  isSample  Boolean   @default(false)
+
+  @@unique([weekStart, day])
+  @@map("meal_menus")
+}
+
+// --- Testlar ---
+
+model Test {
+  id        String   @id @default(uuid())
+  subjectId String
+  teacherId String?
+  topic     String
+  title     String
+  minutes   Int
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  subject   Subject       @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  teacher   Teacher?      @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  questions Question[]
+  attempts  TestAttempt[]
+
+  @@map("tests")
+}
+
+model Question {
+  id      String @id @default(uuid())
+  testId  String
+  text    String
+  /// single | short
+  type    String
+  options Json?
+  answer  String
+
+  test Test @relation(fields: [testId], references: [id], onDelete: Cascade)
+
+  @@map("questions")
+}
+
+model TestAttempt {
+  id          String   @id @default(uuid())
+  testId      String
+  studentId   String
+  score       Int
+  correct     Int
+  total       Int
+  minutes     Int
+  submittedAt DateTime
+  isSample    Boolean  @default(false)
+
+  test    Test    @relation(fields: [testId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("test_attempts")
+}
+
+// --- AI ---
+
+model AiConversation {
+  id        String   @id @default(uuid())
+  studentId String
+  subject   String
+  createdAt DateTime @default(now())
+
+  student  Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String   @id @default(uuid())
+  conversationId String
+  /// student | mentor
+  sender         String
+  text           String
+  createdAt      DateTime @default(now())
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_messages")
+}
+
+model AiReport {
+  id        String   @id @default(uuid())
+  /// kunlik | haftalik | oylik | yillik | oquvchi_haftalik
+  kind      String
+  studentId String?
+  period    String
+  content   Json
+  createdAt DateTime @default(now())
+
+  student Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("ai_reports")
+}
+
+// --- Telegram ---
+
+model TelegramLink {
+  id        String    @id @default(uuid())
+  userId    String
+  chatId    String?
+  code      String?   @unique
+  linkedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_links")
+}
+
+model NotificationLog {
+  id        String         @id @default(uuid())
+  /// dorm | menu | test | payment | ai
+  kind      String
+  recipient String
+  payload   Json
+  status    DeliveryStatus @default(kutilmoqda)
+  attempts  Int            @default(0)
+  sendAfter DateTime?
+  sentAt    DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([status, sendAfter])
+  @@map("notifications_log")
 }
