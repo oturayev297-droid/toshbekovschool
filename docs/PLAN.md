@@ -126,6 +126,7 @@ Qoidalar:
 - Mentor o'quvchi darajasi, test natijalari va zaif mavzularini biladi.
 - Har mentor suhbati saqlanadi; o'qituvchi/ota-ona uchun faollik statistikasi (necha daqiqa, qaysi mavzu).
 - Xavfsizlik: bolalar uchun mos javoblar, mavzudan chiqmaslik, shaxsiy ma'lumot so'ramaslik.
+- Direktor boshqaruvi (AI Markaz → «AI mentorlar»): yoqish/o'chirish, kunlik xabar limiti, faollik statistikasi, qoidalar ko'rinishi. Suhbat tarixini faqat direktor ko'radi; har ko'rish «Ko'rildi» jurnaliga yoziladi (o'chirilmaydi).
 
 ### 3.8 AI Xodim (hisobotchi)
 - Maktab ishini nazorat qiladi: to'lovlar, qarzdorlik, oyliklar, davomat, yotoqxona.
@@ -137,7 +138,7 @@ Qoidalar:
 - Direktor: AI Xodim hisobotlari.
 - Ota-ona: haftalik AI tahlil, haftalik menyu, yotoqxona xabari (darhol), test natijasi, to'lov eslatmasi.
 - Ota-ona ulanishi: profildan bir martalik kod → bot orqali bog'lanadi.
-- Xabar yuborish jurnali (kimga, qachon, holat) — ishonchlilik uchun.
+- Xabar yuborish jurnali (kimga, qachon, holat, qayta yuborish) — Sozlamalar → Telegram; ishonchlilik uchun.
 
 ### 3.10 Dars jadvali
 - Jadval: sinf × kun × dars (vaqt) × fan × o'qituvchi × xona.

@@ -10,7 +10,14 @@ import { cn } from "@/lib/utils";
  * "Rol: …" — faqat dev rejimida. Tanlansa rol saqlanadi va shu rol kabinetiga o'tiladi.
  * Productionda ko'rinmaydi: rolni login aniqlaydi (12-bosqich).
  */
-export function RoleSwitcher({ className }: { className?: string }) {
+export function RoleSwitcher({
+  className,
+  floating = false,
+}: {
+  className?: string;
+  /** Mobil: pastki o'ng burchakda suzuvchi kichik tugma */
+  floating?: boolean;
+}) {
   const role = useRole();
   const router = useRouter();
   if (!DEV_ROLE_SWITCH || !role) return null;
@@ -20,6 +27,8 @@ export function RoleSwitcher({ className }: { className?: string }) {
       title={t.roleSwitch.hint}
       className={cn(
         "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-warning/60 bg-warning-soft/40 pr-2 pl-3 text-xs font-semibold text-warning",
+        floating &&
+          "fixed right-3 z-40 h-8 border-solid bg-card/95 pr-1.5 pl-2.5 shadow-overlay backdrop-blur",
         className,
       )}
     >

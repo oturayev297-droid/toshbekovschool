@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { type CabinetRole, ROLE_NAV } from "@/config/nav";
+import { RoleSwitcher } from "@/components/role/role-switcher";
 import { t } from "@/i18n";
 import { Sidebar } from "./sidebar";
 import { Topbar, type ShellUser } from "./topbar";
@@ -28,6 +29,7 @@ export function StaffShell({
         {t.shell.skip}
       </a>
       <Sidebar items={items} />
+      <RoleSwitcher floating className="bottom-4 md:hidden" />
       <div className="lg:pl-64">
         <Topbar items={items} user={user} search={search} />
         <main id="main" className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:py-8">

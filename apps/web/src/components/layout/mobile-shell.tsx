@@ -50,7 +50,7 @@ export function MobileShell({
             <p className="truncate text-sm leading-tight font-bold text-primary">{t.brand}</p>
             <p className="truncate text-xs text-muted-foreground">{user.subtitle}</p>
           </div>
-          <RoleSwitcher />
+          <RoleSwitcher className="hidden md:inline-flex" />
           <Link
             href={user.profileHref}
             aria-label={t.roleNav.profile}
@@ -86,6 +86,7 @@ export function MobileShell({
         </main>
       </div>
 
+      <RoleSwitcher floating className="bottom-[5.25rem] md:hidden" />
       <nav
         aria-label={t.cabinet.sections}
         className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"

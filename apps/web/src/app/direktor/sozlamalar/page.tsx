@@ -7,6 +7,7 @@ import {
 } from "@/components/settings/settings-panels";
 import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
+import { MessageLog } from "@/components/settings/message-log";
 import { MessageTemplates } from "@/components/messages/message-templates";
 import { HashTabs } from "@/components/ui/hash-tabs";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,7 +37,10 @@ export default function SettingsPage() {
           <DormPanel />
         </TabsContent>
         <TabsContent value="telegram">
-          <TelegramPanel />
+          <div className="space-y-6">
+            <TelegramPanel />
+            <MessageLog />
+          </div>
         </TabsContent>
         <TabsContent value="shablonlar">
           <MessageTemplates />

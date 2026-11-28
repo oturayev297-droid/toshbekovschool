@@ -100,3 +100,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Kabinet bo'limlari alohida marshrutlarga ajratildi (`/oqituvchi/guruhlar`, `/zavuch/sifat` …); `/` joriy rol kabinetiga yo'naltiradi.
 - «Maket» guruhi olib tashlandi; rolni almashtirish faqat dev rejimida «Rol: …» tugmasi bilan; boshqa rol sahifasida «Ruxsat yo'q».
 - «Xabar namunalari» → Sozlamalar → «Xabar shablonlari» (`#shablonlar` havolasi bilan).
+
+### Bosqich 1c — to'ldirish (2026-11-28)
+
+- AI Markaz → «AI mentorlar»: 9 mentor, xavfsizlik qoidalari, yoqish/o'chirish, kunlik limit, statistika, suhbat tarixi va «Ko'rildi» jurnali.
+- Sozlamalar → Telegram → «Xabar jurnali» (filtr, qayta yuborish); yangi shablonlar: to'lov eslatmasi, haftalik AI tahlil.
+- Mobilda dev «Rol» tugmasi sarlavhadan suzuvchi kichik tugmaga ko'chdi; yotoqxona «Muammolar» ro'yxati joyida ekani tasdiqlandi.

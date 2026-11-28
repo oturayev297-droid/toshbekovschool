@@ -1,7 +1,8 @@
 import { Info } from "lucide-react";
 import { type ChatItem, ChatPreview } from "@/components/messages/chat-preview";
 import { Card } from "@/components/ui/card";
-import { testList } from "@/mock/data";
+import { students, testList, weeklyAiReport } from "@/mock/data";
+import { formatSom } from "@/lib/format";
 import { dormStudents } from "@/mock/dorm";
 import { currentWeek } from "@/mock/kitchen";
 
@@ -101,6 +102,51 @@ const test: ChatItem[] = [
   },
 ];
 
+// To'lov eslatmasi: qarzi bor birinchi o'quvchi (mock ro'yxatidan)
+const debtor = students.find((s) => s.paymentStatus === "qarz") ?? students[0];
+const payment: ChatItem[] = [
+  { kind: "date", label: "3-dekabr, payshanba" },
+  {
+    kind: "bot",
+    time: "10:00",
+    text: (
+      <>
+        💳 {b("To'lov eslatmasi")}
+        {NL2}
+        {debtor.fullName} ({debtor.grade}){NL}Dekabr oyi: {b(formatSom(debtor.monthlyFee))}
+        {NL}To&apos;langan: {formatSom(debtor.paid)}
+        {NL}Qoldiq: {b(formatSom(debtor.monthlyFee - debtor.paid))}
+        {NL2}To&apos;lov muddati: 10-dekabr. Savollar bo&apos;lsa, buxgalteriyaga yozing.
+      </>
+    ),
+    buttons: [["To'lov tafsilotlari", "Buxgalteriya bilan bog'lanish"]],
+  },
+];
+
+const weekly: ChatItem[] = [
+  { kind: "date", label: "28-noyabr, shanba" },
+  {
+    kind: "bot",
+    time: "18:00",
+    text: (
+      <>
+        ✨ {b("Haftalik AI tahlil")} · {weeklyAiReport.week}
+        {NL2}Aziza Karimova (9-A)
+        {NL2}
+        {weeklyAiReport.summary}
+        {NL2}
+        {b("Yutuqlar:")}
+        {weeklyAiReport.strengths.map((x) => `${NL}✅ ${x}`).join("")}
+        {NL2}
+        {b("Keyingi hafta e'tibor:")}
+        {weeklyAiReport.focus.map((x) => `${NL}🎯 ${x}`).join("")}
+        {NL2}Bu taxminiy tahlil — o&apos;qituvchilar bilan birga ko&apos;rib chiqing.
+      </>
+    ),
+    buttons: [["To'liq hisobot", "Tavsiyalar"]],
+  },
+];
+
 const sections = [
   {
     id: "yotoqxona",
@@ -119,6 +165,18 @@ const sections = [
     title: "Test natijasi",
     desc: "Test avtomatik baholangach. Izoh muloyim va konstruktiv tilda.",
     items: test,
+  },
+  {
+    id: "tolov",
+    title: "To'lov eslatmasi",
+    desc: "Har oy 3-sanada 10:00 da — faqat qarzi yoki qoldig'i bor oilalarga. Ohang muloyim, summa aniq.",
+    items: payment,
+  },
+  {
+    id: "haftalik",
+    title: "Haftalik AI tahlil",
+    desc: "Har shanba 18:00 da. Taxminiy tahlil: IQ va salomatlik ma'lumotlari kirmaydi, salbiy yorliq yo'q.",
+    items: weekly,
   },
 ];
 

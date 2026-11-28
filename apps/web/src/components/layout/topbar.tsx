@@ -68,7 +68,7 @@ export function Topbar({
       )}
 
       <div className="ml-auto flex items-center gap-2">
-        <RoleSwitcher />
+        <RoleSwitcher className="hidden md:inline-flex" />
         <Button variant="ghost" size="icon" aria-label={t.shell.notifications} className="relative">
           <Bell className="size-5" />
           <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />

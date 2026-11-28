@@ -66,6 +66,7 @@ toshbekovschool/
 - «Xabar namunalari» → Direktor → Sozlamalar → «Xabar shablonlari».
 - Boshqa rol sahifasiga o'tishga urinish «Ruxsat yo'q» sahifasini ko'rsatadi (maketda — brauzerdagi rol bo'yicha; 2-bosqichdan API RBAC ham tekshiradi).
 - Qabul: har rol uchun bosh sahifa va Profilim skrinshoti (375 va 1280 px), direktor kabineti tahlili (PLAN 3.1–3.9: bor / qisman / yo'q).
+- To'ldirish (`bosqich-1c`): yotoqxona «Muammolar» ro'yxati tekshirildi (joyida); AI Markaz → «AI mentorlar» tabi (9 mentor, qoidalar/xavfsizlik, yoqish/o'chirish, kunlik limit, statistika, suhbat tarixi + «Ko'rildi» jurnali — faqat direktor); Sozlamalar → Telegram → «Xabar jurnali» (kimga, qachon, holat, qayta yuborish); shablonlar: to'lov eslatmasi, haftalik AI tahlil; mobilda dev «Rol» — suzuvchi tugma.
 
 ### 2 — Ma'lumotlar bazasi va API asosi
 **Ish:** Prisma sxemasi (PLAN.md 4-bo'lim jadvallari), migratsiyalar, seed (30 o'quvchi, 8 o'qituvchi, fanlar), RBAC middleware (PLAN 2-bo'limdagi 9 ta rol: direktor, zavuch, admin/buxgalter, o'qituvchi, tarbiyachi, psixolog, oshpaz, ota-ona, o'quvchi), Zod validatsiya, xatolar formati. Auth hali yo'q — **faqat dev rejimida "rolni almashtirish"** tugmasi (productionda o'chiq).
@@ -145,6 +146,6 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 0 — Poydevor | `bosqich-0-poydevor` | qabul qilindi (deploy keyinroq) |
 | 1 — Dizayn tizimi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27; main ga merge qilindi, teg `zaxira-bosqich-1`) |
 | 1b — Kabinetlar maketi | `bosqich-1-dizayn` | qabul qilindi (2026-11-27) |
-| 1c — Har rolga alohida kabinet | `bosqich-1-dizayn` | ko'rib chiqishda (2026-11-28) |
+| 1c — Har rolga alohida kabinet | `bosqich-1-dizayn` → `bosqich-1c` | qabul qilindi; to'ldirish ko'rib chiqishda (2026-11-28) |
 | 2 — DB va API asosi | `bosqich-2-baza-api` | boshlangan, 1c uchun to'xtatilgan (lokal WIP commit, push qilinmagan) |
 | 3–13 | — | kutilmoqda |
