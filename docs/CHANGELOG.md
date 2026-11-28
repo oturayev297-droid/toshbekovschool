@@ -93,3 +93,16 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 - Zavuch uchun "Xulq-atvor (umumiy)" tabi: davomat, intizom, test faolligi; IQ, salomatlik izohlari va psixolog yozuvlari yopiq. Rollar jadvaliga "Xulq-atvor (umumiy)" va "Psixolog yozuvlari" qatorlari; PLAN.md 2-bo'lim moslandi.
 - Egasi 1 va 1b bosqichlarini qabul qildi.
+
+## Bosqich 1c — Har rolga alohida kabinet (2026-11-28)
+
+- Marshrutlar `/direktor`, `/zavuch`, `/oqituvchi`, `/oquvchi`, `/ota-ona`: har birida o'z layout (sidebar yoki mobil pastki navigatsiya), bosh sahifa va «Profilim».
+- Kabinet bo'limlari alohida marshrutlarga ajratildi (`/oqituvchi/guruhlar`, `/zavuch/sifat` …); `/` joriy rol kabinetiga yo'naltiradi.
+- «Maket» guruhi olib tashlandi; rolni almashtirish faqat dev rejimida «Rol: …» tugmasi bilan; boshqa rol sahifasida «Ruxsat yo'q».
+- «Xabar namunalari» → Sozlamalar → «Xabar shablonlari» (`#shablonlar` havolasi bilan).
+
+### Bosqich 1c — to'ldirish (2026-11-28)
+
+- AI Markaz → «AI mentorlar»: 9 mentor, xavfsizlik qoidalari, yoqish/o'chirish, kunlik limit, statistika, suhbat tarixi va «Ko'rildi» jurnali.
+- Sozlamalar → Telegram → «Xabar jurnali» (filtr, qayta yuborish); yangi shablonlar: to'lov eslatmasi, haftalik AI tahlil.
+- Mobilda dev «Rol» tugmasi sarlavhadan suzuvchi kichik tugmaga ko'chdi; yotoqxona «Muammolar» ro'yxati joyida ekani tasdiqlandi.

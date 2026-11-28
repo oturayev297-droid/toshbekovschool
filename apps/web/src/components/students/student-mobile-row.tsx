@@ -9,7 +9,7 @@ export function StudentMobileRow({ student: s }: { student: Student }) {
   const pay = paymentBadge[s.paymentStatus];
   return (
     <MobileRow
-      href={`/oquvchilar/${s.id}`}
+      href={`/direktor/oquvchilar/${s.id}`}
       leading={
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-soft text-xs font-bold text-primary">
           {initials(s.fullName)}

@@ -80,7 +80,7 @@ export function AiCenter({ students, hideIq = false }: { students: Student[]; hi
               ))}
             </Select>
             <Button variant="outline" asChild>
-              <Link href={`/oquvchilar/${s.id}`}>Profil</Link>
+              <Link href={`/direktor/oquvchilar/${s.id}`}>Profil</Link>
             </Button>
           </div>
         </div>

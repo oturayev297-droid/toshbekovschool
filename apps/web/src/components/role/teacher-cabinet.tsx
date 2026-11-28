@@ -1,23 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { CalendarDays, ClipboardCheck, Home, NotebookPen, Plus, Users, Wallet } from "lucide-react";
-import { SalaryHistory } from "@/components/people/salary-history";
+import { ClipboardCheck, Plus, Users } from "lucide-react";
 import { Timetable } from "@/components/schedule/timetable";
 import { TestBuilder } from "@/components/tests/test-builder";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/form";
 import { t } from "@/i18n";
-import { formatSom, initials } from "@/lib/format";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { salaryBadge, teachers } from "@/mock/people";
+import { teachers } from "@/mock/people";
 import { groupStudents, lessonTimes, timetable } from "@/mock/schedule";
 import { testAttempts } from "@/mock/tests";
-import { CabinetShell } from "./cabinet-shell";
+import { CabinetSections } from "./cabinet-shell";
 
 const me = teachers[0]; // Nilufar Hasanova, English
 const myLessons = timetable.filter((l) => l.teacher === me.fullName);
@@ -60,7 +57,16 @@ function useTodayIdx() {
   return d;
 }
 
-export function TeacherCabinet() {
+const SECTION_HREFS = {
+  home: "/oqituvchi",
+  groups: "/oqituvchi/guruhlar",
+  attendance: "/oqituvchi/davomat",
+  tests: "/oqituvchi/testlar",
+  schedule: "/oqituvchi/jadval",
+};
+export type TeacherSection = keyof typeof SECTION_HREFS;
+
+export function TeacherCabinet({ section = "home" }: { section?: TeacherSection }) {
   const today = useTodayIdx();
   const todays = myLessons.filter((l) => l.day === today).sort((a, b) => a.lesson - b.lesson);
   const pendingCount = toGrade.length;
@@ -73,16 +79,8 @@ export function TeacherCabinet() {
   const roster = useMemo(() => groupStudents(group, me.subject), [group]);
   const myResults = testAttempts.filter((a) => a.subject === me.subject);
 
-  const nav = [
-    { key: "home" as const, label: t.cabinet.teacherNav.home, icon: Home },
-    { key: "groups" as const, label: t.cabinet.teacherNav.groups, icon: Users },
-    { key: "attendance" as const, label: t.cabinet.teacherNav.attendance, icon: ClipboardCheck },
-    { key: "tests" as const, label: t.cabinet.teacherNav.tests, icon: NotebookPen },
-    { key: "schedule" as const, label: t.cabinet.teacherNav.schedule, icon: CalendarDays },
-  ];
-
   return (
-    <CabinetShell role={t.cabinet.roles.teacher(me.fullName)} nav={nav}>
+    <CabinetSections active={section} hrefs={SECTION_HREFS}>
       {(active, go) => (
         <>
           {active === "home" && (
@@ -145,36 +143,6 @@ export function TeacherCabinet() {
                   )}
                 </CardContent>
               </Card>
-              <Card className="p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="flex items-center gap-2 text-sm font-semibold">
-                      <Wallet className="size-4 text-accent" aria-hidden /> {t.cabinet.mySalary} ·
-                      Noyabr
-                    </p>
-                    <p className="mt-1 text-2xl font-bold tabular-nums">{formatSom(me.salary)}</p>
-                  </div>
-                  <Badge variant={salaryBadge[me.salaryStatus].variant}>
-                    {salaryBadge[me.salaryStatus].label}
-                  </Badge>
-                </div>
-              </Card>
-              <SalaryHistory
-                rows={[
-                  {
-                    month: "Oktabr 2026",
-                    amount: me.salary,
-                    paidOn: "To'landi: 31.10.2026",
-                    done: true,
-                  },
-                  {
-                    month: "Sentabr 2026",
-                    amount: me.salary,
-                    paidOn: "To'landi: 30.09.2026",
-                    done: true,
-                  },
-                ]}
-              />
             </div>
           )}
 
@@ -196,12 +164,7 @@ export function TeacherCabinet() {
                             <span className="grid size-7 place-items-center rounded-full bg-surface-soft text-[11px] font-bold text-primary">
                               {initials(s.fullName)}
                             </span>
-                            <Link
-                              href={`/oquvchilar/${s.id}`}
-                              className="min-w-0 flex-1 truncate hover:text-accent"
-                            >
-                              {s.fullName}
-                            </Link>
+                            <span className="min-w-0 flex-1 truncate">{s.fullName}</span>
                             <span className="text-xs font-semibold tabular-nums">{s.avgScore}</span>
                           </li>
                         ))
@@ -390,6 +353,6 @@ export function TeacherCabinet() {
           )}
         </>
       )}
-    </CabinetShell>
+    </CabinetSections>
   );
 }

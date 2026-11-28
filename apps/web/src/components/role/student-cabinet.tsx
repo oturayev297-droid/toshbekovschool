@@ -2,16 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Bot,
-  CalendarDays,
-  Check,
-  Home,
-  ListChecks,
-  NotebookPen,
-  Play,
-  UtensilsCrossed,
-} from "lucide-react";
+import { Bot, Check, NotebookPen, Play, UtensilsCrossed } from "lucide-react";
 import { ScoreChart } from "@/components/charts/charts";
 import { WeekMenuView } from "@/components/kitchen/week-menu";
 import { Timetable } from "@/components/schedule/timetable";
@@ -25,7 +16,7 @@ import { aiProfile } from "@/mock/ai";
 import { students, testList, testResults } from "@/mock/data";
 import { currentWeek, meals } from "@/mock/kitchen";
 import { lessonTimes, timetable } from "@/mock/schedule";
-import { CabinetShell } from "./cabinet-shell";
+import { CabinetSections } from "./cabinet-shell";
 
 const me = students.find((s) => s.id === "s-001")!; // Aziza Karimova, 9-A, English + IT
 const profile = aiProfile(me);
@@ -34,7 +25,16 @@ const myLessons = timetable.filter(
   (l) => l.grade === me.grade && (me.subjects as string[]).includes(l.subject),
 );
 
-export function StudentCabinet() {
+const SECTION_HREFS = {
+  home: "/oquvchi",
+  tests: "/oquvchi/testlar",
+  plan: "/oquvchi/reja",
+  schedule: "/oquvchi/jadval",
+  menu: "/oquvchi/menyu",
+};
+export type StudentSection = keyof typeof SECTION_HREFS;
+
+export function StudentCabinet({ section = "home" }: { section?: StudentSection }) {
   const [todayIso, setTodayIso] = useState<string>();
   const [dayIdx, setDayIdx] = useState<number | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({ Du: true });
@@ -58,16 +58,8 @@ export function StudentCabinet() {
     },
   ];
 
-  const nav = [
-    { key: "home" as const, label: t.cabinet.studentNav.home, icon: Home },
-    { key: "tests" as const, label: t.cabinet.studentNav.tests, icon: NotebookPen },
-    { key: "plan" as const, label: t.cabinet.studentNav.plan, icon: ListChecks },
-    { key: "schedule" as const, label: t.cabinet.studentNav.schedule, icon: CalendarDays },
-    { key: "menu" as const, label: t.cabinet.studentNav.menu, icon: UtensilsCrossed },
-  ];
-
   return (
-    <CabinetShell role={t.cabinet.roles.student(me.fullName)} nav={nav}>
+    <CabinetSections active={section} hrefs={SECTION_HREFS}>
       {(active, go) => (
         <>
           {active === "home" && (
@@ -91,7 +83,7 @@ export function StudentCabinet() {
                       </div>
                     </div>
                     <Button variant="outline" size="sm" className="mt-3 w-full" asChild>
-                      <Link href="/mentor">
+                      <Link href="/oquvchi/mentor">
                         <Bot /> {x.subject} — {t.cabinet.openMentor}
                       </Link>
                     </Button>
@@ -268,6 +260,6 @@ export function StudentCabinet() {
           {active === "menu" && <WeekMenuView week={currentWeek} />}
         </>
       )}
-    </CabinetShell>
+    </CabinetSections>
   );
 }
