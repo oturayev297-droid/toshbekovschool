@@ -8,20 +8,26 @@
     "build": "prisma generate && tsup src/index.ts",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev",
-    "postinstall": "prisma generate"
+    "db:push": "node scripts/with-env.mjs prisma db push",
+    "db:migrate": "node scripts/with-env.mjs prisma migrate deploy",
+    "postinstall": "prisma generate",
+    "test": "node scripts/with-env.mjs --test vitest run",
+    "db:migrate:dev": "node scripts/with-env.mjs prisma migrate dev",
+    "seed:sample": "node scripts/with-env.mjs tsx prisma/seed/sample.ts",
+    "seed:reset": "node scripts/with-env.mjs tsx prisma/seed/reset.ts"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",
     "@prisma/client": "^5.22.0",
     "@toshbekov/shared": "workspace:*",
-    "fastify": "^5.1.0"
+    "fastify": "^5.1.0",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
     "prisma": "^5.22.0",
     "tsup": "^8.3.5",
-    "tsx": "^4.19.2"
+    "tsx": "^4.19.2",
+    "vitest": "^2.1.8"
   }
 }

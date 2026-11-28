@@ -5,93 +5,15 @@ import { Bot, Eye, Check, KeyRound, Link2, Minus, Plus, ShieldCheck, Users } fro
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
-import { formatSom } from "@/lib/format";
-import { schoolConfig } from "@/config/school";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { dormStudents } from "@/mock/dorm";
-import {
-  type Access,
-  permissions,
-  primaryPackage,
-  roles,
-  subjectSettings,
-  telegramSettings,
-  users,
-} from "@/mock/settings";
+import { type Access, PERMISSIONS, RESOURCES, ROLES } from "@toshbekov/shared";
+import { telegramSettings, users } from "@/mock/settings";
 
-/** Yo'nalishlar va narxlar */
-export function SubjectsPanel() {
-  const [rows, setRows] = useState(subjectSettings);
-  const set = (subject: string, patch: Partial<(typeof rows)[number]>) =>
-    setRows((rs) => rs.map((r) => (r.subject === subject ? { ...r, ...patch } : r)));
-
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader
-          title="Yo'nalishlar (fanlar) va oylik narxlar"
-          description="Har o'quvchi aniq 2 ta fan tanlaydi; oylik to'lov = 2 fan narxi yig'indisi (masalan English + IT = 1 800 000 so'm)"
-          action={
-            <Button size="sm">
-              <Plus /> Yo&apos;nalish qo&apos;shish
-            </Button>
-          }
-        />
-        <CardContent className="px-0 pb-2">
-          <ul className="divide-y">
-            {rows.map((r) => (
-              <li
-                key={r.subject}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]"
-              >
-                <div className="min-w-0">
-                  <p className={cn("font-semibold", !r.active && "text-muted-foreground")}>
-                    {r.subject}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {r.teachers} o&apos;qituvchi · {r.students} o&apos;quvchi · mentor{" "}
-                    {r.active ? "faol" : "o'chiq"}
-                  </p>
-                </div>
-                <Switch
-                  label={`${r.subject} yo'nalishi faol`}
-                  checked={r.active}
-                  onCheckedChange={(v) => set(r.subject, { active: v })}
-                  className="md:order-last"
-                />
-                <div className="col-span-2 flex items-center gap-2 md:col-span-1">
-                  <Input
-                    aria-label={`${r.subject} oylik narxi`}
-                    inputMode="numeric"
-                    value={formatSom(r.price).replace(" so'm", "")}
-                    onChange={(e) =>
-                      set(r.subject, { price: Number(e.target.value.replace(/\D/g, "")) || 0 })
-                    }
-                    className="h-9 text-right tabular-nums"
-                  />
-                  <span className="text-xs text-muted-foreground">so&apos;m</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-
-      <Card className="p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="font-semibold">Boshlang&apos;ich: {primaryPackage.name}</p>
-            <p className="text-sm text-muted-foreground">{primaryPackage.subjects.join(" · ")}</p>
-          </div>
-          <p className="text-lg font-bold tabular-nums">{formatSom(primaryPackage.price)}</p>
-        </div>
-      </Card>
-    </div>
-  );
-}
+/** Rollar va ruxsatlar — API bilan yagona manba (packages/shared PERMISSIONS) */
+const roles = ROLES.map((key) => ({ key, label: t.devRole.names[key] }));
+const permissions = RESOURCES.map((r) => ({ section: t.resources[r], access: PERMISSIONS[r] }));
 
 /** Telegram ulanishi */
 export function TelegramPanel() {
@@ -325,97 +247,6 @@ export function UsersPanel() {
           </div>
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-/** Yotoqxona: smena vaqti, bekor qilish oynasi, guruhlar va xonalar (kodga qotirilmaydi) */
-export function DormPanel() {
-  const [start, setStart] = useState<string>(schoolConfig.dorm.shiftStart);
-  const [end, setEnd] = useState<string>(schoolConfig.dorm.shiftEnd);
-  const [rooms, setRooms] = useState(() =>
-    Object.fromEntries(
-      schoolConfig.dorm.groups.map(({ key }) => [
-        key,
-        [...new Set(dormStudents.filter((d) => d.group === key).map((d) => d.room))].sort(),
-      ]),
-    ),
-  );
-  const addRoom = (key: string, floor: number) =>
-    setRooms((r) => {
-      const list = r[key];
-      const last = list.length ? Number(list[list.length - 1]) : floor * 100;
-      return { ...r, [key]: [...list, String(last + 1)] };
-    });
-
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-4 sm:p-5">
-          <p className="font-semibold">{t.settings.shiftTitle}</p>
-          <p className="text-sm text-muted-foreground">{t.settings.shiftHint}</p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <label className="text-xs font-semibold text-muted-foreground">
-              {t.settings.shiftStart}
-              <Input
-                type="time"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-                className="mt-1 tabular-nums"
-              />
-            </label>
-            <label className="text-xs font-semibold text-muted-foreground">
-              {t.settings.shiftEnd}
-              <Input
-                type="time"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-                className="mt-1 tabular-nums"
-              />
-            </label>
-          </div>
-        </Card>
-        <Card className="p-4 sm:p-5">
-          <p className="font-semibold">{t.settings.undoTitle}</p>
-          <p className="text-sm text-muted-foreground">
-            {t.settings.undoHint(schoolConfig.dorm.undoSeconds)}
-          </p>
-          <p className="mt-4 text-2xl font-bold tabular-nums">
-            {t.common.seconds(schoolConfig.dorm.undoSeconds)}
-          </p>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader title={t.settings.groupsTitle} description={t.settings.groupsHint} />
-        <CardContent className="px-0 pb-2">
-          <ul className="divide-y">
-            {schoolConfig.dorm.groups.map(({ key, floor }) => (
-              <li key={key} className="px-5 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold">
-                    {t.dorm.groups[key]}{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      · {t.dorm.floor(floor)} · {t.settings.rooms(rooms[key].length)}
-                    </span>
-                  </p>
-                  <Button variant="outline" size="sm" onClick={() => addRoom(key, floor)}>
-                    <Plus /> {t.settings.addRoom}
-                  </Button>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {rooms[key].map((r) => (
-                    <Badge key={r} variant="info">
-                      {t.dorm.room(r)}
-                    </Badge>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-      <p className="text-xs text-muted-foreground">{t.settings.note}</p>
     </div>
   );
 }
