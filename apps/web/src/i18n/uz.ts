@@ -672,8 +672,7 @@ export const uz = {
     empty: "O'quvchi topilmadi",
     emptyHint: "Filtrlarni o'zgartiring yoki yangi o'quvchi qo'shing.",
     emptyDb: "Hali o'quvchi yo'q",
-    emptyDbHint:
-      "Birinchi o'quvchini qo'shing yoki namunaviy ma'lumotni yuklang (pnpm seed:sample).",
+    emptyDbHint: "Birinchi o'quvchini qo'shing.",
     col: {
       name: "O'quvchi",
       class: "Sinf",
@@ -843,7 +842,7 @@ export const uz = {
     letter: "Harf",
     addClass: "Sinf qo'shish",
     noClasses: "Hali sinf yo'q",
-    noClassesHint: "Birinchi sinfni qo'shing yoki namunaviy ma'lumotni yuklang (pnpm seed:sample).",
+    noClassesHint: "Birinchi sinfni qo'shing.",
     students: (n: number) => `${n} o'quvchi`,
     subjectsTitle: "Yo'nalishlar (fanlar) va oylik narxlar",
     subjectsHint:
