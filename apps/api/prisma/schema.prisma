@@ -637,3 +637,23 @@ model AuditLog {
   @@index([entity, entityId])
   @@map("audit_logs")
 }
+
+/// AI xarajati hisobi (har Claude chaqiruvi): oylik limit shu jadvaldan tekshiriladi
+model AiUsage {
+  id           String   @id @default(uuid())
+  /// "2026-11"
+  month        String
+  /// mentor | analysis | report
+  feature      String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  cacheRead    Int      @default(0)
+  cacheWrite   Int      @default(0)
+  /// Taxminiy narx, mikro-dollar (1e-6 USD)
+  costMicroUsd Int
+  createdAt    DateTime @default(now())
+
+  @@index([month])
+  @@map("ai_usage")
+}

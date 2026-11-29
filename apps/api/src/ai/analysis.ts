@@ -4,7 +4,7 @@ import {
   type StudentAnalysis,
   StudentAnalysisSchema,
 } from "@toshbekov/shared";
-import { AI_MODEL } from "./llm";
+import { aiModel, recordUsage } from "./config";
 
 /** O'quvchi ma'lumotlari (tahlil uchun) — ism o'rniga faqat ism (familiyasiz), aloqa ma'lumotisiz */
 export type AnalysisInput = {
@@ -38,8 +38,9 @@ let client: Anthropic | null = null;
 /** Claude: structured output (JSON schema) → Zod bilan tekshiriladi; rad etilsa yoki noto'g'ri bo'lsa null */
 export const claudeAnalyzer: Analyzer = async (input) => {
   client ??= new Anthropic();
+  const model = aiModel("analysis");
   const response = await client.beta.messages.create({
-    model: AI_MODEL,
+    model,
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -55,6 +56,7 @@ export const claudeAnalyzer: Analyzer = async (input) => {
       { role: "user", content: `O'quvchi ma'lumotlari (JSON):\n${JSON.stringify(input)}` },
     ],
   });
+  await recordUsage("analysis", model, response.usage);
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
   const text = response.content.map((b) => (b.type === "text" ? b.text : "")).join("");
   try {
