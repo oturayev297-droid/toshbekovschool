@@ -28,7 +28,8 @@ export function PaymentBadge({ value }: { value: PaymentStatus | null }) {
  * Direktor → O'quvchilar: faqat tasdiqlangan (faol) o'quvchilar; qidiruv, filtrlar, arxiv, sahifalash.
  * Yangi o'quvchini zavuch kiritadi, direktor «Tasdiq kutilmoqda» navbatida tasdiqlaydi.
  */
-export function StudentsList() {
+/** basePath: profil manzili (direktor — "/direktor/oquvchilar", psixolog — "/psixolog/oquvchilar") */
+export function StudentsList({ basePath = "/direktor/oquvchilar" }: { basePath?: string } = {}) {
   const router = useRouter();
   const lookups = useApi<StudentLookups>("/api/students/lookups");
   const [q, setQ] = useState("");
@@ -143,7 +144,7 @@ export function StudentsList() {
                 {list.data.items.map((st) => (
                   <li key={st.id}>
                     <Link
-                      href={`/direktor/oquvchilar/${st.id}`}
+                      href={`${basePath}/${st.id}`}
                       className="flex items-start justify-between gap-3 px-5 py-3"
                     >
                       <div className="min-w-0">
@@ -182,12 +183,12 @@ export function StudentsList() {
                     {list.data.items.map((st) => (
                       <tr
                         key={st.id}
-                        onClick={() => router.push(`/direktor/oquvchilar/${st.id}`)}
+                        onClick={() => router.push(`${basePath}/${st.id}`)}
                         className="cursor-pointer border-b last:border-0 hover:bg-muted/50"
                       >
                         <td className="px-5 py-3">
                           <Link
-                            href={`/direktor/oquvchilar/${st.id}`}
+                            href={`${basePath}/${st.id}`}
                             onClick={(e) => e.stopPropagation()}
                             className="font-semibold hover:text-accent"
                           >

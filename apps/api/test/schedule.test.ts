@@ -407,26 +407,28 @@ describe("Yotoqxona: «darsga tushish» 1-dars davomatidan", () => {
 
 describe("Nazorat va ota-ona ko'rinishi", () => {
   it("zavuch: sinflar bo'yicha davomat va belgilanmagan darslar; o'qituvchi → 403", async () => {
+    // Bugun dushanba bo'lsa, darslar hali boshlanmagan bo'lishi mumkin — o'tgan dushanba olinadi
+    const D = MON === TODAY ? addDays(MON, -7) : MON;
     await asUser(app, f.u1.id).put(`/api/attendance/lessons/${f.e1}`, {
-      date: MON,
+      date: D,
       marks: [
         { studentId: f.aziza, status: "keldi" },
         { studentId: f.bobur, status: "kelmadi" },
       ],
     });
     const z = as(app, "zavuch");
-    const sum = (await z.get(`/api/attendance/summary?from=${MON}&to=${MON}`)).json();
+    const sum = (await z.get(`/api/attendance/summary?from=${D}&to=${D}`)).json();
     expect(sum.items).toEqual([
       expect.objectContaining({ className: "9-A", lessons: 2, marked: 1, records: 2, percent: 50 }),
     ]);
-    const un = (await z.get(`/api/attendance/unmarked?from=${MON}&to=${MON}`)).json();
+    const un = (await z.get(`/api/attendance/unmarked?from=${D}&to=${D}`)).json();
     expect(un.items.map((u: { subject: string; date: string }) => [u.subject, u.date])).toEqual([
-      ["IT", MON],
+      ["IT", D],
     ]);
     expect(
-      (await asUser(app, f.u1.id).get(`/api/attendance/summary?from=${MON}&to=${MON}`)).statusCode,
+      (await asUser(app, f.u1.id).get(`/api/attendance/summary?from=${D}&to=${D}`)).statusCode,
     ).toBe(403);
-    const range = await z.get(`/api/attendance/summary?from=${MON}&to=${addDays(MON, 40)}`);
+    const range = await z.get(`/api/attendance/summary?from=${D}&to=${addDays(D, 40)}`);
     expect(range.statusCode).toBe(400);
   });
 

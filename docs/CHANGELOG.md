@@ -196,3 +196,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Anomaliya signallari (oldingi davrga nisbatan davomat tushishi, 3+ dars qoldirganlar, 2+ oy qarzdorlar, past natijali mavzular, takroriy uxlamaslik) — ismsiz, faqat soni; Claude 3–5 gapli xulosa va tavsiya.
 - Direktor botga bir martalik kod bilan ulanadi — hisobotlar Telegramga; ota-onalarga haftalik xabar (davomat, test o'rtachasi, AI tahlildan muloyim matn).
 - «AI Xodim hisobotlari» sahifasi (tur bo'yicha, hozir tuzish, Telegram ulash); 6 ta avtotest.
+
+## Bosqich 13 — Mustahkamlash (2026-11-30)
+
+- Barcha 9 rolga kabinet: psixolog (tahlillar, o'quvchi profillari — faqat ko'rish) qo'shildi; 404 va 500 sahifalari (o'zbekcha, logotip bilan).
+- Ruxsatlar matritsasi testi: 9 rol × 25 endpoint — 500 yo'q, kirmagan foydalanuvchi 401, maxfiy bo'limlar faqat tegishli rollarga; jami 165 ta API testi.
+- Production build (web, API, bot) tekshirildi; `docs/QOLLANMA.md` (har rol uchun qo'llanma), `docs/DEPLOY.md` — AI, zaxira, monitoring, rejali ishlar, domen.
+- Ochiq qolgan: yuklama sinovi, PDF qo'llanma, profil sahifalari va zavuch «Sifat/Akademik» maketlari — xatolar va sinovlar bosqichida.

@@ -98,6 +98,20 @@ keyin "Yetkazilmadi" — jurnaldan qayta yuboriladi. Shuning uchun Redis hozirch
 3. Bot servisi o'zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `API_INTERNAL_URL`. API servisiga ham xuddi shu `BOT_API_SECRET`.
 4. Ota-ona ulanishi: zavuch/direktor ota-onalar ro'yxatidan 8 belgili kod oladi → ota-ona botga `/start KOD` yoki kodni yuboradi.
 
+## 4c. AI (Claude API)
+
+API servisiga `ANTHROPIC_API_KEY` (ixtiyoriy `ANTHROPIC_MODEL`, standart `claude-opus-5-5`). Kalit bo'lmasa AI mentor,
+AI tahlil va hisobot xulosasi o'chiq turadi (qolgan hamma narsa ishlaydi). Xarajat nazorati: mentor — kunlik limit
+(AI Markaz → AI mentorlar), tahlil — bir o'quvchiga 10 daqiqada bir marta, hisobot xulosasi — kuniga bitta.
+Rad etilgan so'rovlar server tomonidagi zaxira modelga o'tadi (`server-side-fallback-2026-07-01`, `fallbacks: "default"`).
+
+## 4d. Zaxira, monitoring, rejali ishlar
+
+- **Zaxira (DB backup):** Railway → Postgres → Backups: kunlik avtomatik zaxirani yoqing. Qo'lda: `pg_dump "$DATABASE_URL" > zaxira.sql`.
+- **Xatolar:** API Fastify logida (Railway → api → Logs; sezgir maydonlar `redact` bilan yashirilgan); `/health` 503 bo'lsa — DB.
+- **Rejali ishlar API ichida (har daqiqa):** 18:00 — ertangi menyu; 20:00 — kunlik hisobot; dushanba 08:00 — haftalik hisobot + ota-onalarga haftalik xabar; 1-sana — oylik; 1-yanvar — yillik. API bitta nusxada ishlashi kerak (replika 1).
+- **Domen:** Vercel → Domains (web); Google OAuth redirect URI va `WEB_ORIGIN`/`API_PUBLIC_URL` ni yangi domenga almashtiring.
+
 ## 5. Deploydan keyingi tekshiruv ro'yxati
 
 - [ ] `/health` → ok; migratsiyalar qo'llangan (`prisma migrate status`).

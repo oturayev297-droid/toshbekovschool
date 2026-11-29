@@ -47,6 +47,7 @@ export const uz = {
     admin: "Buxgalter",
     tarbiyachi: "Tarbiyachi",
     oshpaz: "Oshpaz",
+    psixolog: "Psixolog",
     oqituvchi: "Ustoz",
     oquvchi: "O'quvchi",
     otaona: "Ota-ona",
@@ -196,6 +197,16 @@ export const uz = {
     back: "O'z kabinetimga qaytish",
   },
   /** Productionda hali haqiqiy ma'lumotga ulanmagan (maket) bo'limlar o'rnida */
+  errorPages: {
+    notFoundTitle: "Sahifa topilmadi",
+    notFoundText:
+      "Bunday sahifa yo'q yoki ko'chirilgan. Manzilni tekshiring yoki bosh sahifaga qayting.",
+    errorTitle: "Kutilmagan xatolik",
+    errorText:
+      "Sahifani ochishda xatolik yuz berdi. Qayta urinib ko'ring; takrorlansa maktab administratoriga xabar bering.",
+    retry: "Qayta urinish",
+    home: "Bosh sahifaga",
+  },
   comingSoon: {
     title: "Bu bo'lim tayyorlanmoqda",
     text: "Bo'lim keyingi bosqichlarda ishga tushadi. Hozircha menyudagi bo'limlardan foydalaning.",
@@ -207,6 +218,8 @@ export const uz = {
     bStaff: "Xodimlar",
     tShift: "Smena",
     kMenu: "Haftalik menyu",
+    psAnalysis: "O'quvchilar tahlili",
+    psStudents: "O'quvchilar",
     tMessages: "Xabarlar jurnali",
     tSchedule: "Smena jadvali",
     profile: "Profilim",
