@@ -132,3 +132,41 @@ describe("Mentor suhbati", () => {
     expect(st.json().items).toEqual([{ subject: "Matematika", today: 1, week: 1, students: 1 }]);
   });
 });
+
+describe("AI sozlamalari (env)", () => {
+  it("model har vazifa uchun env'dan; berilmasa AI_MODEL_DEFAULT", async () => {
+    const { aiModel } = await import("../src/ai/config");
+    const keep = { ...process.env };
+    process.env.AI_MODEL_DEFAULT = "model-default";
+    process.env.AI_MODEL_MENTOR = "model-mentor";
+    delete process.env.AI_MODEL_REPORT;
+    expect(aiModel("mentor")).toBe("model-mentor");
+    expect(aiModel("report")).toBe("model-default");
+    process.env = keep;
+  });
+
+  it("oylik xarajat chegarasi tugasa — mentor 409 qaytaradi", async () => {
+    await prisma.aiUsage.deleteMany();
+    process.env.AI_MONTHLY_BUDGET_USD = "1";
+    const { currentMonth } = await import("../src/lib/scope");
+    await prisma.aiUsage.create({
+      data: {
+        month: currentMonth(),
+        feature: "mentor",
+        model: "x",
+        inputTokens: 1,
+        outputTokens: 1,
+        costMicroUsd: 1_500_000,
+      },
+    });
+    const r = await asUser(app, f.uS.id).post(`/api/mentors/${f.math.id}/messages`, {
+      text: "Salom",
+    });
+    expect(r.statusCode).toBe(409);
+    expect(r.json().error.message).toContain("chegarasi");
+    const st = await as(app, "direktor").get("/api/mentors/stats");
+    expect(st.json().spend).toEqual({ month: 1.5, budget: 1 });
+    delete process.env.AI_MONTHLY_BUDGET_USD;
+    await prisma.aiUsage.deleteMany();
+  });
+});
