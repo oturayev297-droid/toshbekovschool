@@ -402,3 +402,43 @@ function ConversationView({
     </Modal>
   );
 }
+
+/** O'quvchi profili → AI mentorlar: shu o'quvchi suhbatlari (direktor ko'rishi jurnalga yoziladi) */
+export function StudentMentorConversations({ studentId }: { studentId: string }) {
+  const q = useApi<{ items: Conv[] }>(`/api/mentors/conversations?studentId=${studentId}`);
+  return (
+    <Card>
+      <CardHeader title={m.admin.conversations} description={m.notice} />
+      <CardContent className="space-y-4">
+        <LoadState
+          loading={q.loading}
+          error={q.error}
+          empty={(q.data?.items.length ?? 0) === 0}
+          emptyTitle={m.admin.noConversations}
+          onRetry={q.reload}
+        >
+          {(q.data?.items ?? []).map((c) => (
+            <section key={c.id}>
+              <h3 className="text-sm font-semibold">
+                {c.subject} · {m.admin.messages(c.messages)}
+              </h3>
+              <ul className="mt-2 space-y-2">
+                {c.preview.map((x, i) => (
+                  <li
+                    key={i}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-sm whitespace-pre-wrap",
+                      x.sender === "student" ? "bg-surface-soft/60" : "bg-muted",
+                    )}
+                  >
+                    {x.text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </LoadState>
+      </CardContent>
+    </Card>
+  );
+}

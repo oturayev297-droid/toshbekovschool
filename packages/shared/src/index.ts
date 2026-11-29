@@ -10,3 +10,4 @@ export * from "./people";
 export * from "./dorm";
 export * from "./kitchen";
 export * from "./tests";
+export * from "./ai";

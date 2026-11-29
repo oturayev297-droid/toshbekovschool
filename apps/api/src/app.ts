@@ -15,6 +15,8 @@ import { internalRoutes } from "./modules/internal/routes";
 import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
 import { mentorsRoutes } from "./modules/mentors/routes";
+import { aiCenterRoutes } from "./modules/ai-center/routes";
+import { claudeAnalyzer, type Analyzer } from "./ai/analysis";
 import { claudeMentor, type MentorLlm } from "./ai/llm";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
@@ -29,6 +31,8 @@ export type AppOptions = {
   googleExchange?: GoogleExchange;
   /** Testlar uchun: AI mentor javobini soxtalashtirish */
   mentorLlm?: MentorLlm;
+  /** Testlar uchun: AI tahlilni soxtalashtirish */
+  analyzer?: Analyzer;
 };
 
 /** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
@@ -111,6 +115,10 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(mentorsRoutes, {
     prefix: "/api/mentors",
     llm: opts.mentorLlm ?? claudeMentor,
+  });
+  await app.register(aiCenterRoutes, {
+    prefix: "/api/ai-center",
+    analyzer: opts.analyzer ?? claudeAnalyzer,
   });
 
   return app;

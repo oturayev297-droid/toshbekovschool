@@ -59,6 +59,8 @@ import { TelegramCodeModal } from "../parents-list";
 import { StudentForm } from "../student-editor";
 import { PaymentBadge } from "../students-list";
 import { PaymentDialog } from "@/components/finance/finance-page";
+import { StudentAnalysisCard } from "@/components/ai/analysis-live";
+import { StudentMentorConversations } from "@/components/ai/mentor-live";
 import { useRole } from "@/lib/role";
 
 const s = t.studentsApi;
@@ -1068,10 +1070,10 @@ export function StudentProfile({
               {manage && (
                 <>
                   <TabsContent value="hisobot">
-                    <ComingSoon stage={11} icon={FileText} />
+                    <StudentAnalysisCard studentId={id} canAnalyze />
                   </TabsContent>
                   <TabsContent value="mentorlar">
-                    <ComingSoon stage={10} icon={Bot} />
+                    <StudentMentorConversations studentId={id} />
                   </TabsContent>
                 </>
               )}

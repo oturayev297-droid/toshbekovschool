@@ -48,6 +48,9 @@ export const LIVE_ROUTES = [
   "/oquvchi/testlar",
   "/ota-ona/testlar",
   "/oquvchi/mentor",
+  "/oquvchi/reja",
+  "/ota-ona/hisobot",
+  "/direktor/ai-markaz",
 ] as const;
 
 const ROOTS = new Set([
