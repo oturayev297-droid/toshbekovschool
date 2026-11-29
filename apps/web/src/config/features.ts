@@ -1,0 +1,39 @@
+/**
+ * Maket (mock) bo'limlari faqat dev'da ko'rinadi. Productionda (Vercel) — faqat haqiqiy API bilan
+ * ishlaydigan bo'limlar; qolganlari menyudan yashiriladi va manzil ochilsa "tayyorlanmoqda" chiqadi.
+ * Mahalliy production build'da maketni ko'rish uchun: NEXT_PUBLIC_SHOW_MOCK=1.
+ */
+export const SHOW_MOCK =
+  process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_SHOW_MOCK === "1";
+
+/**
+ * Haqiqiy (API bilan ishlaydigan) bo'limlar — yangi bo'lim haqiqiy bo'lganda shu ro'yxatga qo'shiladi.
+ * Prefiks bo'yicha: "/direktor/oquvchilar" → "/direktor/oquvchilar/123" ham.
+ * Kabinet ildizi (masalan "/direktor") faqat aniq mos kelsa.
+ */
+export const LIVE_ROUTES = [
+  "/direktor",
+  "/direktor/oquvchilar",
+  "/direktor/tasdiq",
+  "/direktor/dars-jadvali",
+  "/direktor/sozlamalar",
+  "/zavuch/oquvchilar",
+  "/zavuch/jadval",
+  "/zavuch/davomat",
+  "/oqituvchi",
+  "/oqituvchi/guruhlar",
+  "/oqituvchi/davomat",
+  "/oqituvchi/jadval",
+  "/oquvchi/jadval",
+  "/ota-ona",
+] as const;
+
+const ROOTS = new Set(["/direktor", "/zavuch", "/oqituvchi", "/oquvchi", "/ota-ona"]);
+
+/** Bo'lim productionda ochiqmi (dev'da — hammasi) */
+export function isLive(pathname: string): boolean {
+  if (SHOW_MOCK) return true;
+  return LIVE_ROUTES.some((r) =>
+    ROOTS.has(r) ? pathname === r : pathname === r || pathname.startsWith(`${r}/`),
+  );
+}

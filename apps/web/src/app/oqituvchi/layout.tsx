@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StaffShell } from "@/components/layout/staff-shell";
 import { RoleGate } from "@/components/role/role-gate";
+import { SHOW_MOCK } from "@/config/features";
 import { t } from "@/i18n";
 import { teacherProfile } from "@/mock/profiles";
 
@@ -17,7 +18,9 @@ export default function TeacherLayout({ children }: { children: ReactNode }) {
         search={false}
         user={{
           name: teacherProfile.fullName,
-          subtitle: `${t.roles.oqituvchi} · ${teacherProfile.subject}`,
+          subtitle: SHOW_MOCK
+            ? `${t.roles.oqituvchi} · ${teacherProfile.subject}`
+            : t.roles.oqituvchi,
           profileHref: "/oqituvchi/profil",
         }}
       >

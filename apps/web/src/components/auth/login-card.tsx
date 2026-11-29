@@ -12,9 +12,10 @@ import { ROLE_HOME, type CabinetRole } from "@/config/nav";
 import { t } from "@/i18n";
 import { api, ApiRequestError } from "@/lib/api";
 import { DEV_ROLE_SWITCH, loadSession, useSession } from "@/lib/role";
+import { API_BASE } from "@/config/api";
 
 const a = t.auth;
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const API = API_BASE;
 
 /** Google "G" belgisi (Google brend qoidalariga ko'ra "Google bilan kirish" tugmasida) */
 function GoogleMark() {

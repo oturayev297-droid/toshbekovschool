@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { type CabinetRole, ROLE_NAV } from "@/config/nav";
 import { RoleSwitcher } from "@/components/role/role-switcher";
 import { t } from "@/i18n";
+import { LiveGate } from "./live-gate";
 import { Sidebar } from "./sidebar";
 import { Topbar, type ShellUser } from "./topbar";
 
@@ -33,7 +34,7 @@ export function StaffShell({
       <div className="lg:pl-64">
         <Topbar items={items} user={user} search={search} />
         <main id="main" className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:py-8">
-          {children}
+          <LiveGate role={role}>{children}</LiveGate>
         </main>
       </div>
     </div>

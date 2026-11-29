@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import type { AuthConfig, AuthUser } from "@toshbekov/shared";
 import { CABINET_ROLES, type CabinetRole } from "@/config/nav";
+import { API_BASE } from "@/config/api";
 
 /** Dev rejimi: login qilinmagan bo'lsa rolni "Rol: …" tugmasi bilan almashtirish mumkin */
 export const DEV_ROLE_SWITCH = process.env.NODE_ENV !== "production";
 const KEY = "dev-role";
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const BASE = API_BASE;
 
 // --- Sessiya (login) holati: bitta manba, sahifalar orasida saqlanadi ---
 

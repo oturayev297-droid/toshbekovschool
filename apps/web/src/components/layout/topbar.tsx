@@ -8,6 +8,7 @@ import { UserMenu } from "@/components/auth/user-menu";
 import { RoleSwitcher } from "@/components/role/role-switcher";
 import { Button } from "@/components/ui/button";
 import type { NavItem } from "@/config/nav";
+import { SHOW_MOCK } from "@/config/features";
 import { t } from "@/i18n";
 import { SidebarBody } from "./sidebar";
 
@@ -54,7 +55,7 @@ export function Topbar({
         <Logo size={28} withText={false} />
       </div>
 
-      {search && (
+      {search && SHOW_MOCK && (
         <label className="relative ml-auto hidden max-w-md flex-1 md:block lg:ml-0">
           <span className="sr-only">{t.shell.search}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -68,10 +69,17 @@ export function Topbar({
 
       <div className="ml-auto flex items-center gap-2">
         <RoleSwitcher className="hidden md:inline-flex" />
-        <Button variant="ghost" size="icon" aria-label={t.shell.notifications} className="relative">
-          <Bell className="size-5" />
-          <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />
-        </Button>
+        {SHOW_MOCK && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.shell.notifications}
+            className="relative"
+          >
+            <Bell className="size-5" />
+            <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />
+          </Button>
+        )}
         <UserMenu
           fallbackName={user.name}
           subtitle={user.subtitle}

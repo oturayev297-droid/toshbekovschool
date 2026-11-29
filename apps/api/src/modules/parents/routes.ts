@@ -55,6 +55,8 @@ export async function parentsRoutes(app: FastifyInstance) {
         take: q.pageSize,
         include: {
           children: {
+            // Barqaror tartib (ism bo'yicha) — aks holda DB tartibi tasodifiy bo'lishi mumkin
+            orderBy: { student: { fullName: "asc" } },
             include: {
               student: { select: { id: true, fullName: true, class: true, archivedAt: true } },
             },

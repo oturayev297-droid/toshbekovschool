@@ -13,11 +13,13 @@
 | `PORT`                 | API                | Railway o'zi beradi                                                                      |
 | `NODE_ENV`             | API, web           | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                               |
 | `WEB_ORIGIN`           | API                | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)       |
-| `API_PUBLIC_URL`       | API                | API'ning tashqi manzili: `https://<api-domen>` (Google redirect URI shundan)             |
+| `API_PUBLIC_URL`       | API                | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                  |
 | `COOKIE_SAMESITE`      | API                | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang) |
 | `GOOGLE_CLIENT_ID`     | API                | Google OAuth Web client ID                                                               |
 | `GOOGLE_CLIENT_SECRET` | API                | Google OAuth Web client secret                                                           |
-| `NEXT_PUBLIC_API_URL`  | web (Vercel)       | API manzili: `https://<api-domen>`                                                       |
+| `API_PROXY_TARGET`     | web (Vercel)       | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                     |
+| `NEXT_PUBLIC_API_URL`  | web (dev)          | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                   |
+| `DIRECTOR_EMAIL/PHONE` | API (bir marta)    | Birinchi direktor hisobi (3-bo'lim)                                                      |
 | `ANTHROPIC_API_KEY`    | API                | Claude (10–12-bosqichlar)                                                                |
 | `TELEGRAM_BOT_TOKEN`   | bot                | Telegram bot (7-bosqich)                                                                 |
 
@@ -35,7 +37,7 @@ Mahalliy ishlash: ildizdagi `.env` (namunasi `.env.example`). `GOOGLE_CLIENT_ID/
    - Application type: **Web application**, nom: `ToshbekovSchool web`;
    - **Authorized redirect URIs** (API manzili bilan, web emas):
      - mahalliy: `http://localhost:4000/api/auth/google/callback`
-     - production: `https://<api-domen>/api/auth/google/callback`
+     - production: `https://<web-domen>/api/auth/google/callback` (Vercel proxy orqali — 4-bo'lim)
    - Authorized JavaScript origins shart emas (kirish server orqali).
 4. Hosil bo'lgan **Client ID** va **Client secret** ni `.env` (mahalliy) va Railway API servisi o'zgaruvchilariga yozing: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 5. API'ni qayta ishga tushiring → kirish sahifasida "Google bilan davom etish" faollashadi.
@@ -44,29 +46,43 @@ Mahalliy ishlash: ildizdagi `.env` (namunasi `.env.example`). `GOOGLE_CLIENT_ID/
 
 ## 3. Railway (API + PostgreSQL)
 
-1. Railway → **New project** → **Deploy from GitHub repo** → shu repo, branch `main`.
-2. **Add → Database → PostgreSQL** — `DATABASE_URL` API servisiga ulanadi (Variables → Reference).
-3. API servisi:
-   - Root directory: repo ildizi (pnpm monorepo);
-   - Build: `pnpm install --frozen-lockfile && pnpm --filter @toshbekov/api build`
-   - Pre-deploy (migratsiya): `pnpm --filter @toshbekov/api exec prisma migrate deploy`
-   - Start: `pnpm --filter @toshbekov/api start`
-   - Variables: 1-bo'limdagi API o'zgaruvchilari (`NODE_ENV=production`, `WEB_ORIGIN`, `API_PUBLIC_URL`, `COOKIE_SAMESITE`, `GOOGLE_*`, `SECRET_KEY`).
-4. **Settings → Networking → Generate domain** (yoki o'z domeningiz) → shu manzil `API_PUBLIC_URL` va Google redirect URI'ga yoziladi.
-5. Tekshiruv: `GET https://<api-domen>/health` → `{ "status": "ok", "db": "ok" }`.
-6. Birinchi direktor hisobi: production bazada namunaviy seed ishlatilmaydi. Direktor hisobini bir marta qo'lda yaratish (alohida skript — 13-bosqichda; hozircha Railway konsolida `prisma` orqali), keyin u ustoz va xodim hisoblarini, zavuch esa o'quvchilarni kiritadi.
+Sozlamalar repoda: `railway.json` (build, pre-deploy migratsiya, start, health-check).
 
-## 4. Vercel (web)
+1. Railway → loyiha `toshbekovschool` → **PostgreSQL** + **api** servisi (GitHub repo; 4b-bosqichda branch `bosqich-4b-deploy`, merge'dan keyin `main`).
+2. API servisi:
+   - Root directory: repo ildizi (pnpm monorepo); config: `railway.json`;
+   - Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @toshbekov/api build`
+   - Pre-deploy (migratsiya): `pnpm --filter @toshbekov/api db:migrate` (= `prisma migrate deploy`)
+   - Start: `pnpm --filter @toshbekov/api start`; Health-check: `/health`
+3. **Settings → Networking → Generate domain** → `https://<api-domen>`.
+4. Tekshiruv: `GET https://<api-domen>/health` → `{ "status": "ok", "db": "ok" }`.
 
-1. Vercel → **Add New → Project** → shu repo, branch `main`.
-2. Root directory: `apps/web`; Framework: Next.js; Install: `pnpm install` (monorepo ildizidan).
-3. Environment variables: `NEXT_PUBLIC_API_URL=https://<api-domen>`.
-4. Domen ulangach — o'sha manzilni API'dagi `WEB_ORIGIN` ga yozing.
+**Namunaviy ma'lumot productionda yo'q:** `seed:sample` va `seed:reset` `NODE_ENV=production` yoki Railway muhitida (`RAILWAY_ENVIRONMENT_NAME`) darhol to'xtaydi (avtotest).
 
-**Sessiya cookie'si va domenlar:**
+### Birinchi direktor (bir martalik)
 
-- **Tavsiya:** web va API bitta sayt ostida (masalan `app.maktab.uz` va `api.maktab.uz`) — `COOKIE_SAMESITE=lax`, cookie `Secure` (productionda avtomatik).
-- Agar web `*.vercel.app`, API `*.up.railway.app` da bo'lsa (turli saytlar) — `COOKIE_SAMESITE=none` (cookie `Secure` bo'ladi); ba'zi brauzerlar uchinchi tomon cookie'larini cheklaydi, shuning uchun o'z domeni afzal.
+1. API servisi o'zgaruvchilariga: `DIRECTOR_EMAIL` (Google hisobi emaili), `DIRECTOR_PHONE` (`+998XXXXXXXXX`), ixtiyoriy `DIRECTOR_NAME`.
+2. Terminalda: `railway ssh --service api` → `node apps/api/dist/create-director.js`
+   - parolsiz — direktor faqat **Google bilan** kiradi (email mos kelishi kerak);
+   - `--password` qo'shilsa — **bir martalik parol** shu terminalga bir marta chiqadi (birinchi kirishda almashtirish majburiy). Uni deploy/pre-deploy buyrug'iga qo'ymang — chiqish logga tushadi.
+3. Skript qayta ishga tushirilsa — ikkinchi direktor yaratilmaydi. Boshqa hech qanday foydalanuvchi/sinf/o'quvchi yaratilmaydi: ustoz va xodimlarni (zavuch ham) direktor, o'quvchilarni zavuch kiritadi.
+
+## 4. Vercel (web) va cookie
+
+1. Vercel → loyiha `toshbekovschool-web` → shu repo; Root directory: `apps/web`; Framework: Next.js (pnpm, monorepo ildizidan o'rnatiladi).
+2. Environment variables (Production): **`API_PROXY_TARGET=https://<api-domen>`** (Railway manzili).
+   - Web brauzerdan `https://<web-domen>/api/*` ga murojaat qiladi, Vercel uni API'ga uzatadi (`next.config.mjs` rewrites).
+   - Natija: sessiya cookie'si **web domenida birinchi tomon** — Safari/iPhone ham to'smaydi, CORS kerak emas.
+3. API (Railway) o'zgaruvchilari web manziliga moslanadi:
+   - `WEB_ORIGIN=https://<web-domen>`
+   - `API_PUBLIC_URL=https://<web-domen>` (Google redirect web domeni orqali keladi)
+   - `COOKIE_SAMESITE=lax`, `NODE_ENV=production` → cookie `HttpOnly; Secure; SameSite=Lax`.
+4. **Google redirect URI (production):** `https://<web-domen>/api/auth/google/callback`
+   (mahalliy: `http://localhost:4000/api/auth/google/callback` — o'zgarmaydi).
+
+Muqobil (proxy'siz): `NEXT_PUBLIC_API_URL=https://<api-domen>`, API'da `API_PUBLIC_URL=https://<api-domen>`, `COOKIE_SAMESITE=none` — lekin `*.vercel.app` va `*.up.railway.app` turli saytlar, Safari uchinchi tomon cookie'ni to'sadi. Shuning uchun proxy (yoki bitta o'z domeni) ishlatiladi.
+
+**Maket productionda ko'rinmaydi:** `apps/web/src/config/features.ts` — faqat `LIVE_ROUTES` dagi (haqiqiy API) bo'limlar menyuda; boshqa manzil ochilsa "Bu bo'lim tayyorlanmoqda". Yangi bo'lim haqiqiy bo'lganda shu ro'yxatga qo'shiladi.
 
 ## 5. Deploydan keyingi tekshiruv ro'yxati
 

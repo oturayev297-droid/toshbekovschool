@@ -26,7 +26,7 @@ const nameParts = (fullName: string) => {
   const [firstName, ...rest] = fullName.split(" ");
   return { firstName, lastName: rest.join(" ") || "-" };
 };
-import { resetSample } from "./lib";
+import { assertSampleAllowed, resetSample } from "./lib";
 
 const prisma = new PrismaClient();
 const isSample = true;
@@ -400,6 +400,7 @@ async function main() {
   for (const [k, v] of Object.entries(counts)) console.warn(`  ${k}: ${v}`);
 }
 
+assertSampleAllowed();
 try {
   await main();
 } catch (e) {

@@ -10,8 +10,9 @@ import {
 } from "@toshbekov/shared";
 import { t } from "@/i18n";
 import { getRole } from "@/lib/role";
+import { API_BASE } from "@/config/api";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const BASE = API_BASE;
 
 /**
  * Dev "rolni almashtirish": rol yuqoridagi «Rol: …» tugmasidan (lib/role.ts) olinadi va

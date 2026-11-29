@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KeyRound, LogIn, LogOut, MonitorSmartphone, UserRound } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { isLive } from "@/config/features";
 import { t } from "@/i18n";
 import { initials } from "@/lib/format";
 import { logout, useSession } from "@/lib/role";
@@ -93,9 +94,16 @@ export function UserMenu({
             <p className="truncate text-xs text-muted-foreground">{user ? subtitle : a.devMode}</p>
           </div>
           <div className="my-1 h-px bg-border" />
-          <Link role="menuitem" href={profileHref} className={item} onClick={() => setOpen(false)}>
-            <UserRound className="size-4" aria-hidden /> {t.roleNav.profile}
-          </Link>
+          {isLive(profileHref) && (
+            <Link
+              role="menuitem"
+              href={profileHref}
+              className={item}
+              onClick={() => setOpen(false)}
+            >
+              <UserRound className="size-4" aria-hidden /> {t.roleNav.profile}
+            </Link>
+          )}
           {user ? (
             <>
               <Link role="menuitem" href="/parol" className={item} onClick={() => setOpen(false)}>

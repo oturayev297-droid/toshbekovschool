@@ -23,6 +23,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { t } from "@/i18n";
+import { isLive } from "./features";
 
 /** badge: "review" — tasdiq kutayotganlar soni (API'dan) */
 export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: "review" };
@@ -30,15 +31,6 @@ export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: "
 /** Kabineti bor rollar (maket). Qolganlari (admin, tarbiyachi, psixolog, oshpaz) keyingi bosqichlarda. */
 export const CABINET_ROLES = ["direktor", "zavuch", "oqituvchi", "oquvchi", "otaona"] as const;
 export type CabinetRole = (typeof CABINET_ROLES)[number];
-
-/** Har rolning kabinet manzili (login/rol shu yerga yo'naltiradi) */
-export const ROLE_HOME: Record<CabinetRole, string> = {
-  direktor: "/direktor",
-  zavuch: "/zavuch",
-  oqituvchi: "/oqituvchi",
-  oquvchi: "/oquvchi",
-  otaona: "/ota-ona",
-};
 
 const n = t.roleNav;
 
@@ -114,15 +106,26 @@ export const parentBottom = [
   "/ota-ona/profil",
 ];
 
+/** Productionda faqat haqiqiy bo'limlar (config/features.ts); dev'da — hammasi */
+const live = (items: NavItem[]) => items.filter((i) => isLive(i.href));
+
 /** Rol → navigatsiya (client qobiqlar rol kaliti bo'yicha oladi: ikonkalar serverdan uzatilmaydi) */
 export const ROLE_NAV: Record<CabinetRole, NavItem[]> = {
-  direktor: directorNav,
-  zavuch: zavuchNav,
-  oqituvchi: teacherNav,
-  oquvchi: studentNav,
-  otaona: parentNav,
+  direktor: live(directorNav),
+  zavuch: live(zavuchNav),
+  oqituvchi: live(teacherNav),
+  oquvchi: live(studentNav),
+  otaona: live(parentNav),
 };
 export const ROLE_BOTTOM: Partial<Record<CabinetRole, string[]>> = {
-  oquvchi: studentBottom,
-  otaona: parentBottom,
+  oquvchi: studentBottom.filter(isLive),
+  otaona: parentBottom.filter(isLive),
 };
+
+/**
+ * Har rolning kabinet manzili (login/rol shu yerga yo'naltiradi) — menyudagi birinchi bo'lim
+ * (productionda kabinet bosh sahifasi hali maket bo'lsa — birinchi haqiqiy bo'lim).
+ */
+export const ROLE_HOME = Object.fromEntries(
+  CABINET_ROLES.map((r) => [r, ROLE_NAV[r][0].href]),
+) as Record<CabinetRole, string>;

@@ -189,6 +189,12 @@ export const uz = {
     login: "Tizimga kiring — rol login orqali aniqlanadi (4-bosqich).",
     back: "O'z kabinetimga qaytish",
   },
+  /** Productionda hali haqiqiy ma'lumotga ulanmagan (maket) bo'limlar o'rnida */
+  comingSoon: {
+    title: "Bu bo'lim tayyorlanmoqda",
+    text: "Bo'lim keyingi bosqichlarda ishga tushadi. Hozircha menyudagi bo'limlardan foydalaning.",
+    back: "Bosh sahifaga",
+  },
   roleNav: {
     profile: "Profilim",
     home: "Bosh sahifa",
