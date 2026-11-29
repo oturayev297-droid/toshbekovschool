@@ -221,6 +221,7 @@ describe("Qarzdorlik (misol hisoblar)", () => {
       month: MONTH,
       expected: 3_000_000,
       collected: 500_000,
+      expenses: 0,
     });
     expect(r.json().byMethod).toContainEqual({ method: "naqd", amount: 500_000 });
   });

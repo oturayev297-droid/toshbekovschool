@@ -71,12 +71,15 @@ export type FinanceSummary = {
   collected: number;
   /** Shu oy qoldig'i (reja − to'lov, manfiy emas) */
   remaining: number;
+  /** Shu oy to'langan oyliklar (chiqim) va sof natija (tushum − chiqim) */
+  expenses: number;
+  profit: number;
   /** Barcha oylar bo'yicha umumiy qarz */
   debt: number;
   debtors: number;
   students: number;
   /** Oxirgi 6 oy: reja va tushum */
-  byMonth: { month: string; expected: number; collected: number }[];
+  byMonth: { month: string; expected: number; collected: number; expenses: number }[];
   /** Usul bo'yicha tushum (shu oy) */
   byMethod: { method: PaymentMethod; amount: number }[];
 };

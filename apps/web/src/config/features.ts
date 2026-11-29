@@ -18,6 +18,8 @@ export const LIVE_ROUTES = [
   "/direktor/dars-jadvali",
   "/direktor/sozlamalar",
   "/direktor/moliya",
+  "/direktor/oqituvchilar",
+  "/direktor/xodimlar",
   "/zavuch/oquvchilar",
   "/zavuch/jadval",
   "/zavuch/davomat",

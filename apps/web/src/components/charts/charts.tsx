@@ -120,8 +120,8 @@ export function CollectionChart({
   data,
   labels,
 }: {
-  data: { month: string; expected: number; collected: number }[];
-  labels: { expected: string; collected: string; unit: string };
+  data: { month: string; expected: number; collected: number; expenses?: number }[];
+  labels: { expected: string; collected: string; expenses?: string; unit: string };
 }) {
   return (
     <ResponsiveContainer width="100%" height={300}>
@@ -143,6 +143,14 @@ export function CollectionChart({
           fill="var(--chart-1)"
           radius={[6, 6, 0, 0]}
         />
+        {labels.expenses && (
+          <Bar
+            dataKey="expenses"
+            name={labels.expenses}
+            fill="var(--chart-2)"
+            radius={[6, 6, 0, 0]}
+          />
+        )}
       </BarChart>
     </ResponsiveContainer>
   );

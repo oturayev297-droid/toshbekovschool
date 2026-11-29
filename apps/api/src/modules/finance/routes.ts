@@ -41,7 +41,7 @@ export async function financeRoutes(app: FastifyInstance) {
     const month = MonthQuerySchema.parse(req.query).month ?? currentMonth();
     await ensurePlans(currentMonth());
     const months = lastMonths(month, 6);
-    const [plans, paid, methods, students, debts] = await Promise.all([
+    const [plans, paid, methods, students, debts, salaries] = await Promise.all([
       prisma.tuitionPlan.groupBy({
         by: ["month"],
         where: { month: { in: months } },
@@ -59,20 +59,33 @@ export async function financeRoutes(app: FastifyInstance) {
       }),
       prisma.student.count({ where: { status: "faol", archivedAt: null } }),
       debtByStudent(lastDueMonth()),
+      prisma.salary.groupBy({
+        by: ["month"],
+        where: { month: { in: months }, status: "tolandi" },
+        _sum: { amount: true },
+      }),
     ]);
     const sum = (rows: { month: string; _sum: { amount: number | null } }[], m: string) =>
       rows.find((r) => r.month === m)?._sum.amount ?? 0;
     const expected = sum(plans, month);
     const collected = sum(paid, month);
+    const expenses = sum(salaries, month);
     return {
       month,
       expected,
       collected,
       remaining: Math.max(0, expected - collected),
+      expenses,
+      profit: collected - expenses,
       debt: [...debts.values()].reduce((a, d) => a + d.debt, 0),
       debtors: debts.size,
       students,
-      byMonth: months.map((m) => ({ month: m, expected: sum(plans, m), collected: sum(paid, m) })),
+      byMonth: months.map((m) => ({
+        month: m,
+        expected: sum(plans, m),
+        collected: sum(paid, m),
+        expenses: sum(salaries, m),
+      })),
       byMethod: PAYMENT_METHODS.map((method) => ({
         method,
         amount: methods.find((x) => x.method === method)?._sum.amount ?? 0,

@@ -149,3 +149,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - To'lov kiritish (direktor, buxgalter): o'quvchini qidirish, oy, summa, usul (naqd/karta/o'tkazma), sana, izoh; xato to'lovni o'chirish — ikkalasi ham audit logda; profildagi Moliya tabidan ham kiritiladi.
 - Qarzdorlik: muddati (har oyning 5-sanasi) o'tgan oylar bo'yicha reja − to'lov; qarzdorlar ro'yxati, oylik to'lovlar jadvali (to'langan/qisman/qarz/kutilmoqda), oy xulosasi va reja/tushum grafigi — dashboard bilan bir xil hisob.
 - Ota-ona «To'lov» sahifasi haqiqiy ma'lumotdan (faqat o'z farzandi); migratsiyalar: to'lov izohi/kim kiritgani, usullar yagona qiymatga; 12 ta yangi avtotest (misol hisoblar bilan).
+
+## Bosqich 6 — O'qituvchilar, xodimlar, oyliklar (2026-11-29)
+
+- O'qituvchilar va xodimlar sahifalari haqiqiy ma'lumotdan: qo'shish, tahrirlash (fan, lavozim, bo'lim, smena, telefon, oylik), dars soni va sinflar jadvaldan; tarixsiz xodimni o'chirish.
+- Oyliklar vedomosti (oy tanlash): to'lash (belgilangan yoki boshqa summa), bekor qilish, holat — to'landi / kutilmoqda / kechikdi; bir oyda ikki marta to'lab bo'lmaydi (409); hammasi audit logda.
+- Moliyaga chiqim (to'langan oyliklar) va sof natija qo'shildi, grafikda «Chiqim»; o'qituvchi o'z oylik tarixini API orqali ko'radi (`/api/me/salaries`).
+- 10 ta yangi avtotest (ruxsat, validatsiya, vedomost hisoblari).

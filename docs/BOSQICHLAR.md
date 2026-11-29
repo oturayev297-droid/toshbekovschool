@@ -190,4 +190,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 4 — Kirish va hisoblar | `bosqich-4-kirish` | ko'rib chiqishda (2026-11-29) |
 | 4b — Birinchi deploy | `bosqich-4b-deploy` | production'da (2026-11-29; Vercel + Railway), o'quvchi oqimi sinovi kutilmoqda |
 | 5 — Fanlar va moliya | `bosqich-5-moliya` | tayyor, sinov kutilmoqda (2026-11-29) |
-| 6–13 | — | kutilmoqda |
+| 6 — O'qituvchilar, xodimlar, oyliklar | `bosqich-6-xodimlar` | tayyor, sinov kutilmoqda (2026-11-29) |
+| 7–13 | — | kutilmoqda |

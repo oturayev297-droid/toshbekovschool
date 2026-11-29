@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BadgeDollarSign, CalendarClock, Plus, Trash2, Wallet } from "lucide-react";
+import {
+  BadgeDollarSign,
+  Banknote,
+  CalendarClock,
+  Plus,
+  Trash2,
+  TrendingDown,
+  Wallet,
+} from "lucide-react";
 import {
   type DebtorItem,
   type FinanceSummary,
@@ -110,6 +118,20 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
           icon={BadgeDollarSign}
           tone="danger"
         />
+        <StatCard
+          label={f.stats.expenses}
+          value={s ? formatMln(s.expenses) : "—"}
+          hint={f.stats.expensesHint}
+          icon={TrendingDown}
+          tone="accent"
+        />
+        <StatCard
+          label={f.stats.profit}
+          value={s ? formatMln(s.profit) : "—"}
+          hint={f.stats.profitHint}
+          hintTone={s && s.profit < 0 ? "down" : "up"}
+          icon={Banknote}
+        />
       </section>
 
       <HashTabs defaultValue="tushum" className="mt-6">
@@ -144,6 +166,7 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
                         month: monthLabel(m.month),
                         expected: mln(m.expected),
                         collected: mln(m.collected),
+                        expenses: mln(m.expenses),
                       }))}
                     />
                   )}
