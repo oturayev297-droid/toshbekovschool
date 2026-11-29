@@ -100,7 +100,7 @@ keyin "Yetkazilmadi" — jurnaldan qayta yuboriladi. Shuning uchun Redis hozirch
 
 ## 4c. AI (Claude API)
 
-API servisiga `ANTHROPIC_API_KEY` (ixtiyoriy `ANTHROPIC_MODEL`, standart `claude-opus-5-5`). Kalit bo'lmasa AI mentor,
+API servisiga `ANTHROPIC_API_KEY`. Modellar env'da: `AI_MODEL_MENTOR`, `AI_MODEL_REPORT`, `AI_MODEL_ANALYSIS` (bo'sh bo'lsa `AI_MODEL_DEFAULT`, u ham bo'sh bo'lsa Claude Sonnet 5.5). Oylik chegara: `AI_MONTHLY_BUDGET_USD` (taxminiy narx `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` bo'yicha hisoblanadi; chegara tugasa mentor va tahlil to'xtaydi, hisobot xulosasiz tuziladi). Kalit bo'lmasa AI mentor,
 AI tahlil va hisobot xulosasi o'chiq turadi (qolgan hamma narsa ishlaydi). Xarajat nazorati: mentor — kunlik limit
 (AI Markaz → AI mentorlar), tahlil — bir o'quvchiga 10 daqiqada bir marta, hisobot xulosasi — kuniga bitta.
 Rad etilgan so'rovlar server tomonidagi zaxira modelga o'tadi (`server-side-fallback-2026-07-01`, `fallbacks: "default"`).
