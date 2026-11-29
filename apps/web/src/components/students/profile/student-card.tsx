@@ -854,7 +854,7 @@ function AttendanceTab({ id }: { id: string }) {
   );
 }
 
-function TestsTab({ id }: { id: string }) {
+export function TestsTab({ id }: { id: string }) {
   return (
     <TabData<StudentTests>
       path={`/api/students/${id}/tests`}

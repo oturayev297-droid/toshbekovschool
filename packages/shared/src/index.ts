@@ -9,3 +9,4 @@ export * from "./finance";
 export * from "./people";
 export * from "./dorm";
 export * from "./kitchen";
+export * from "./tests";

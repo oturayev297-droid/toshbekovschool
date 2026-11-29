@@ -13,6 +13,7 @@ import { peopleRoutes } from "./modules/people/routes";
 import { dormRoutes } from "./modules/dorm/routes";
 import { internalRoutes } from "./modules/internal/routes";
 import { kitchenRoutes } from "./modules/kitchen/routes";
+import { testsRoutes } from "./modules/tests/routes";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { studentsRoutes } from "./modules/students/routes";
@@ -102,6 +103,7 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(dormRoutes, { prefix: "/api/dorm" });
   await app.register(internalRoutes, { prefix: "/api/internal" });
   await app.register(kitchenRoutes, { prefix: "/api/kitchen" });
+  await app.register(testsRoutes, { prefix: "/api/tests" });
 
   return app;
 }

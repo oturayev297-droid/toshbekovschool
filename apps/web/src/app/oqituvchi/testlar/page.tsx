@@ -1,7 +1,8 @@
-import { TeacherCabinet } from "@/components/role/teacher-cabinet";
+import { TestsManager } from "@/components/tests/tests-live";
+import { t } from "@/i18n";
 
-export const metadata = { title: "Testlar" };
+export const metadata = { title: t.testsLive.title };
 
 export default function Page() {
-  return <TeacherCabinet section="tests" />;
+  return <TestsManager />;
 }

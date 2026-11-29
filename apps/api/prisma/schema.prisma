@@ -473,6 +473,8 @@ model Test {
   topic     String
   title     String
   minutes   Int
+  /// Nashr qilingan test o'quvchilarga ko'rinadi; topshirilgandan keyin savollar o'zgartirilmaydi
+  published Boolean  @default(false)
   isSample  Boolean  @default(false)
   createdAt DateTime @default(now())
 
@@ -488,10 +490,12 @@ model Question {
   id      String @id @default(uuid())
   testId  String
   text    String
-  /// single | short
+  /// single | multi | short
   type    String
   options Json?
+  /// single: "2" (variant indeksi); multi: "0,2"; short: "javob|boshqa javob" (katta-kichik harf farqsiz)
   answer  String
+  order   Int    @default(0)
 
   test Test @relation(fields: [testId], references: [id], onDelete: Cascade)
 
@@ -506,12 +510,18 @@ model TestAttempt {
   correct     Int
   total       Int
   minutes     Int
+  /// boshlangan | topshirildi
+  status      String   @default("topshirildi")
+  /// O'quvchi javoblari: savol id → javob
+  answers     Json?
+  startedAt   DateTime @default(now())
   submittedAt DateTime
   isSample    Boolean  @default(false)
 
   test    Test    @relation(fields: [testId], references: [id], onDelete: Cascade)
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  @@index([testId, studentId])
   @@map("test_attempts")
 }
 

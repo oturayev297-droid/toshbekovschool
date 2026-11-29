@@ -169,3 +169,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Haftalik menyu (kun × 4 mahal: nonushta, tushlik, peshinlik, kechki ovqat): oshpaz, direktor va buxgalter kiritadi; hafta bo'yicha o'tish va arxiv (oxirgi 12 hafta).
 - Ota-onalarga yuborish: kun yoki butun hafta tugma bilan, va har kuni 18:00 da ertangi menyu avtomatik (kunda bir marta); yuborilgan kun belgilanadi, menyu o'zgarsa qayta yuborish mumkin.
 - Oshpaz kabineti qo'shildi; ota-ona va o'quvchi menyusi haqiqiy ma'lumotdan (faqat o'qish); 5 ta yangi avtotest.
+
+## Bosqich 9 — Testlar (2026-11-30)
+
+- Test tuzish (direktor, zavuch, o'qituvchi — faqat o'z fani): fan → mavzu → test, savol turlari (bitta / bir nechta to'g'ri javob, qisqa javob), vaqt, nashr qilish/olish; topshirilgan test o'zgartirilmaydi va o'chirilmaydi.
+- O'quvchi: faqat o'z 2 fani bo'yicha nashr qilingan testlar, taymer bilan topshirish (vaqt tugasa avtomatik topshiriladi), bir test — bir urinish, natija va to'g'ri javoblar darhol.
+- Avtomatik baholash; natija o'quvchi profilida, ota-onada (faqat o'z farzandi) va xodimlarda; ota-onaga Telegram xabari navbatga; mavzular bo'yicha statistika.
+- Migratsiya: nashr, savol tartibi, urinish holati/javoblari; 6 ta yangi avtotest.

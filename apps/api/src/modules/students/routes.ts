@@ -390,7 +390,7 @@ export async function studentsRoutes(app: FastifyInstance) {
     const { id } = IdParams.parse(req.params);
     await assertStudentAccess(req, "tests", id);
     const attempts = await prisma.testAttempt.findMany({
-      where: { studentId: id },
+      where: { studentId: id, status: "topshirildi" },
       include: { test: { include: { subject: { select: { name: true } } } } },
       orderBy: { submittedAt: "desc" },
     });
