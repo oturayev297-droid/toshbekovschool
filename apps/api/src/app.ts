@@ -14,6 +14,8 @@ import { dormRoutes } from "./modules/dorm/routes";
 import { internalRoutes } from "./modules/internal/routes";
 import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
+import { mentorsRoutes } from "./modules/mentors/routes";
+import { claudeMentor, type MentorLlm } from "./ai/llm";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { studentsRoutes } from "./modules/students/routes";
@@ -25,6 +27,8 @@ export type AppOptions = {
   logger?: boolean;
   /** Testlar uchun: Google token almashinuvini soxtalashtirish */
   googleExchange?: GoogleExchange;
+  /** Testlar uchun: AI mentor javobini soxtalashtirish */
+  mentorLlm?: MentorLlm;
 };
 
 /** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
@@ -104,6 +108,10 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(internalRoutes, { prefix: "/api/internal" });
   await app.register(kitchenRoutes, { prefix: "/api/kitchen" });
   await app.register(testsRoutes, { prefix: "/api/tests" });
+  await app.register(mentorsRoutes, {
+    prefix: "/api/mentors",
+    llm: opts.mentorLlm ?? claudeMentor,
+  });
 
   return app;
 }

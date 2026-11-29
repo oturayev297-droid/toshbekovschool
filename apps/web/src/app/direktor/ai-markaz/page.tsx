@@ -1,5 +1,5 @@
 import { AiCenter } from "@/components/ai/ai-center";
-import { MentorAdmin } from "@/components/ai/mentor-admin";
+import { MentorAdminLive } from "@/components/ai/mentor-live";
 import { PageHeader } from "@/components/layout/page-header";
 import { HashTabs } from "@/components/ui/hash-tabs";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +28,7 @@ export default function AiCenterPage() {
           </p>
         </TabsContent>
         <TabsContent value="mentorlar">
-          <MentorAdmin />
+          <MentorAdminLive />
         </TabsContent>
       </HashTabs>
     </>

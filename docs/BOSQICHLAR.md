@@ -194,4 +194,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 7 — Telegram bot va yotoqxona | `bosqich-7-bot-yotoqxona` | tayyor, sinov kutilmoqda (2026-11-29; Redis o'rniga bazadagi navbat) |
 | 8 — Oshxona | `bosqich-8-oshxona` | tayyor, sinov kutilmoqda (2026-11-29) |
 | 9 — Testlar | `bosqich-9-testlar` | tayyor, sinov kutilmoqda (2026-11-30) |
-| 10–13 | — | kutilmoqda |
+| 10 — AI mentorlar | `bosqich-10-ai-mentorlar` | tayyor, sinov kutilmoqda (2026-11-30; ANTHROPIC_API_KEY kerak) |
+| 11–13 | — | kutilmoqda |

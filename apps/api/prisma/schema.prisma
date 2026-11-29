@@ -531,11 +531,14 @@ model AiConversation {
   id        String   @id @default(uuid())
   studentId String
   subject   String
+  /// Fan (mentor) — o'quvchining tanlangan 2 fanidan biri
+  subjectId String?
   createdAt DateTime @default(now())
 
   student  Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
   messages AiMessage[]
 
+  @@index([studentId, subjectId])
   @@map("ai_conversations")
 }
 

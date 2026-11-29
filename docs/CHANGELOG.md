@@ -176,3 +176,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - O'quvchi: faqat o'z 2 fani bo'yicha nashr qilingan testlar, taymer bilan topshirish (vaqt tugasa avtomatik topshiriladi), bir test — bir urinish, natija va to'g'ri javoblar darhol.
 - Avtomatik baholash; natija o'quvchi profilida, ota-onada (faqat o'z farzandi) va xodimlarda; ota-onaga Telegram xabari navbatga; mavzular bo'yicha statistika.
 - Migratsiya: nashr, savol tartibi, urinish holati/javoblari; 6 ta yangi avtotest.
+
+## Bosqich 10 — AI mentorlar (2026-11-30)
+
+- O'quvchi uchun AI mentor (Claude API, `claude-opus-5-5`, `effort: low`, prompt caching; rad etilsa server tomonidagi zaxira model): faqat tanlangan 2 fan mentori ochiq, suhbat tarixi saqlanadi, kontekstda sinf va test natijalaridan zaif mavzular.
+- Har fan uchun alohida prompt fayli (`apps/api/src/ai/mentors/*.md`) + umumiy qoidalar: mavzudan chiqmaslik, javobni ko'chirib bermaslik, xavfli mavzular, qayg'u holatida kattalarga yo'naltirish.
+- Xavfsizlik: telefon va email AI'ga yuborilmaydi (yashiriladi), kunlik limit (Sozlamalar), xabar uzunligi chegarasi; «Suhbatlar o'qituvchi va direktor tomonidan ko'rilishi mumkin» yozuvi doim ko'rinadi.
+- Direktor: faollik statistikasi, limit, suhbatlarni ko'rish — har ko'rish audit jurnaliga («Ko'rildi»); o'qituvchi faqat o'z fani suhbatlari; 7 ta avtotest (Claude soxtalashtirilgan).

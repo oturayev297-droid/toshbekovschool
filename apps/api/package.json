@@ -18,6 +18,7 @@
     "seed:reset": "node scripts/with-env.mjs tsx prisma/seed/reset.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@fastify/cors": "^10.0.1",
     "@prisma/client": "^5.22.0",
     "@toshbekov/shared": "workspace:*",
