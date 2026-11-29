@@ -4,6 +4,7 @@ import { tashkentToday } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { aiConfigured, type MentorLlm, mentorSystemPrompt } from "../../ai/llm";
+import { aiBudgetUsd, aiModel, budgetExceeded, monthSpendUsd } from "../../ai/config";
 import { audit } from "../../lib/audit";
 import { currentUserId, requireRole } from "../../lib/auth";
 import { AppError } from "../../lib/errors";
@@ -105,6 +106,11 @@ export async function mentorsRoutes(app: FastifyInstance, opts: { llm: MentorLlm
     if (!subj) throw new AppError("FORBIDDEN", "Bu fan mentori siz uchun ochiq emas");
     if (!aiConfigured() && process.env.NODE_ENV !== "test")
       throw new AppError("CONFLICT", "AI mentor hali sozlanmagan (ANTHROPIC_API_KEY)");
+    if (await budgetExceeded())
+      throw new AppError(
+        "CONFLICT",
+        "Oylik AI xarajat chegarasi tugadi — keyingi oy yoki direktor chegarani oshirguncha",
+      );
     const { dailyLimit } = await aiSettings();
     if ((await usedToday(s.id)) >= dailyLimit)
       throw new AppError(
@@ -261,9 +267,16 @@ export async function mentorsRoutes(app: FastifyInstance, opts: { llm: MentorLlm
       cur.students.add(m.conversation.studentId);
       by.set(k, cur);
     }
+    const budget = aiBudgetUsd();
     return {
       ...(await aiSettings()),
       configured: aiConfigured(),
+      models: {
+        mentor: aiModel("mentor"),
+        analysis: aiModel("analysis"),
+        report: aiModel("report"),
+      },
+      spend: { month: Math.round((await monthSpendUsd()) * 100) / 100, budget },
       items: [...by.values()]
         .map((x) => ({
           subject: x.subject,

@@ -2,8 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 
-/** Claude modeli (ANTHROPIC_MODEL bilan almashtirish mumkin) */
-export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
+import { aiModel, recordUsage } from "./config";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type LlmReply = { text: string; refused: boolean };
@@ -21,8 +20,9 @@ let client: Anthropic | null = null;
  */
 export const claudeMentor: MentorLlm = async (system, messages) => {
   client ??= new Anthropic();
+  const model = aiModel("mentor");
   const response = await client.beta.messages.create({
-    model: AI_MODEL,
+    model,
     max_tokens: 4000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -31,6 +31,7 @@ export const claudeMentor: MentorLlm = async (system, messages) => {
     system,
     messages,
   });
+  await recordUsage("mentor", model, response.usage);
   if (response.stop_reason === "refusal") return { text: "", refused: true };
   const text = response.content
     .map((b) => (b.type === "text" ? b.text : ""))
