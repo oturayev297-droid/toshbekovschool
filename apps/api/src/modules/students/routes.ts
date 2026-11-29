@@ -26,6 +26,7 @@ import {
 import { z } from "zod";
 import { prisma } from "../../db";
 import { audit } from "../../lib/audit";
+import { lastDueMonth } from "../finance/plans";
 import { currentUserId, requireFull, requireRole } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
 import { hashPassword, tempPassword } from "../../lib/password";
@@ -353,7 +354,10 @@ export async function studentsRoutes(app: FastifyInstance) {
         method: p.method,
         paidAt: p.paidAt.toISOString(),
       })),
-      debt: months.reduce((a, m) => a + Math.max(0, m.planned - m.paid), 0),
+      // Qarz — faqat muddati o'tgan oylar (moliya va dashboard bilan bir xil)
+      debt: months
+        .filter((m) => m.month <= lastDueMonth())
+        .reduce((a, m) => a + Math.max(0, m.planned - m.paid), 0),
     };
   });
 

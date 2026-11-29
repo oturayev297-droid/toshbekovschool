@@ -17,6 +17,7 @@ export const LIVE_ROUTES = [
   "/direktor/tasdiq",
   "/direktor/dars-jadvali",
   "/direktor/sozlamalar",
+  "/direktor/moliya",
   "/zavuch/oquvchilar",
   "/zavuch/jadval",
   "/zavuch/davomat",
@@ -26,6 +27,7 @@ export const LIVE_ROUTES = [
   "/oqituvchi/jadval",
   "/oquvchi/jadval",
   "/ota-ona",
+  "/ota-ona/tolov",
 ] as const;
 
 const ROOTS = new Set(["/direktor", "/zavuch", "/oqituvchi", "/oquvchi", "/ota-ona"]);

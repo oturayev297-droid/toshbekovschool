@@ -142,3 +142,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - `seed:sample` / `seed:reset` productionda (NODE_ENV yoki Railway muhiti) to'xtaydi; birinchi direktor bir martalik skript bilan (`create-director.js`, namunaviy ma'lumotsiz).
 - Productionda maket bo'limlar menyudan yashirilgan, to'g'ridan-to'g'ri ochilsa «Bu bo'lim tayyorlanmoqda»; dasturchi maslahatlari (seed) ko'rsatilmaydi.
 - Production tekshiruvi: HTTPS, `x-dev-*` → 401, direktor Google bilan kirdi, zavuch hisobi ochildi; o'quvchi yaratish→tasdiq oqimi production'da hali sinalmagan.
+
+## Bosqich 5 — Fanlar va moliya (2026-11-29)
+
+- Oy rejasi avtomatik: har faol o'quvchiga oylik to'lov = tanlangan 2 fan narxi yig'indisi (yaratilgan paytdagi narx saqlanadi, qayta ishga tushirish xavfsiz).
+- To'lov kiritish (direktor, buxgalter): o'quvchini qidirish, oy, summa, usul (naqd/karta/o'tkazma), sana, izoh; xato to'lovni o'chirish — ikkalasi ham audit logda; profildagi Moliya tabidan ham kiritiladi.
+- Qarzdorlik: muddati (har oyning 5-sanasi) o'tgan oylar bo'yicha reja − to'lov; qarzdorlar ro'yxati, oylik to'lovlar jadvali (to'langan/qisman/qarz/kutilmoqda), oy xulosasi va reja/tushum grafigi — dashboard bilan bir xil hisob.
+- Ota-ona «To'lov» sahifasi haqiqiy ma'lumotdan (faqat o'z farzandi); migratsiyalar: to'lov izohi/kim kiritgani, usullar yagona qiymatga; 12 ta yangi avtotest (misol hisoblar bilan).

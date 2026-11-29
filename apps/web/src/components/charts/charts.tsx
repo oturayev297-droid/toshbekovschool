@@ -114,3 +114,36 @@ export function ScoreChart({
     </ResponsiveContainer>
   );
 }
+
+/** Moliya: oylar bo'yicha reja va tushum (mln so'm) */
+export function CollectionChart({
+  data,
+  labels,
+}: {
+  data: { month: string; expected: number; collected: number }[];
+  labels: { expected: string; collected: string; unit: string };
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="month" {...axis} />
+        <YAxis {...axis} />
+        <Tooltip {...tooltipStyle} formatter={(v) => `${v} ${labels.unit}`} />
+        <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+        <Bar
+          dataKey="expected"
+          name={labels.expected}
+          fill="var(--chart-3)"
+          radius={[6, 6, 0, 0]}
+        />
+        <Bar
+          dataKey="collected"
+          name={labels.collected}
+          fill="var(--chart-1)"
+          radius={[6, 6, 0, 0]}
+        />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}

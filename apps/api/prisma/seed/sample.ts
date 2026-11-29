@@ -6,6 +6,7 @@ import {
   type AttendanceStatus,
   dayIndex,
   LESSONS,
+  PAYMENT_METHODS,
   tashkentTime,
   tashkentToday,
 } from "@toshbekov/shared";
@@ -31,7 +32,7 @@ import { assertSampleAllowed, resetSample } from "./lib";
 const prisma = new PrismaClient();
 const isSample = true;
 const MONTHS = ["2026-09", "2026-10", "2026-11"];
-const METHODS = ["Click", "Payme", "Naqd", "Bank"];
+const METHODS = PAYMENT_METHODS;
 
 /** Familiya -ova/-eva bilan tugasa — ona, aks holda ota (namunaviy ma'lumot uchun) */
 const relationOf = (fullName: string) =>

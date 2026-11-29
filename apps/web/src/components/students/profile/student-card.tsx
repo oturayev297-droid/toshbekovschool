@@ -37,6 +37,9 @@ import {
   type TelegramCode,
   type TempCredentials,
   isPrimaryGrade,
+  PERMISSIONS,
+  type PaymentMethod,
+  type Role,
 } from "@toshbekov/shared";
 import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +58,8 @@ import { CredentialsModal } from "../credentials-modal";
 import { TelegramCodeModal } from "../parents-list";
 import { StudentForm } from "../student-editor";
 import { PaymentBadge } from "../students-list";
+import { PaymentDialog } from "@/components/finance/finance-page";
+import { useRole } from "@/lib/role";
 
 const s = t.studentsApi;
 const at = t.attendanceApi;
@@ -572,15 +577,23 @@ function LoginCard({ student, onChanged }: { student: StudentDetail; onChanged: 
 
 // --- Moliya / Yotoqxona / Testlar tablari (haqiqiy ma'lumot, o'qish) ---
 
-function FinanceTab({ id }: { id: string }) {
+export function FinanceTab({ id, fullName }: { id: string; fullName?: string }) {
+  const q = useApi<StudentFinance>(`/api/students/${id}/finance`);
+  const role = useRole();
+  // To'lov kiritish — faqat moliya bo'limiga to'liq huquqli rollar (direktor, buxgalter)
+  const canPay = !!role && PERMISSIONS.finance[role as Role] === "full";
+  const [paying, setPaying] = useState(false);
+  const d = q.data;
   return (
-    <TabData<StudentFinance>
-      path={`/api/students/${id}/finance`}
-      empty={(d) => d.months.length === 0 && d.payments.length === 0}
+    <LoadState
+      loading={q.loading}
+      error={q.error}
+      empty={!!d && d.months.length === 0 && d.payments.length === 0 && !canPay}
       emptyTitle={s.noFinance}
       emptyHint={s.noFinanceHint}
+      onRetry={q.reload}
     >
-      {(d) => (
+      {d && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Card className="p-4">
@@ -599,20 +612,29 @@ function FinanceTab({ id }: { id: string }) {
               </p>
             </Card>
           </div>
+          {canPay && (
+            <Button onClick={() => setPaying(true)}>
+              <Plus /> {t.financeApi.addPayment}
+            </Button>
+          )}
           <Card>
-            <CardHeader title={s.months} />
+            <CardHeader title={s.months} description={t.financeApi.parent.due} />
             <CardContent>
-              <ul className="divide-y">
-                {d.months.map((m) => (
-                  <li key={m.month} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="font-medium tabular-nums">{monthLabel(m.month)}</span>
-                    <span className="text-sm text-muted-foreground tabular-nums">
-                      {formatSom(m.paid)} / {formatSom(m.planned)}
-                    </span>
-                    <PaymentBadge value={m.status} />
-                  </li>
-                ))}
-              </ul>
+              {d.months.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t.financeApi.parent.empty}</p>
+              ) : (
+                <ul className="divide-y">
+                  {d.months.map((m) => (
+                    <li key={m.month} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="font-medium tabular-nums">{monthLabel(m.month)}</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">
+                        {formatSom(m.paid)} / {formatSom(m.planned)}
+                      </span>
+                      <PaymentBadge value={m.status} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -626,7 +648,8 @@ function FinanceTab({ id }: { id: string }) {
                     <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                       <span className="text-sm tabular-nums">{dateLabel(p.paidAt)}</span>
                       <span className="text-xs text-muted-foreground">
-                        {monthLabel(p.month)} · {p.method}
+                        {monthLabel(p.month)} ·{" "}
+                        {t.financeApi.methods[p.method as PaymentMethod] ?? p.method}
                       </span>
                       <span className="font-semibold tabular-nums">{formatSom(p.amount)}</span>
                     </li>
@@ -635,9 +658,20 @@ function FinanceTab({ id }: { id: string }) {
               )}
             </CardContent>
           </Card>
+          {canPay && (
+            <PaymentDialog
+              open={paying}
+              onOpenChange={setPaying}
+              student={{ id, fullName: fullName ?? "", monthlyFee: d.monthlyFee }}
+              onSaved={() => {
+                setPaying(false);
+                void q.reload();
+              }}
+            />
+          )}
         </div>
       )}
-    </TabData>
+    </LoadState>
   );
 }
 
@@ -1020,7 +1054,7 @@ export function StudentProfile({
                 <SubjectsTab student={d} manage={manage && !d.archived} onChanged={q.reload} />
               </TabsContent>
               <TabsContent value="moliya">
-                <FinanceTab id={id} />
+                <FinanceTab id={id} fullName={d?.fullName} />
               </TabsContent>
               <TabsContent value="yotoqxona">
                 <DormTab id={id} manage={manage} />

@@ -321,17 +321,23 @@ model TuitionPlan {
 }
 
 model Payment {
-  id        String   @id @default(uuid())
-  studentId String
-  month     String
-  amount    Int
-  method    String
-  paidAt    DateTime
-  isSample  Boolean  @default(false)
+  id          String   @id @default(uuid())
+  studentId   String
+  month       String
+  amount      Int
+  /// naqd | karta | otkazma
+  method      String
+  paidAt      DateTime
+  note        String?
+  /// Kim kiritdi (foydalanuvchi id) — audit logda ham yoziladi
+  createdById String?
+  isSample    Boolean  @default(false)
+  createdAt   DateTime @default(now())
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId, month])
+  @@index([month])
   @@map("payments")
 }
 
