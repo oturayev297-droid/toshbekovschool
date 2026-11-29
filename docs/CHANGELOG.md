@@ -163,3 +163,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Ertalab ota-onaga BITTA birlashgan xabar (turdi + darsga tushdi): tarbiyachi belgisidan yoki 1-dars davomatidan; bekor qilinsa xabar ketmaydi («Bekor qilindi»); Telegramga ulanmagan ota-ona — jurnalda «Yetkazilmadi», ulangach qayta yuboriladi.
 - Telegram bot: 8 belgili kod bilan ulash (/start KOD), xabarlar navbatini 2 soniyada yuboradi, xatoda qayta urinadi (5 marta); bot faqat API ichki endpointlari orqali (BOT_API_SECRET). Redis o'rniga bazadagi navbat.
 - Buxgalter kabineti (moliya, oyliklar) qo'shildi; ota-ona «Yotoqxona» sahifasi haqiqiy ma'lumotdan; 11 ta yangi avtotest.
+
+## Bosqich 8 — Oshxona (2026-11-29)
+
+- Haftalik menyu (kun × 4 mahal: nonushta, tushlik, peshinlik, kechki ovqat): oshpaz, direktor va buxgalter kiritadi; hafta bo'yicha o'tish va arxiv (oxirgi 12 hafta).
+- Ota-onalarga yuborish: kun yoki butun hafta tugma bilan, va har kuni 18:00 da ertangi menyu avtomatik (kunda bir marta); yuborilgan kun belgilanadi, menyu o'zgarsa qayta yuborish mumkin.
+- Oshpaz kabineti qo'shildi; ota-ona va o'quvchi menyusi haqiqiy ma'lumotdan (faqat o'qish); 5 ta yangi avtotest.

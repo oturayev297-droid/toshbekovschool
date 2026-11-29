@@ -192,4 +192,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 5 — Fanlar va moliya | `bosqich-5-moliya` | tayyor, sinov kutilmoqda (2026-11-29) |
 | 6 — O'qituvchilar, xodimlar, oyliklar | `bosqich-6-xodimlar` | tayyor, sinov kutilmoqda (2026-11-29) |
 | 7 — Telegram bot va yotoqxona | `bosqich-7-bot-yotoqxona` | tayyor, sinov kutilmoqda (2026-11-29; Redis o'rniga bazadagi navbat) |
-| 8–13 | — | kutilmoqda |
+| 8 — Oshxona | `bosqich-8-oshxona` | tayyor, sinov kutilmoqda (2026-11-29) |
+| 9–13 | — | kutilmoqda |

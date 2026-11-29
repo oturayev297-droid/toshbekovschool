@@ -28,13 +28,14 @@ import { isLive } from "./features";
 /** badge: "review" — tasdiq kutayotganlar soni (API'dan) */
 export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: "review" };
 
-/** Kabineti bor rollar. Psixolog va oshpaz kabinetlari keyingi bosqichlarda. */
+/** Kabineti bor rollar. Psixolog kabineti keyingi bosqichlarda. */
 export const CABINET_ROLES = [
   "direktor",
   "zavuch",
   "admin",
   "oqituvchi",
   "tarbiyachi",
+  "oshpaz",
   "oquvchi",
   "otaona",
 ] as const;
@@ -93,6 +94,9 @@ export const tutorNav: NavItem[] = [
   { label: n.tSchedule, href: "/tarbiyachi/jadval", icon: CalendarDays },
 ];
 
+/** Oshpaz: haftalik menyu va ota-onalarga yuborish */
+export const cookNav: NavItem[] = [{ label: n.kMenu, href: "/oshpaz", icon: UtensilsCrossed }];
+
 /** O'quvchi: desktopda hammasi, mobil pastki navigatsiyada `studentBottom` dagilar */
 export const studentNav: NavItem[] = [
   { label: n.sHome, href: "/oquvchi", icon: House },
@@ -138,6 +142,7 @@ export const ROLE_NAV: Record<CabinetRole, NavItem[]> = {
   admin: live(accountantNav),
   oqituvchi: live(teacherNav),
   tarbiyachi: live(tutorNav),
+  oshpaz: live(cookNav),
   oquvchi: live(studentNav),
   otaona: live(parentNav),
 };

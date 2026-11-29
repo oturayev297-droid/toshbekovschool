@@ -1,13 +1,8 @@
-import { ParentMenu } from "@/components/parent/parent-pages";
-import { MockBanner } from "@/components/parent/parent-shell";
+import { MenuView } from "@/components/kitchen/kitchen-live";
+import { t } from "@/i18n";
 
-export const metadata = { title: "Menyu" };
+export const metadata = { title: t.kitchenLive.menuTitle };
 
 export default function Page() {
-  return (
-    <>
-      <MockBanner />
-      <ParentMenu />
-    </>
-  );
+  return <MenuView />;
 }

@@ -39,6 +39,10 @@ export const LIVE_ROUTES = [
   "/tarbiyachi",
   "/tarbiyachi/xabarlar",
   "/tarbiyachi/jadval",
+  "/oshpaz",
+  "/direktor/oshxona",
+  "/ota-ona/menyu",
+  "/oquvchi/menyu",
 ] as const;
 
 const ROOTS = new Set([
@@ -49,6 +53,7 @@ const ROOTS = new Set([
   "/ota-ona",
   "/buxgalter",
   "/tarbiyachi",
+  "/oshpaz",
 ]);
 
 /** Bo'lim productionda ochiqmi (dev'da — hammasi) */
