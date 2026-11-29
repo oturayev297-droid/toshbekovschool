@@ -156,3 +156,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Oyliklar vedomosti (oy tanlash): to'lash (belgilangan yoki boshqa summa), bekor qilish, holat — to'landi / kutilmoqda / kechikdi; bir oyda ikki marta to'lab bo'lmaydi (409); hammasi audit logda.
 - Moliyaga chiqim (to'langan oyliklar) va sof natija qo'shildi, grafikda «Chiqim»; o'qituvchi o'z oylik tarixini API orqali ko'radi (`/api/me/salaries`).
 - 10 ta yangi avtotest (ruxsat, validatsiya, vedomost hisoblari).
+
+## Bosqich 7 — Telegram bot va yotoqxona (2026-11-29)
+
+- Tarbiyachi kabineti: smena taxtasi (qiz/o'g'il), uxladi / uxlamadi (sabab majburiy) / turdi / darsga belgilari, bekor qilish oynasi (sanoq bilan), xabarlar jurnali, smena jadvali; direktor ham ko'radi va smena navbatchilarini tuzadi.
+- Ertalab ota-onaga BITTA birlashgan xabar (turdi + darsga tushdi): tarbiyachi belgisidan yoki 1-dars davomatidan; bekor qilinsa xabar ketmaydi («Bekor qilindi»); Telegramga ulanmagan ota-ona — jurnalda «Yetkazilmadi», ulangach qayta yuboriladi.
+- Telegram bot: 8 belgili kod bilan ulash (/start KOD), xabarlar navbatini 2 soniyada yuboradi, xatoda qayta urinadi (5 marta); bot faqat API ichki endpointlari orqali (BOT_API_SECRET). Redis o'rniga bazadagi navbat.
+- Buxgalter kabineti (moliya, oyliklar) qo'shildi; ota-ona «Yotoqxona» sahifasi haqiqiy ma'lumotdan; 11 ta yangi avtotest.

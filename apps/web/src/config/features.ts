@@ -30,9 +30,26 @@ export const LIVE_ROUTES = [
   "/oquvchi/jadval",
   "/ota-ona",
   "/ota-ona/tolov",
+  "/ota-ona/yotoqxona",
+  "/direktor/yotoqxona",
+  "/buxgalter",
+  "/buxgalter/oqituvchilar",
+  "/buxgalter/xodimlar",
+  "/buxgalter/oquvchilar",
+  "/tarbiyachi",
+  "/tarbiyachi/xabarlar",
+  "/tarbiyachi/jadval",
 ] as const;
 
-const ROOTS = new Set(["/direktor", "/zavuch", "/oqituvchi", "/oquvchi", "/ota-ona"]);
+const ROOTS = new Set([
+  "/direktor",
+  "/zavuch",
+  "/oqituvchi",
+  "/oquvchi",
+  "/ota-ona",
+  "/buxgalter",
+  "/tarbiyachi",
+]);
 
 /** Bo'lim productionda ochiqmi (dev'da — hammasi) */
 export function isLive(pathname: string): boolean {

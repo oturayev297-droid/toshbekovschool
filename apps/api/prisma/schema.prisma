@@ -229,6 +229,8 @@ model Parent {
   /// Telegram botga ulanish uchun bir martalik kod (6-bosqichda bot tekshiradi)
   telegramCode          String?   @unique
   telegramCodeExpiresAt DateTime?
+  /// Telegram chat id (bot orqali ulangandan keyin) — xabarlar shu yerga yuboriladi
+  telegramChatId        String?   @unique
   userId                String?   @unique
   isSample              Boolean   @default(false)
   createdAt             DateTime  @default(now())
@@ -579,9 +581,14 @@ model NotificationLog {
   attempts  Int            @default(0)
   sendAfter DateTime?
   sentAt    DateTime?
+  /// Oxirgi xato sababi (masalan "Telegram ulanmagan")
+  error     String?
+  /// Bog'liq yozuv (masalan yotoqxona yozuvi id) — bekor qilish uchun
+  refId     String?
   createdAt DateTime       @default(now())
 
   @@index([status, sendAfter])
+  @@index([refId])
   @@map("notifications_log")
 }
 

@@ -741,7 +741,7 @@ function DormLessonForm({ studentId, onSaved }: { studentId: string; onSaved: ()
   );
 }
 
-function DormTab({ id, manage }: { id: string; manage: boolean }) {
+export function DormTab({ id, manage }: { id: string; manage: boolean }) {
   const [version, setVersion] = useState(0);
   return (
     <TabData<StudentDorm>

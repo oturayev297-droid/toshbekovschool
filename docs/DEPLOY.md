@@ -5,23 +5,25 @@
 
 ## 1. Muhit o'zgaruvchilari (qiymatsiz)
 
-| O'zgaruvchi            | Qayerda            | Nima                                                                                     |
-| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------- |
-| `DATABASE_URL`         | API (Railway)      | PostgreSQL ulanishi (Railway Postgres beradi)                                            |
-| `REDIS_URL`            | API, bot (Railway) | Redis (BullMQ, 7-bosqich)                                                                |
-| `SECRET_KEY`           | API                | Tasodifiy uzun qator (kelajakdagi imzolar uchun)                                         |
-| `PORT`                 | API                | Railway o'zi beradi                                                                      |
-| `NODE_ENV`             | API, web           | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                               |
-| `WEB_ORIGIN`           | API                | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)       |
-| `API_PUBLIC_URL`       | API                | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                  |
-| `COOKIE_SAMESITE`      | API                | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang) |
-| `GOOGLE_CLIENT_ID`     | API                | Google OAuth Web client ID                                                               |
-| `GOOGLE_CLIENT_SECRET` | API                | Google OAuth Web client secret                                                           |
-| `API_PROXY_TARGET`     | web (Vercel)       | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                     |
-| `NEXT_PUBLIC_API_URL`  | web (dev)          | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                   |
-| `DIRECTOR_EMAIL/PHONE` | API (bir marta)    | Birinchi direktor hisobi (3-bo'lim)                                                      |
-| `ANTHROPIC_API_KEY`    | API                | Claude (10–12-bosqichlar)                                                                |
-| `TELEGRAM_BOT_TOKEN`   | bot                | Telegram bot (7-bosqich)                                                                 |
+| O'zgaruvchi            | Qayerda            | Nima                                                                                       |
+| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`         | API (Railway)      | PostgreSQL ulanishi (Railway Postgres beradi)                                              |
+| `REDIS_URL`            | API, bot (Railway) | Redis (BullMQ, 7-bosqich)                                                                  |
+| `SECRET_KEY`           | API                | Tasodifiy uzun qator (kelajakdagi imzolar uchun)                                           |
+| `PORT`                 | API                | Railway o'zi beradi                                                                        |
+| `NODE_ENV`             | API, web           | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                                 |
+| `WEB_ORIGIN`           | API                | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)         |
+| `API_PUBLIC_URL`       | API                | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                    |
+| `COOKIE_SAMESITE`      | API                | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang)   |
+| `GOOGLE_CLIENT_ID`     | API                | Google OAuth Web client ID                                                                 |
+| `GOOGLE_CLIENT_SECRET` | API                | Google OAuth Web client secret                                                             |
+| `API_PROXY_TARGET`     | web (Vercel)       | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                      |
+| `NEXT_PUBLIC_API_URL`  | web (dev)          | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                     |
+| `DIRECTOR_EMAIL/PHONE` | API (bir marta)    | Birinchi direktor hisobi (3-bo'lim)                                                        |
+| `ANTHROPIC_API_KEY`    | API                | Claude (10–12-bosqichlar)                                                                  |
+| `TELEGRAM_BOT_TOKEN`   | bot                | Telegram bot tokeni (@BotFather) — 4b-bo'lim                                               |
+| `BOT_API_SECRET`       | API va bot         | Bir xil tasodifiy qator (kamida 32 belgi) — bot ichki API'ga shu kalit bilan kiradi        |
+| `API_INTERNAL_URL`     | bot                | API manzili: Railway ichki `http://api.railway.internal:<PORT>` yoki `https://<api-domen>` |
 
 Mahalliy ishlash: ildizdagi `.env` (namunasi `.env.example`). `GOOGLE_CLIENT_ID/SECRET` bo'lmasa — kirish sahifasida Google tugmasi o'chiq turadi va "hali sozlanmagan" yozuvi chiqadi; telefon/parol bilan kirish ishlaydi.
 
@@ -83,6 +85,18 @@ Sozlamalar repoda: `railway.json` (build, pre-deploy migratsiya, start, health-c
 Muqobil (proxy'siz): `NEXT_PUBLIC_API_URL=https://<api-domen>`, API'da `API_PUBLIC_URL=https://<api-domen>`, `COOKIE_SAMESITE=none` — lekin `*.vercel.app` va `*.up.railway.app` turli saytlar, Safari uchinchi tomon cookie'ni to'sadi. Shuning uchun proxy (yoki bitta o'z domeni) ishlatiladi.
 
 **Maket productionda ko'rinmaydi:** `apps/web/src/config/features.ts` — faqat `LIVE_ROUTES` dagi (haqiqiy API) bo'limlar menyuda; boshqa manzil ochilsa "Bu bo'lim tayyorlanmoqda". Yangi bo'lim haqiqiy bo'lganda shu ro'yxatga qo'shiladi.
+
+## 4b. Telegram bot (alohida Railway servisi)
+
+Bot bazaga ulanmaydi — API'ning ichki endpointlari (`/api/internal/*`, `x-bot-secret`) orqali ishlaydi.
+Xabarlar navbati bazada (`notifications_log`): bekor qilish oynasi (Sozlamalar → Yotoqxona, standart 5 s)
+o'tgach bot har 2 soniyada olib yuboradi; xato bo'lsa 15/30/45… soniyadan keyin qayta urinadi, 5 urinishdan
+keyin "Yetkazilmadi" — jurnaldan qayta yuboriladi. Shuning uchun Redis hozircha kerak emas.
+
+1. @BotFather → yangi bot → token.
+2. Railway → New Service → shu repo; Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @toshbekov/bot build`, Start: `pnpm --filter @toshbekov/bot start`.
+3. Bot servisi o'zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `API_INTERNAL_URL`. API servisiga ham xuddi shu `BOT_API_SECRET`.
+4. Ota-ona ulanishi: zavuch/direktor ota-onalar ro'yxatidan 8 belgili kod oladi → ota-ona botga `/start KOD` yoki kodni yuboradi.
 
 ## 5. Deploydan keyingi tekshiruv ro'yxati
 

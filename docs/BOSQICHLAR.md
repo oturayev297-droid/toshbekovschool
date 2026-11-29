@@ -191,4 +191,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 4b — Birinchi deploy | `bosqich-4b-deploy` | production'da (2026-11-29; Vercel + Railway), o'quvchi oqimi sinovi kutilmoqda |
 | 5 — Fanlar va moliya | `bosqich-5-moliya` | tayyor, sinov kutilmoqda (2026-11-29) |
 | 6 — O'qituvchilar, xodimlar, oyliklar | `bosqich-6-xodimlar` | tayyor, sinov kutilmoqda (2026-11-29) |
-| 7–13 | — | kutilmoqda |
+| 7 — Telegram bot va yotoqxona | `bosqich-7-bot-yotoqxona` | tayyor, sinov kutilmoqda (2026-11-29; Redis o'rniga bazadagi navbat) |
+| 8–13 | — | kutilmoqda |

@@ -10,6 +10,8 @@ import { usersRoutes } from "./modules/users/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
 import { financeRoutes } from "./modules/finance/routes";
 import { peopleRoutes } from "./modules/people/routes";
+import { dormRoutes } from "./modules/dorm/routes";
+import { internalRoutes } from "./modules/internal/routes";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { studentsRoutes } from "./modules/students/routes";
@@ -96,6 +98,8 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(attendanceRoutes, { prefix: "/api" });
   await app.register(financeRoutes, { prefix: "/api/finance" });
   await app.register(peopleRoutes, { prefix: "/api" });
+  await app.register(dormRoutes, { prefix: "/api/dorm" });
+  await app.register(internalRoutes, { prefix: "/api/internal" });
 
   return app;
 }

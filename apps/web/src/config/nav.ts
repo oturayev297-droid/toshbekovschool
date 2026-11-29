@@ -28,8 +28,16 @@ import { isLive } from "./features";
 /** badge: "review" — tasdiq kutayotganlar soni (API'dan) */
 export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: "review" };
 
-/** Kabineti bor rollar (maket). Qolganlari (admin, tarbiyachi, psixolog, oshpaz) keyingi bosqichlarda. */
-export const CABINET_ROLES = ["direktor", "zavuch", "oqituvchi", "oquvchi", "otaona"] as const;
+/** Kabineti bor rollar. Psixolog va oshpaz kabinetlari keyingi bosqichlarda. */
+export const CABINET_ROLES = [
+  "direktor",
+  "zavuch",
+  "admin",
+  "oqituvchi",
+  "tarbiyachi",
+  "oquvchi",
+  "otaona",
+] as const;
 export type CabinetRole = (typeof CABINET_ROLES)[number];
 
 const n = t.roleNav;
@@ -69,6 +77,20 @@ export const teacherNav: NavItem[] = [
   { label: n.tests, href: "/oqituvchi/testlar", icon: NotebookPen },
   { label: n.schedule, href: "/oqituvchi/jadval", icon: CalendarDays },
   { label: n.profile, href: "/oqituvchi/profil", icon: UserRound },
+];
+
+/** Buxgalter (admin): moliya va oyliklar */
+export const accountantNav: NavItem[] = [
+  { label: n.bFinance, href: "/buxgalter", icon: Banknote },
+  { label: n.bTeachers, href: "/buxgalter/oqituvchilar", icon: Users },
+  { label: n.bStaff, href: "/buxgalter/xodimlar", icon: BriefcaseBusiness },
+];
+
+/** Tarbiyachi: yotoqxona smenasi (belgilar), xabarlar jurnali, smena jadvali */
+export const tutorNav: NavItem[] = [
+  { label: n.tShift, href: "/tarbiyachi", icon: Moon },
+  { label: n.tMessages, href: "/tarbiyachi/xabarlar", icon: FileText },
+  { label: n.tSchedule, href: "/tarbiyachi/jadval", icon: CalendarDays },
 ];
 
 /** O'quvchi: desktopda hammasi, mobil pastki navigatsiyada `studentBottom` dagilar */
@@ -113,7 +135,9 @@ const live = (items: NavItem[]) => items.filter((i) => isLive(i.href));
 export const ROLE_NAV: Record<CabinetRole, NavItem[]> = {
   direktor: live(directorNav),
   zavuch: live(zavuchNav),
+  admin: live(accountantNav),
   oqituvchi: live(teacherNav),
+  tarbiyachi: live(tutorNav),
   oquvchi: live(studentNav),
   otaona: live(parentNav),
 };
