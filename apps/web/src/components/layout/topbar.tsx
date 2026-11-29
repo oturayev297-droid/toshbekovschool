@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Bell, Menu, Search, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { UserMenu } from "@/components/auth/user-menu";
 import { RoleSwitcher } from "@/components/role/role-switcher";
 import { Button } from "@/components/ui/button";
 import type { NavItem } from "@/config/nav";
 import { t } from "@/i18n";
-import { initials } from "@/lib/format";
 import { SidebarBody } from "./sidebar";
 
 export type ShellUser = { name: string; subtitle: string; profileHref: string };
@@ -73,19 +72,11 @@ export function Topbar({
           <Bell className="size-5" />
           <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />
         </Button>
-        <Link
-          href={user.profileHref}
-          className="flex items-center gap-2.5 rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-          aria-label={t.roleNav.profile}
-        >
-          <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-            {initials(user.name)}
-          </span>
-          <span className="hidden leading-tight xl:block">
-            <span className="block text-sm font-semibold">{user.name}</span>
-            <span className="block text-xs text-muted-foreground">{user.subtitle}</span>
-          </span>
-        </Link>
+        <UserMenu
+          fallbackName={user.name}
+          subtitle={user.subtitle}
+          profileHref={user.profileHref}
+        />
       </div>
     </header>
   );

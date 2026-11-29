@@ -16,7 +16,7 @@ const DAILY_LIMIT = 40;
 
 /**
  * O'quvchining AI mentor oynasi. Faqat tanlangan 2 ta fan mentori ochiq, qolganlari qulflangan.
- * Maket: javoblar namunaviy — 9-bosqichda har fan uchun alohida prompt bilan Claude API.
+ * Maket: javoblar namunaviy — 10-bosqichda har fan uchun alohida prompt bilan Claude API.
  */
 export function MentorChat({ students }: { students: Student[] }) {
   const [studentId, setStudentId] = useState(students[0].id);
@@ -68,7 +68,7 @@ export function MentorChat({ students }: { students: Student[] }) {
         {
           from: "mentor",
           time: now,
-          text: "Yaxshi savol! Keling, bosqichma-bosqich ko'ramiz. (Maket: haqiqiy javob 9-bosqichda.)",
+          text: "Yaxshi savol! Keling, bosqichma-bosqich ko'ramiz. (Maket: haqiqiy javob 10-bosqichda.)",
         },
       ],
     }));

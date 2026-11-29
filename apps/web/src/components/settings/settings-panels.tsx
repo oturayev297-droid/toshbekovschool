@@ -1,15 +1,16 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { Bot, Eye, Check, KeyRound, Link2, Minus, Plus, ShieldCheck, Users } from "lucide-react";
+import { Bot, Eye, Check, KeyRound, Link2, Minus, ShieldCheck, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { UserAccountsCard } from "./user-accounts";
 import { type Access, PERMISSIONS, RESOURCES, ROLES } from "@toshbekov/shared";
-import { telegramSettings, users } from "@/mock/settings";
+import { telegramSettings } from "@/mock/settings";
 
 /** Rollar va ruxsatlar — API bilan yagona manba (packages/shared PERMISSIONS) */
 const roles = ROLES.map((key) => ({ key, label: t.devRole.names[key] }));
@@ -118,60 +119,11 @@ const accessCell: Record<Access, { label: string; icon: ReactNode; cls: string }
   },
 };
 
-const roleBadge: Record<string, "brand" | "accent" | "info" | "default" | "warning" | "success"> = {
-  direktor: "brand",
-  zavuch: "brand",
-  admin: "accent",
-  oqituvchi: "info",
-  tarbiyachi: "warning",
-  psixolog: "accent",
-  oshpaz: "default",
-  otaona: "success",
-  oquvchi: "info",
-};
-
 /** Foydalanuvchilar va rollar */
 export function UsersPanel() {
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader
-          title="Foydalanuvchilar"
-          description={`${users.length} ta hisob · auth 12-bosqichda`}
-          action={
-            <Button size="sm">
-              <Plus /> Foydalanuvchi
-            </Button>
-          }
-        />
-        <CardContent className="px-0 pb-2">
-          <ul className="divide-y">
-            {users.map((u) => (
-              <li key={u.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      "truncate text-sm font-semibold",
-                      !u.active && "text-muted-foreground",
-                    )}
-                  >
-                    {u.fullName}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {u.login} · {u.lastSeen}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {!u.active && <Badge>O&apos;chirilgan</Badge>}
-                  <Badge variant={roleBadge[u.role]}>
-                    {roles.find((r) => r.key === u.role)?.label}
-                  </Badge>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+      <UserAccountsCard />
 
       <Card>
         <CardHeader

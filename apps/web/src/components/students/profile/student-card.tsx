@@ -35,6 +35,8 @@ import {
   type StudentLookups,
   type StudentTests,
   type TelegramCode,
+  type TempCredentials,
+  isPrimaryGrade,
 } from "@toshbekov/shared";
 import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { Badge } from "@/components/ui/badge";
@@ -49,8 +51,9 @@ import { api, type ApiRequestError, useApi } from "@/lib/api";
 import { formatSom, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { statusBadge } from "@/components/attendance/attendance-roster";
+import { CredentialsModal } from "../credentials-modal";
 import { TelegramCodeModal } from "../parents-list";
-import { StudentForm } from "../student-form";
+import { StudentForm } from "../student-editor";
 import { PaymentBadge } from "../students-list";
 
 const s = t.studentsApi;
@@ -125,6 +128,7 @@ function ParentsCard({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState<{ value: TelegramCode; name: string } | null>(null);
+  const [cred, setCred] = useState<{ value: TempCredentials; name: string } | null>(null);
   const candidates = useApi<Paged<ParentListItem>>(
     `/api/parents?pageSize=50${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`,
   );
@@ -239,6 +243,27 @@ function ParentsCard({
                       }}
                     >
                       <KeyRound /> {s.makeCode}
+                    </Button>
+                  )}
+                  {manage && p.userId && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      aria-label={`${t.accounts.resetPassword}: ${p.fullName}`}
+                      onClick={async () => {
+                        const r = await run(
+                          () =>
+                            api<TempCredentials>(`/api/users/${p.userId}/reset-password`, {
+                              method: "POST",
+                              body: {},
+                            }),
+                          t.accounts.credTitle,
+                        );
+                        if (r.ok && r.data) setCred({ value: r.data, name: p.fullName });
+                      }}
+                    >
+                      <KeyRound /> {t.accounts.resetPassword}
                     </Button>
                   )}
                   {manage && (
@@ -368,11 +393,16 @@ function ParentsCard({
         name={code?.name ?? ""}
         onClose={() => setCode(null)}
       />
+      <CredentialsModal
+        value={cred?.value ?? null}
+        name={cred?.name ?? ""}
+        onClose={() => setCred(null)}
+      />
     </Card>
   );
 }
 
-// --- Fanlar tabi ---
+// --- Fanlar tabi: aniq 2 ta; o'zgartirish — ikkala fanni birga (PUT) ---
 
 function SubjectsTab({
   student,
@@ -385,18 +415,102 @@ function SubjectsTab({
 }) {
   const lookups = useApi<StudentLookups>(manage ? "/api/students/lookups" : "");
   const { act, busy } = useMutation();
-  const [pick, setPick] = useState("");
-  const full = student.subjects.length >= MAX_SUBJECTS;
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const grade = lookups.data?.classes.find((c) => c.id === student.classId)?.grade;
   const options = (lookups.data?.subjects ?? []).filter(
-    (x) => x.active && !student.subjects.some((y) => y.id === x.id),
+    (x) =>
+      grade !== undefined &&
+      (x.group === "boshlangich") === isPrimaryGrade(grade) &&
+      (x.active || picked.includes(x.id)),
   );
+  const toggle = (id: string) =>
+    setPicked((p) =>
+      p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX_SUBJECTS ? p : [...p, id],
+    );
 
   return (
     <Card>
-      <CardHeader title={s.subjectsTitle} description={s.subjectsHint} />
+      <CardHeader
+        title={s.subjectsTitle}
+        description={s.subjectsHint}
+        action={
+          manage &&
+          !editing && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setPicked(student.subjects.map((x) => x.id));
+                setEditing(true);
+              }}
+            >
+              <Pencil /> {s.changeSubjects}
+            </Button>
+          )
+        }
+      />
       <CardContent className="space-y-4">
-        {student.subjects.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{s.noSubjects}</p>
+        {editing ? (
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground tabular-nums">
+              {t.accounts.pickedCount(picked.length)}
+            </p>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {options.map((x) => {
+                const on = picked.includes(x.id);
+                return (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      disabled={!on && picked.length >= MAX_SUBJECTS}
+                      onClick={() => toggle(x.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm",
+                        on ? "border-primary bg-primary/5 font-semibold" : "hover:bg-secondary",
+                        !on && picked.length >= MAX_SUBJECTS && "cursor-not-allowed opacity-50",
+                      )}
+                    >
+                      {x.name}
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {formatSom(x.price)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {picked.length !== MAX_SUBJECTS && (
+                <span className="mr-auto text-xs text-warning">{t.accounts.needTwo}</span>
+              )}
+              <Button variant="outline" onClick={() => setEditing(false)}>
+                {s.cancel}
+              </Button>
+              <Button
+                disabled={busy || picked.length !== MAX_SUBJECTS}
+                onClick={async () => {
+                  if (
+                    await act(
+                      () =>
+                        api(`/api/students/${student.id}/subjects`, {
+                          method: "PUT",
+                          body: { subjectIds: picked },
+                        }),
+                      s.subjectsSaved,
+                    )
+                  ) {
+                    setEditing(false);
+                    onChanged();
+                  }
+                }}
+              >
+                {s.save}
+              </Button>
+            </div>
+          </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {student.subjects.map((x, i) => (
@@ -407,28 +521,6 @@ function SubjectsTab({
                   <p className="font-semibold">{x.name}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">{formatSom(x.price)}</p>
                 </div>
-                {manage && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    disabled={busy}
-                    aria-label={`${s.removeSubject}: ${x.name}`}
-                    onClick={async () => {
-                      if (
-                        await act(
-                          () =>
-                            api(`/api/students/${student.id}/subjects/${x.id}`, {
-                              method: "DELETE",
-                            }),
-                          s.subjectRemoved,
-                        )
-                      )
-                        onChanged();
-                    }}
-                  >
-                    <Trash2 className="text-destructive" />
-                  </Button>
-                )}
               </li>
             ))}
           </ul>
@@ -436,47 +528,44 @@ function SubjectsTab({
         <p className="text-sm">
           {s.monthlyFee}: <strong className="tabular-nums">{formatSom(student.monthlyFee)}</strong>
         </p>
-        {manage && (
-          <form
-            className="flex flex-wrap items-end gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!pick) return;
-              if (
-                await act(
-                  () =>
-                    api(`/api/students/${student.id}/subjects`, {
-                      method: "POST",
-                      body: { subjectId: pick },
-                    }),
-                  s.subjectAdded,
-                )
-              ) {
-                setPick("");
-                onChanged();
-              }
-            }}
-          >
-            <Select
-              aria-label={s.pickSubject}
-              className="w-56"
-              value={pick}
-              onChange={(e) => setPick(e.target.value)}
-            >
-              <option value="">{s.pickSubject}</option>
-              {options.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name} · {formatSom(x.price)}
-                </option>
-              ))}
-            </Select>
-            <Button type="submit" disabled={busy || !pick}>
-              <Plus /> {s.addSubject}
-            </Button>
-            {full && <p className="w-full text-xs text-muted-foreground">{s.maxSubjects}</p>}
-          </form>
-        )}
       </CardContent>
+    </Card>
+  );
+}
+
+/** Kirish (o'quvchining maktab login/paroli) — zavuch/direktor beradi */
+function LoginCard({ student, onChanged }: { student: StudentDetail; onChanged: () => void }) {
+  const { run, busy } = useMutation();
+  const [cred, setCred] = useState<TempCredentials | null>(null);
+  return (
+    <Card>
+      <CardHeader title={t.accounts.credentials} description={t.accounts.credHint} />
+      <CardContent className="flex flex-wrap items-center gap-3">
+        <span className="font-mono text-sm">{student.login ?? "—"}</span>
+        <Button
+          size="sm"
+          variant="outline"
+          className="ml-auto"
+          disabled={busy}
+          onClick={async () => {
+            const r = await run(
+              () =>
+                api<TempCredentials>(`/api/students/${student.id}/credentials`, {
+                  method: "POST",
+                  body: {},
+                }),
+              t.accounts.credTitle,
+            );
+            if (r.ok && r.data) {
+              setCred(r.data);
+              onChanged();
+            }
+          }}
+        >
+          <KeyRound /> {student.login ? t.accounts.resetPassword : t.accounts.giveLogin}
+        </Button>
+      </CardContent>
+      <CredentialsModal value={cred} name={student.fullName} onClose={() => setCred(null)} />
     </Card>
   );
 }
@@ -924,6 +1013,7 @@ export function StudentProfile({
                     </CardContent>
                   </Card>
                   <ParentsCard student={d} manage={manage && !d.archived} onChanged={q.reload} />
+                  {manage && !d.archived && <LoginCard student={d} onChanged={q.reload} />}
                 </div>
               </TabsContent>
               <TabsContent value="fanlar">
@@ -944,10 +1034,10 @@ export function StudentProfile({
               {manage && (
                 <>
                   <TabsContent value="hisobot">
-                    <ComingSoon stage={10} icon={FileText} />
+                    <ComingSoon stage={11} icon={FileText} />
                   </TabsContent>
                   <TabsContent value="mentorlar">
-                    <ComingSoon stage={9} icon={Bot} />
+                    <ComingSoon stage={10} icon={Bot} />
                   </TabsContent>
                 </>
               )}

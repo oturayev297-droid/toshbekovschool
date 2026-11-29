@@ -127,3 +127,11 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Davomat: o'qituvchi faqat o'z darsiga (boshqasiga 403), 4 holat (keldi / kelmadi / kech qoldi / sababli), saqlash va tahrirlash; zavuch nazorati (kun/hafta, belgilanmaganlar).
 - O'quvchi jadvali va bugungi darslari, ota-ona uchun farzand davomati, dashboardda «Bugungi davomat».
 - Yotoqxona «darsga tushish» 1-dars davomatidan avtomatik, qo'lda — zaxira; migratsiya: «sababli» holati, `lessonSource`; 21 ta yangi avtotest (jami 76).
+
+## Bosqich 4 — Kirish va hisoblar (2026-11-29)
+
+- Kirish sahifasi (Google uslubida, mobil ham): telefon/login + parol, httpOnly sessiya cookie, bcrypt, rate limit (5 urinish / 15 daqiqa), chiqish va barcha qurilmalardan chiqish, bir martalik parol → birinchi kirishda almashtirish; Google OAuth (hisob yaratmaydi, topilmasa «Hisob topilmadi»; kalit yo'q bo'lsa tugma o'chiq).
+- Hisoblar: o'quvchini faqat zavuch kiritadi (ism, familiya, tug'ilgan sana → yosh, sinf, aniq 2 fan, ota-ona telefon/email), ustoz/xodimni faqat direktor; boshlang'ich sinflarga 4 ta tayyorlov fanidan aniq 2 — forma, Zod va DB triggerida.
+- «Tasdiq kutilmoqda» → «Faol» / «Rad etilgan» (sabab majburiy), direktor navbati badge bilan, zavuchda o'z kiritganlari holati; o'chirilmaydigan audit log; tasdiqlanmagan o'quvchi va ota-onasi kira olmaydi.
+- Productionda `x-dev-*` sarlavhalari va dev rol tugmasi butunlay o'chiq; har rol kabineti login orqali, begona sahifa — «Ruxsat yo'q».
+- `docs/DEPLOY.md` (Google OAuth, Vercel + Railway, env ro'yxati); migratsiya `auth_accounts`; 19 ta yangi/yangilangan avtotest (jami 95).

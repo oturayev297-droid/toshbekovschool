@@ -29,6 +29,12 @@ enum Gender {
   ogil
 }
 
+enum StudentStatus {
+  kutilmoqda
+  faol
+  rad_etilgan
+}
+
 enum SubjectGroup {
   asosiy
   boshlangich
@@ -78,19 +84,27 @@ model AppMeta {
 // --- Foydalanuvchilar va rollar ---
 
 model User {
-  id        String   @id @default(uuid())
-  fullName  String
-  login     String?  @unique
-  phone     String?
-  role      Role
-  active    Boolean  @default(true)
-  isSample  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id                 String    @id @default(uuid())
+  fullName           String
+  login              String?   @unique
+  /// Kirish uchun: telefon (+998XXXXXXXXX) yoki email (Google bilan kirish shu email bo'yicha)
+  phone              String?   @unique
+  email              String?   @unique
+  /// bcrypt xeshi; null — parol bilan kira olmaydi (faqat Google)
+  passwordHash       String?
+  /// Bir martalik (vaqtinchalik) parol — birinchi kirishda almashtirish shart
+  mustChangePassword Boolean   @default(false)
+  lastLoginAt        DateTime?
+  role               Role
+  active             Boolean   @default(true)
+  isSample           Boolean   @default(false)
+  createdAt          DateTime  @default(now())
 
   teacher       Teacher?
   parent        Parent?
   student       Student?
   telegramLinks TelegramLink[]
+  sessions      Session[]
 
   @@map("users")
 }
@@ -167,18 +181,28 @@ model SchoolSetting {
 // --- Odamlar ---
 
 model Student {
-  id         String    @id @default(uuid())
-  fullName   String
-  gender     Gender
-  birthDate  DateTime?
-  enrolledAt DateTime  @default(now())
-  classId    String?
-  dormRoomId String?
-  userId     String?   @unique
+  id           String        @id @default(uuid())
+  firstName    String
+  lastName     String
+  /// "Ism Familiya" (firstName + lastName)
+  fullName     String
+  /// kutilmoqda → faol | rad_etilgan (direktor tasdiqlaydi)
+  status       StudentStatus @default(kutilmoqda)
+  rejectReason String?
+  /// Kim yaratdi (zavuch) va kim ko'rib chiqdi (direktor) — foydalanuvchi id
+  createdById  String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  gender       Gender
+  birthDate    DateTime?
+  enrolledAt   DateTime      @default(now())
+  classId      String?
+  dormRoomId   String?
+  userId       String?       @unique
   /// Arxivlangan (o'qishdan ketgan) o'quvchi: ro'yxatda ko'rinmaydi, ma'lumoti saqlanadi
-  archivedAt DateTime?
-  isSample   Boolean   @default(false)
-  createdAt  DateTime  @default(now())
+  archivedAt   DateTime?
+  isSample     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
 
   class         SchoolClass?     @relation(fields: [classId], references: [id], onDelete: Restrict)
   dormRoom      DormRoom?        @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
@@ -200,6 +224,7 @@ model Parent {
   id                    String    @id @default(uuid())
   fullName              String
   phone                 String
+  email                 String?
   telegramLinked        Boolean   @default(false)
   /// Telegram botga ulanish uchun bir martalik kod (6-bosqichda bot tekshiradi)
   telegramCode          String?   @unique
@@ -552,4 +577,37 @@ model NotificationLog {
 
   @@index([status, sendAfter])
   @@map("notifications_log")
+}
+
+// --- Kirish va audit (4-bosqich) ---
+
+/// Sessiya: cookie'da tasodifiy token, bazada faqat uning SHA-256 xeshi
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  tokenHash  String   @unique
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Audit log: tasdiq/rad va hisob amallari. O'zgartirib/o'chirib bo'lmaydi (DB triggeri)
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  actorName String
+  action    String
+  entity    String
+  entityId  String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@map("audit_logs")
 }

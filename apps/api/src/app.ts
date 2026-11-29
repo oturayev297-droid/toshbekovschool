@@ -5,6 +5,8 @@ import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
 import { attendanceRoutes } from "./modules/attendance/routes";
+import { authRoutes, type GoogleExchange } from "./modules/auth/routes";
+import { usersRoutes } from "./modules/users/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
@@ -15,7 +17,23 @@ export type AppOptions = {
   /** Dev "rolni almashtirish" (x-dev-role). Productionda doim o'chiq. */
   devRoleSwitch?: boolean;
   logger?: boolean;
+  /** Testlar uchun: Google token almashinuvini soxtalashtirish */
+  googleExchange?: GoogleExchange;
 };
+
+/** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
+function corsOrigin(isProd: boolean) {
+  const list = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return (origin: string | undefined, cb: (err: Error | null, allow: boolean) => void) => {
+    if (!origin) return cb(null, true);
+    if (list.includes(origin)) return cb(null, true);
+    if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) return cb(null, true);
+    cb(null, false);
+  };
+}
 
 export async function buildApp(opts: AppOptions = {}) {
   const isProd = process.env.NODE_ENV === "production";
@@ -30,12 +48,29 @@ export async function buildApp(opts: AppOptions = {}) {
   });
 
   await app.register(cors, {
-    origin: process.env.WEB_ORIGIN ?? true,
+    origin: corsOrigin(isProd),
+    // Sessiya cookie'si bilan (web va API boshqa manzilda)
+    credentials: true,
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
   });
 
   registerErrorHandler(app);
-  registerAuth(app, { devRoleSwitch: !isProd && (opts.devRoleSwitch ?? true) });
+  const devRoleSwitch = !isProd && (opts.devRoleSwitch ?? true);
+  registerAuth(app, { devRoleSwitch });
+
+  const sameSite = (process.env.COOKIE_SAMESITE ?? "lax") as "lax" | "strict" | "none";
+  const googleId = process.env.GOOGLE_CLIENT_ID;
+  const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
+  await app.register(authRoutes, {
+    prefix: "/api/auth",
+    cookie: { secure: isProd, sameSite },
+    webOrigin: (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",")[0].trim(),
+    apiUrl: process.env.API_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
+    devRoleSwitch,
+    google: googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : null,
+    googleExchange: opts.googleExchange,
+  });
+  await app.register(usersRoutes, { prefix: "/api/users" });
 
   app.get("/health", async (_req, reply): Promise<Health> => {
     let db: Health["db"] = "ok";

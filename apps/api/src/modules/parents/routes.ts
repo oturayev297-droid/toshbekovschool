@@ -109,7 +109,7 @@ export async function parentsRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Telegram ulanish kodi: faqat kod yaratiladi (bot uni 6-bosqichda tekshiradi).
+   * Telegram ulanish kodi: faqat kod yaratiladi (bot uni 7-bosqichda tekshiradi).
    * Yangi kod eskisini bekor qiladi. Kod logga yozilmaydi.
    */
   app.post("/:id/telegram-code", write, async (req, reply): Promise<TelegramCode> => {
@@ -143,7 +143,7 @@ export async function meRoutes(app: FastifyInstance) {
     const userId = await currentUserId(req);
     if (!userId) return { items: [] };
     const rows = await prisma.student.findMany({
-      where: { archivedAt: null, parents: { some: { parent: { userId } } } },
+      where: { archivedAt: null, status: "faol", parents: { some: { parent: { userId } } } },
       include: {
         class: true,
         subjects: { orderBy: { slot: "asc" }, include: { subject: { select: { name: true } } } },

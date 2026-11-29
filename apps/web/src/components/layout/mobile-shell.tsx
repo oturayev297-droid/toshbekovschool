@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
+import { UserMenu } from "@/components/auth/user-menu";
 import { RoleSwitcher } from "@/components/role/role-switcher";
 import { ROLE_BOTTOM, ROLE_NAV } from "@/config/nav";
 import { t } from "@/i18n";
-import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/role";
 import { isNavActive } from "./sidebar-nav";
 import type { ShellUser } from "./topbar";
 
@@ -29,6 +30,9 @@ export function MobileShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const { user: session } = useSession();
+  // Login qilinganda — sessiyadagi ism; dev rejimida — namunaviy profil
+  const subtitle = session ? `${t.roles[role]} · ${session.fullName}` : user.subtitle;
   const items = ROLE_NAV[role];
   const bottom = ROLE_BOTTOM[role] ?? [];
   const root = items[0].href;
@@ -48,16 +52,15 @@ export function MobileShell({
           </Link>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm leading-tight font-bold text-primary">{t.brand}</p>
-            <p className="truncate text-xs text-muted-foreground">{user.subtitle}</p>
+            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
           </div>
           <RoleSwitcher className="hidden md:inline-flex" />
-          <Link
-            href={user.profileHref}
-            aria-label={t.roleNav.profile}
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-          >
-            {initials(user.name)}
-          </Link>
+          <UserMenu
+            compact
+            fallbackName={user.name}
+            subtitle={subtitle}
+            profileHref={user.profileHref}
+          />
         </div>
       </header>
 

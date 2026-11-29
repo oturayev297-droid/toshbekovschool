@@ -4,3 +4,4 @@ export * from "./api";
 export * from "./settings";
 export * from "./students";
 export * from "./schedule";
+export * from "./auth";

@@ -16,13 +16,16 @@ import {
   NotebookPen,
   Settings,
   Star,
+  UserCheck,
+  UserPlus,
   UserRound,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { t } from "@/i18n";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon };
+/** badge: "review" — tasdiq kutayotganlar soni (API'dan) */
+export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: "review" };
 
 /** Kabineti bor rollar (maket). Qolganlari (admin, tarbiyachi, psixolog, oshpaz) keyingi bosqichlarda. */
 export const CABINET_ROLES = ["direktor", "zavuch", "oqituvchi", "oquvchi", "otaona"] as const;
@@ -43,6 +46,7 @@ const n = t.roleNav;
 export const directorNav: NavItem[] = [
   { label: t.nav.items.home, href: "/direktor", icon: LayoutDashboard },
   { label: t.nav.items.students, href: "/direktor/oquvchilar", icon: GraduationCap },
+  { label: t.accounts.reviewTitle, href: "/direktor/tasdiq", icon: UserCheck, badge: "review" },
   { label: t.nav.items.teachers, href: "/direktor/oqituvchilar", icon: Users },
   { label: t.nav.items.schedule, href: "/direktor/dars-jadvali", icon: CalendarDays },
   { label: t.nav.items.staff, href: "/direktor/xodimlar", icon: BriefcaseBusiness },
@@ -62,6 +66,7 @@ export const zavuchNav: NavItem[] = [
   { label: n.zAttendance, href: "/zavuch/davomat", icon: ClipboardCheck },
   { label: n.zQuality, href: "/zavuch/sifat", icon: Star },
   { label: n.zAcademic, href: "/zavuch/akademik", icon: GraduationCap },
+  { label: t.accounts.zTitle, href: "/zavuch/oquvchilar", icon: UserPlus, badge: "review" },
   { label: n.profile, href: "/zavuch/profil", icon: UserRound },
 ];
 

@@ -13,7 +13,7 @@ export const metadata = { title: "Sozlamalar" };
 /**
  * Sozlamalar — 2-bosqichdan haqiqiy API: sinflar, fanlar va narxlar, yotoqxona (xonalar, smena).
  * Telegram (xabar jurnali bilan), xabar shablonlari va foydalanuvchilar ro'yxati hali maket
- * (6- va 12-bosqichlar); ruxsatlar matritsasi haqiqiy.
+ * (6- va 4-bosqichlar); ruxsatlar matritsasi haqiqiy.
  */
 export default function SettingsPage() {
   return (

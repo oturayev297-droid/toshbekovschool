@@ -1,4 +1,4 @@
-// Bosqich 1: AI Markaz, AI Mentor va AI Xodim uchun mock. Haqiqiy tahlil 9–11-bosqichlarda Claude API bilan.
+// Bosqich 1: AI Markaz, AI Mentor va AI Xodim uchun mock. Haqiqiy tahlil 10–12-bosqichlarda Claude API bilan.
 import { mentorActivity, type Student, type Subject, students } from "./data";
 import { dormStudents } from "./dorm";
 import { topicsBySubject } from "./tests";

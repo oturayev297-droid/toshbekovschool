@@ -71,7 +71,8 @@ const row = (
  */
 export const PERMISSIONS: Record<Resource, Record<Role, Access>> = {
   dashboard: row("full", "none", "none", "none", "none", "none", "none", "none", "none"),
-  students: row("full", "view", "full", "own", "own", "view", "none", "own", "none"),
+  // Zavuch o'quvchini yaratadi va tahrirlaydi (4-bosqich); tasdiqlash — faqat direktor
+  students: row("full", "full", "full", "own", "own", "view", "none", "own", "none"),
   schedule: row("full", "full", "none", "own", "none", "none", "none", "none", "own"),
   attendance: row("full", "full", "none", "own", "none", "none", "none", "none", "none"),
   teacherQuality: row("full", "full", "none", "none", "none", "none", "none", "none", "none"),

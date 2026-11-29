@@ -33,7 +33,36 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE "student_subjects", "student_parent", "attendance", "timetable", "students",
       "parents", "teachers", "staff", "subjects", "classes", "rooms", "dorm_rooms",
-      "school_settings", "tuition_plans", "payments", "tests", "test_attempts", "dorm_logs",
+      "school_settings", "sessions", "audit_logs", "tuition_plans", "payments", "tests", "test_attempts", "dorm_logs",
       "users" RESTART IDENTITY CASCADE;
   `);
+}
+
+/**
+ * Test o'quvchisi: aniq 2 fan bilan (DB DEFERRED triggeri talab qiladi), holati — faol.
+ * subjectIds berilmasa ikkita yangi fan yaratiladi.
+ */
+export async function mkStudent(
+  data: { fullName: string; gender: "qiz" | "ogil" } & Record<string, unknown>,
+  subjectIds?: string[],
+) {
+  const ids =
+    subjectIds ??
+    (
+      await Promise.all(
+        [1, 2].map((i) =>
+          prisma.subject.create({ data: { name: `${data.fullName} fan ${i}`, price: 1 } }),
+        ),
+      )
+    ).map((s) => s.id);
+  const [firstName, ...rest] = data.fullName.split(" ");
+  return prisma.student.create({
+    data: {
+      firstName,
+      lastName: rest.join(" ") || "-",
+      status: "faol",
+      ...(data as { fullName: string; gender: "qiz" | "ogil" }),
+      subjects: { create: ids.map((subjectId, i) => ({ subjectId, slot: i + 1 })) },
+    },
+  });
 }

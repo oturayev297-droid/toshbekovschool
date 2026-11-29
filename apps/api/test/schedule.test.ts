@@ -2,7 +2,7 @@ import { addDays, dayIndex, tashkentToday, weekStart } from "@toshbekov/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
-import { as, asUser, resetDb, type TestApp } from "./helpers";
+import { as, asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
 let app: TestApp;
 beforeAll(async () => {
@@ -27,9 +27,11 @@ async function fixture() {
     prisma.schoolClass.create({ data: { grade: 9, letter: "A" } }),
     prisma.schoolClass.create({ data: { grade: 9, letter: "B" } }),
   ]);
-  const [eng, it_] = await Promise.all([
+  const [eng, it_, chem] = await Promise.all([
     prisma.subject.create({ data: { name: "English", price: 900_000 } }),
     prisma.subject.create({ data: { name: "IT", price: 900_000 } }),
+    // Ikkinchi fan (aniq 2 ta qoidasi) — 9-A darslarida yo'q, ro'yxatlarga ta'sir qilmaydi
+    prisma.subject.create({ data: { name: "Kimyo", price: 850_000 } }),
   ]);
   const [r201, r202] = await Promise.all([
     prisma.room.create({ data: { name: "201" } }),
@@ -53,22 +55,14 @@ async function fixture() {
   ]);
   const room = await prisma.dormRoom.create({ data: { number: "201", group: "qiz", floor: 2 } });
   const mk = (fullName: string, classId: string, subj: string[], extra = {}) =>
-    prisma.student.create({
-      data: {
-        fullName,
-        gender: "qiz",
-        classId,
-        ...extra,
-        subjects: { create: subj.map((subjectId, i) => ({ subjectId, slot: i + 1 })) },
-      },
-    });
+    mkStudent({ fullName, gender: "qiz", classId, ...extra }, subj);
   const aziza = await mk("Aziza Karimova", c9a.id, [eng.id, it_.id], {
     dormRoomId: room.id,
     userId: uStudent.id,
   });
-  await mk("Bobur Nazarov", c9a.id, [eng.id]);
-  await mk("Lola IT", c9a.id, [it_.id]);
-  const kamron = await mk("Kamron Karimov", c9b.id, [eng.id]);
+  await mk("Bobur Nazarov", c9a.id, [eng.id, chem.id]);
+  await mk("Lola IT", c9a.id, [it_.id, chem.id]);
+  const kamron = await mk("Kamron Karimov", c9b.id, [eng.id, chem.id]);
   const [pA, pB] = await Promise.all([
     prisma.parent.create({
       data: { fullName: "Dilnoza", phone: "+998900000001", userId: uParentA.id },

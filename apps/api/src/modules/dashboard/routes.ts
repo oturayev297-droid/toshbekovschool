@@ -22,17 +22,17 @@ export async function dashboardRoutes(app: FastifyInstance) {
       const todayDate = new Date(`${today}T00:00:00Z`);
       const [students, teachers, staff, revenue, plans, paid, todayRecords, todayLessons] =
         await Promise.all([
-          prisma.student.count({ where: { archivedAt: null } }),
+          prisma.student.count({ where: { archivedAt: null, status: "faol" } }),
           prisma.teacher.count(),
           prisma.staff.count(),
           prisma.payment.aggregate({ where: { month }, _sum: { amount: true } }),
           prisma.tuitionPlan.findMany({
-            where: { student: { archivedAt: null } },
+            where: { student: { archivedAt: null, status: "faol" } },
             select: { studentId: true, month: true, amount: true },
           }),
           prisma.payment.groupBy({
             by: ["studentId", "month"],
-            where: { student: { archivedAt: null } },
+            where: { student: { archivedAt: null, status: "faol" } },
             _sum: { amount: true },
           }),
           prisma.attendance.findMany({

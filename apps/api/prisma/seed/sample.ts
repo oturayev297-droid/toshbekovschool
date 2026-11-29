@@ -10,7 +10,22 @@ import {
   tashkentToday,
 } from "@toshbekov/shared";
 import { applyFirstLesson } from "../../src/lib/dorm-lesson";
-import { ROOM_BY_SUBJECT, STAFF, STUDENTS, SUBJECTS, TEACHERS, TOPICS, USERS } from "./data";
+import {
+  REVIEW_STUDENTS,
+  ROOM_BY_SUBJECT,
+  STAFF,
+  STUDENTS,
+  SUBJECTS,
+  TEACHERS,
+  TOPICS,
+  USERS,
+} from "./data";
+
+/** "Ism Familiya" → firstName / lastName */
+const nameParts = (fullName: string) => {
+  const [firstName, ...rest] = fullName.split(" ");
+  return { firstName, lastName: rest.join(" ") || "-" };
+};
 import { resetSample } from "./lib";
 
 const prisma = new PrismaClient();
@@ -123,7 +138,9 @@ async function main() {
       : undefined;
     const student = await prisma.student.create({
       data: {
+        ...nameParts(s.fullName),
         fullName: s.fullName,
+        status: "faol",
         gender: s.gender,
         birthDate: new Date(s.birthDate),
         enrolledAt: new Date(s.enrolledAt),
@@ -153,6 +170,12 @@ async function main() {
           })
         ).id;
         parents.set(p.phone, parentId);
+        // Namunaviy ota-ona hisobi telefon bilan (telefon + parol bilan kirish uchun)
+        if (p.fullName === "Dilnoza Karimova")
+          await prisma.user.update({
+            where: { id: users.get("otaona")! },
+            data: { phone: p.phone.replace(/\s/g, "") },
+          });
       }
       await prisma.studentParent.create({
         data: { studentId: student.id, parentId, relation: relationOf(p.fullName) },
@@ -312,7 +335,55 @@ async function main() {
   // Davomatdan yaratilgan yotoqxona yozuvlari ham namunaviy (faqat namunaviy o'quvchilarniki)
   await prisma.dormLog.updateMany({ where: { student: { isSample: true } }, data: { isSample } });
 
+  // 11. Ko'rib chiqish navbati: zavuch yaratgan "Tasdiq kutilmoqda" va bitta "Rad etilgan"
+  const zavuchId = users.get("zavuch");
+  const directorId = users.get("direktor");
+  for (const r of REVIEW_STUDENTS) {
+    let parentId = parents.get(r.parents[0].phone);
+    if (!parentId) {
+      const pu = await prisma.user.create({
+        data: {
+          fullName: r.parents[0].fullName,
+          role: "otaona",
+          phone: r.parents[0].phone,
+          isSample,
+        },
+      });
+      parentId = (
+        await prisma.parent.create({
+          data: {
+            fullName: r.parents[0].fullName,
+            phone: r.parents[0].phone,
+            userId: pu.id,
+            isSample,
+          },
+        })
+      ).id;
+      parents.set(r.parents[0].phone, parentId);
+    }
+    const st = await prisma.student.create({
+      data: {
+        ...nameParts(r.fullName),
+        fullName: r.fullName,
+        gender: r.gender,
+        birthDate: new Date(r.birthDate),
+        classId: classes.get(r.grade),
+        status: r.review,
+        rejectReason: r.rejectReason,
+        createdById: zavuchId,
+        reviewedById: r.review === "rad_etilgan" ? directorId : undefined,
+        reviewedAt: r.review === "rad_etilgan" ? new Date() : undefined,
+        isSample,
+        subjects: {
+          create: r.subjects.map((name, i) => ({ subjectId: subjects.get(name)!, slot: i + 1 })),
+        },
+      },
+    });
+    await prisma.studentParent.create({ data: { studentId: st.id, parentId, relation: "ota" } });
+  }
+
   const counts = {
+    "ko'rib chiqishda (kutilmoqda/rad)": REVIEW_STUDENTS.length,
     sinflar: classes.size,
     fanlar: subjects.size,
     "yotoqxona xonalari": dormRooms.qiz.length + dormRooms.ogil.length,

@@ -186,6 +186,6 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 1c — Har rolga alohida kabinet | `bosqich-1c` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-1c`) |
 | 2 — DB va API asosi | `bosqich-2-baza-api` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-2`) |
 | 3a — O'quvchilar va ota-onalar | `bosqich-3a-oquvchilar` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-3a`) |
-| 3b — Dars jadvali va davomat | `bosqich-3b-jadval-davomat` | ko'rib chiqishda (2026-11-29) |
-| 4 — Kirish va hisoblar | — | kutilmoqda (keyingi) |
+| 3b — Dars jadvali va davomat | `bosqich-3b-jadval-davomat` | qabul qilindi (2026-11-29; main ga merge, teg `zaxira-bosqich-3b`) |
+| 4 — Kirish va hisoblar | `bosqich-4-kirish` | ko'rib chiqishda (2026-11-29) |
 | 5–13 | — | kutilmoqda |

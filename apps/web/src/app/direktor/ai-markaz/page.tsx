@@ -23,7 +23,7 @@ export default function AiCenterPage() {
         <TabsContent value="tahlil">
           <AiCenter students={students} />
           <p className="mt-6 text-xs text-muted-foreground">
-            Maket: tahlillar namunaviy. Haqiqiy tahlil 10-bosqichda Claude API orqali, o&apos;quvchi
+            Maket: tahlillar namunaviy. Haqiqiy tahlil 11-bosqichda Claude API orqali, o&apos;quvchi
             ma&apos;lumotlaridan tayyorlanadi.
           </p>
         </TabsContent>

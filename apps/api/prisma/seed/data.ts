@@ -13,7 +13,11 @@ export const SUBJECTS: { name: string; price: number; group: "asosiy" | "boshlan
   { name: "Biologiya", price: 850_000, group: "asosiy" },
   { name: "Rus tili", price: 800_000, group: "asosiy" },
   { name: "Nemis tili", price: 1_000_000, group: "asosiy" },
-  { name: "Prezident maktabiga tayyorlov", price: 1_500_000, group: "boshlangich" },
+  // Boshlang'ich sinflar (1–4) — Prezident maktabiga tayyorlov: shulardan aniq 2 ta tanlanadi
+  { name: "Matematika (boshlang'ich)", price: 750_000, group: "boshlangich" },
+  { name: "English (boshlang'ich)", price: 750_000, group: "boshlangich" },
+  { name: "Tanqidiy fikrlash", price: 750_000, group: "boshlangich" },
+  { name: "Mantiqiy fikrlash", price: 750_000, group: "boshlangich" },
 ];
 
 /** Fan → o'quv xonasi */
@@ -355,8 +359,79 @@ const SIBLING: SampleStudent = {
   enrolledAt: "2025-09-01",
 };
 
-/** Jami 30 ta o'quvchi */
-export const STUDENTS: SampleStudent[] = [...FEATURED, ...generated(23), SIBLING];
+/** Boshlang'ich sinf o'quvchilari (Prezident maktabiga tayyorlov fanlari) */
+const PRIMARY: SampleStudent[] = [
+  {
+    key: "s-032",
+    fullName: "Laylo Rahimova",
+    gender: "qiz",
+    grade: "3-A",
+    subjects: ["Matematika (boshlang'ich)", "Mantiqiy fikrlash"],
+    parents: [{ fullName: "Gulnora Rahimova", phone: "+998935550101", telegramLinked: false }],
+    dorm: false,
+    status: "tolangan",
+    avgScore: 88,
+    birthDate: "2017-04-11",
+    enrolledAt: "2025-09-01",
+  },
+  {
+    key: "s-033",
+    fullName: "Sanjar Qosimov",
+    gender: "ogil",
+    grade: "4-B",
+    subjects: ["English (boshlang'ich)", "Tanqidiy fikrlash"],
+    parents: [{ fullName: "Akmal Qosimov", phone: "+998935550202", telegramLinked: true }],
+    dorm: false,
+    status: "qisman",
+    avgScore: 79,
+    birthDate: "2016-10-02",
+    enrolledAt: "2024-09-02",
+  },
+];
+
+/** Jami 32 ta faol o'quvchi */
+export const STUDENTS: SampleStudent[] = [...FEATURED, ...generated(23), SIBLING, ...PRIMARY];
+
+/** Zavuch yaratgan, direktor ko'rib chiqishini kutayotganlar (va bitta rad etilgan) — 4-bosqich */
+export const REVIEW_STUDENTS: (Omit<
+  SampleStudent,
+  "status" | "avgScore" | "dorm" | "enrolledAt"
+> & {
+  review: "kutilmoqda" | "rad_etilgan";
+  rejectReason?: string;
+})[] = [
+  {
+    key: "r-001",
+    fullName: "Bekzod Tursunov",
+    gender: "ogil",
+    grade: "7-A",
+    subjects: ["Matematika", "IT"],
+    parents: [{ fullName: "Shavkat Tursunov", phone: "+998935550303", telegramLinked: false }],
+    birthDate: "2013-02-17",
+    review: "kutilmoqda",
+  },
+  {
+    key: "r-002",
+    fullName: "Mohinur Aliyeva",
+    gender: "qiz",
+    grade: "2-A",
+    subjects: ["English (boshlang'ich)", "Mantiqiy fikrlash"],
+    parents: [{ fullName: "Feruza Aliyeva", phone: "+998935550404", telegramLinked: false }],
+    birthDate: "2018-08-05",
+    review: "kutilmoqda",
+  },
+  {
+    key: "r-003",
+    fullName: "Doniyor Ergashev",
+    gender: "ogil",
+    grade: "9-B",
+    subjects: ["Kimyo", "Biologiya"],
+    parents: [{ fullName: "Ravshan Ergashev", phone: "+998935550505", telegramLinked: false }],
+    birthDate: "2011-12-30",
+    review: "rad_etilgan",
+    rejectReason: "Tug'ilganlik guvohnomasi nusxasi topshirilmagan",
+  },
+];
 
 /** Har rol uchun bitta foydalanuvchi (dev "rolni almashtirish" va keyingi auth uchun) */
 export const USERS: { role: string; fullName: string; login: string }[] = [

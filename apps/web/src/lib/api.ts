@@ -15,7 +15,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 /**
  * Dev "rolni almashtirish": rol yuqoridagi «Rol: …» tugmasidan (lib/role.ts) olinadi va
- * x-dev-role headeri bilan yuboriladi. Productionda null — API 401 qaytaradi (12-bosqichda login).
+ * x-dev-role headeri bilan yuboriladi. Productionda null — API 401 qaytaradi (4-bosqichda login).
  */
 export function getDevRole(): Role | null {
   if (typeof window === "undefined") return null;
@@ -48,6 +48,8 @@ export async function api<T>(
   try {
     res = await fetch(`${BASE}${path}`, {
       method: init.method ?? "GET",
+      // Sessiya cookie'si (login) — web va API boshqa manzilda
+      credentials: "include",
       headers,
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });

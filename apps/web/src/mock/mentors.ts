@@ -1,7 +1,7 @@
 import { mentorChat } from "./ai";
 import { students, subjects } from "./data";
 
-/** Direktor → AI Markaz → «AI mentorlar» (maket). Haqiqiy mentorlar 9-bosqichda Claude API bilan. */
+/** Direktor → AI Markaz → «AI mentorlar» (maket). Haqiqiy mentorlar 10-bosqichda Claude API bilan. */
 
 export const mentorSafetyRules = [
   "Faqat o'z fani doirasida javob beradi; boshqa mavzuga o'tilsa, muloyim qaytaradi.",

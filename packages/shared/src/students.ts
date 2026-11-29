@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PhoneSchema } from "./auth";
 
 // O'quvchilar va ota-onalar (3a-bosqich). Xabarlar o'zbekcha — UI'da toast va maydon ostida.
 
@@ -14,11 +15,11 @@ export type Gender = z.infer<typeof GenderSchema>;
 export const PaymentStatusSchema = z.enum(["tolangan", "qisman", "qarz"]);
 export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
 
-const id = (msg: string) => z.string({ invalid_type_error: msg }).uuid(msg);
+const id = (msg: string) => z.string({ invalid_type_error: msg, required_error: msg }).uuid(msg);
 const optionalId = (msg: string) =>
   z.preprocess((v) => (v === "" ? null : v), id(msg).nullable()).optional();
 
-const fullName = z
+const fullNameSchema = z
   .string({ required_error: "F.I.Sh. kiriting" })
   .trim()
   .min(3, "F.I.Sh. kamida 3 ta harf")
@@ -31,30 +32,97 @@ const date = z
 
 // --- O'quvchi ---
 
-/**
- * Fanlar ro'yxati: bu yerda faqat shakl tekshiriladi. "Ko'pi bilan 2 ta" qoidasi API'da
- * 409 (CONFLICT) bilan qaytadi — bu biznes qoida, DB ham (slot 1/2) uni ushlaydi.
- */
+/** Boshlang'ich sinflar (Prezident maktabiga tayyorlov): 1–4. Ular "boshlangich" guruhidagi fanlardan tanlaydi */
+export const PRIMARY_MAX_GRADE = 4;
+export const isPrimaryGrade = (grade: number) => grade <= PRIMARY_MAX_GRADE;
+
+export const StudentStatusSchema = z.enum(["kutilmoqda", "faol", "rad_etilgan"]);
+export type StudentStatus = z.infer<typeof StudentStatusSchema>;
+
+/** Yosh (to'liq yillar) — tug'ilgan sanadan, `today` (YYYY-MM-DD) bo'yicha */
+export function ageFrom(birthDate: string, today: string) {
+  const [by, bm, bd] = birthDate.split("-").map(Number);
+  const [ty, tm, td] = today.split("-").map(Number);
+  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
+}
+
+const name = (label: string) =>
+  z
+    .string({ required_error: `${label} kiriting` })
+    .trim()
+    .min(2, `${label} kamida 2 ta harf`)
+    .max(40, `${label} 40 ta belgidan oshmasin`);
+
+/** Aniq 2 ta fan: forma, API (Zod) va baza (DEFERRED trigger) */
 const subjectIds = z
-  .array(id("Fan noto'g'ri tanlangan"))
+  .array(id("Fan noto'g'ri tanlangan"), { required_error: "Aniq 2 ta fan tanlang" })
+  .length(MAX_SUBJECTS, "Aniq 2 ta fan tanlang")
   .refine((a) => new Set(a).size === a.length, "Bir fan ikki marta tanlangan");
 
+const birthDate = date.refine(
+  (v) => v <= new Date().toISOString().slice(0, 10),
+  "Tug'ilgan sana kelajakda bo'lmaydi",
+);
+
+/**
+ * Ota-ona aloqasi: telefon majburiy (Telegram, parol bilan kirish), email ixtiyoriy (Google bilan kirish).
+ * Shu telefon bo'yicha mavjud ota-ona topiladi yoki yangisi (hisobi bilan) yaratiladi.
+ */
+export const StudentParentContactSchema = z.object({
+  fullName: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().trim().min(3, "Ota-ona F.I.Sh. kamida 3 ta harf").max(80).optional(),
+  ),
+  phone: z
+    .string({ required_error: "Ota-ona telefonini kiriting" })
+    .min(1, "Ota-ona telefonini kiriting")
+    .pipe(PhoneSchema),
+  email: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().trim().toLowerCase().email("Email noto'g'ri (masalan ism@gmail.com)").optional(),
+  ),
+});
+
 export const StudentInputSchema = z.object({
-  fullName,
+  firstName: name("Ism"),
+  lastName: name("Familiya"),
   gender: GenderSchema,
-  birthDate: z.preprocess((v) => (v === "" ? null : v), date.nullable()).optional(),
-  classId: optionalId("Sinf noto'g'ri tanlangan"),
+  birthDate,
+  classId: id("Sinfni tanlang"),
   dormRoomId: optionalId("Yotoqxona xonasi noto'g'ri tanlangan"),
-  subjectIds: subjectIds.default([]),
+  subjectIds,
+  parent: StudentParentContactSchema,
 });
 export type StudentInput = z.input<typeof StudentInputSchema>;
 
-export const StudentUpdateSchema = StudentInputSchema.partial()
-  .extend({ subjectIds: subjectIds.optional() })
+/** Tahrirlash: ota-ona alohida (bog'lash/ajratish); fanlar berilsa — aniq 2 ta */
+export const StudentUpdateSchema = z
+  .object({
+    firstName: name("Ism"),
+    lastName: name("Familiya"),
+    gender: GenderSchema,
+    birthDate,
+    classId: id("Sinfni tanlang"),
+    dormRoomId: optionalId("Yotoqxona xonasi noto'g'ri tanlangan"),
+    subjectIds,
+  })
+  .partial()
   .refine((v) => Object.keys(v).length > 0, "O'zgartirish uchun kamida bitta maydon kerak");
 export type StudentUpdate = z.input<typeof StudentUpdateSchema>;
 
-export const AddSubjectSchema = z.object({ subjectId: id("Fan noto'g'ri tanlangan") });
+export const SetSubjectsSchema = z.object({ subjectIds });
+
+export const RejectSchema = z.object({
+  reason: z
+    .string({ required_error: "Rad etish sababini yozing" })
+    .trim()
+    .min(5, "Sababni batafsilroq yozing (kamida 5 belgi)")
+    .max(500),
+});
+
+export const ReviewQuerySchema = z.object({
+  status: StudentStatusSchema.default("kutilmoqda"),
+});
 
 export const StudentListQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
@@ -75,6 +143,11 @@ export type StudentSubjectRef = { id: string; name: string; price: number };
 export type StudentListItem = {
   id: string;
   fullName: string;
+  firstName: string;
+  lastName: string;
+  status: StudentStatus;
+  /** To'liq yillar (tug'ilgan sana bo'lmasa null) */
+  age: number | null;
   gender: Gender;
   classId: string | null;
   className: string | null;
@@ -92,6 +165,9 @@ export type Paged<T> = { items: T[]; total: number; page: number; pageSize: numb
 
 export type ParentRef = {
   id: string;
+  /** Ota-ona hisobi (parolni tiklash uchun) */
+  userId: string | null;
+  email: string | null;
   fullName: string;
   phone: string;
   relation: string | null;
@@ -99,6 +175,9 @@ export type ParentRef = {
 };
 
 export type StudentDetail = StudentListItem & {
+  rejectReason: string | null;
+  /** O'quvchining o'z hisobi (maktab bergan login) */
+  login: string | null;
   birthDate: string | null;
   enrolledAt: string;
   dormRoomId: string | null;
@@ -144,9 +223,33 @@ export type StudentTests = {
 
 /** O'quvchi formasi tanlovlari */
 export type StudentLookups = {
-  classes: { id: string; name: string }[];
-  subjects: { id: string; name: string; price: number; active: boolean }[];
+  classes: { id: string; name: string; grade: number }[];
+  subjects: {
+    id: string;
+    name: string;
+    price: number;
+    active: boolean;
+    group: "asosiy" | "boshlangich";
+  }[];
   dormRooms: { id: string; number: string; group: Gender; capacity: number; occupied: number }[];
+};
+
+/** Tasdiq navbati (direktor) va zavuch yaratganlari */
+export type StudentReviewItem = {
+  id: string;
+  fullName: string;
+  className: string | null;
+  birthDate: string | null;
+  age: number | null;
+  subjects: StudentSubjectRef[];
+  monthlyFee: number;
+  parents: { fullName: string; phone: string; email: string | null }[];
+  status: StudentStatus;
+  rejectReason: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
 };
 
 // --- Ota-ona ---
@@ -157,7 +260,7 @@ export const RelationSchema = z.enum(["ona", "ota", "vasiy"], {
 export type Relation = z.infer<typeof RelationSchema>;
 
 export const ParentInputSchema = z.object({
-  fullName,
+  fullName: fullNameSchema,
   phone: z
     .string({ required_error: "Telefon kiriting" })
     .trim()

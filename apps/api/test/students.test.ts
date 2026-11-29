@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
 import { currentMonth } from "../src/lib/scope";
-import { as, asUser, resetDb, type TestApp } from "./helpers";
+import { as, asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
 let app: TestApp;
 beforeAll(async () => {
@@ -28,6 +28,10 @@ async function fixture() {
     prisma.subject.create({ data: { name: "Kimyo", price: 850_000 } }),
     prisma.subject.create({ data: { name: "Nofaol", price: 100_000, active: false } }),
   ]);
+  const [rus, bio] = await Promise.all([
+    prisma.subject.create({ data: { name: "Rus tili", price: 800_000 } }),
+    prisma.subject.create({ data: { name: "Biologiya", price: 800_000 } }),
+  ]);
   const [userA, userB] = await Promise.all([
     prisma.user.create({ data: { fullName: "Dilnoza Karimova", role: "otaona" } }),
     prisma.user.create({ data: { fullName: "Rustam Nazarov", role: "otaona" } }),
@@ -41,17 +45,10 @@ async function fixture() {
     }),
   ]);
   const mk = (fullName: string, gender: "qiz" | "ogil", classId: string, subj: string[]) =>
-    prisma.student.create({
-      data: {
-        fullName,
-        gender,
-        classId,
-        subjects: { create: subj.map((subjectId, i) => ({ subjectId, slot: i + 1 })) },
-      },
-    });
+    mkStudent({ fullName, gender, classId }, subj);
   const aziza = await mk("Aziza Karimova", "qiz", c9.id, [eng.id, it_.id]);
-  const kamron = await mk("Kamron Karimov", "ogil", c5.id, [eng.id]);
-  const bobur = await mk("Bobur Nazarov", "ogil", c9.id, [chem.id]);
+  const kamron = await mk("Kamron Karimov", "ogil", c5.id, [eng.id, rus.id]);
+  const bobur = await mk("Bobur Nazarov", "ogil", c9.id, [chem.id, bio.id]);
   await prisma.studentParent.createMany({
     data: [
       { studentId: aziza.id, parentId: pA.id, relation: "ona" },
@@ -124,13 +121,8 @@ describe("O'quvchilar → ro'yxat", () => {
     expect((await as(app, "oshpaz").get("/api/students")).statusCode).toBe(403);
   });
 
-  it("zavuch ko'radi (view), lekin qo'sha olmaydi → 403", async () => {
+  it("zavuch ham ro'yxatni ko'radi", async () => {
     expect((await as(app, "zavuch").get("/api/students")).json().total).toBe(3);
-    const r = await as(app, "zavuch").post("/api/students", {
-      fullName: "Yangi O'quvchi",
-      gender: "qiz",
-    });
-    expect(r.statusCode).toBe(403);
   });
 });
 
@@ -168,7 +160,8 @@ describe("Ota-ona faqat o'z farzandini ko'radi", () => {
       403,
     );
     expect(
-      (await pa.post(`/api/students/${f.kamron.id}/subjects`, { subjectId: f.it_.id })).statusCode,
+      (await pa.put(`/api/students/${f.kamron.id}/subjects`, { subjectIds: [f.it_.id, f.chem.id] }))
+        .statusCode,
     ).toBe(403);
     expect((await pa.get("/api/parents")).statusCode).toBe(403);
   });
@@ -190,7 +183,7 @@ describe("O'quvchi profili tablari", () => {
     });
     expect(r.json().subjects.map((s: { name: string }) => s.name)).toEqual(["English", "IT"]);
     const fin = await dir().get(`/api/students/${f.bobur.id}/finance`);
-    expect(fin.json()).toMatchObject({ monthlyFee: 850_000, debt: 950_000 });
+    expect(fin.json()).toMatchObject({ monthlyFee: 1_650_000, debt: 950_000 });
     expect(fin.json().months).toHaveLength(2);
   });
 
@@ -201,41 +194,113 @@ describe("O'quvchi profili tablari", () => {
   });
 });
 
-describe("O'quvchi: qo'shish, tahrirlash, arxivlash", () => {
-  it("qo'shadi; noto'g'ri maydonlar → 400 o'zbekcha xatolar bilan", async () => {
-    const ok = await dir().post("/api/students", {
-      fullName: "Madina Yusupova",
-      gender: "qiz",
-      birthDate: "2014-03-12",
-      classId: f.c5.id,
-      subjectIds: [f.eng.id, f.chem.id],
+describe("O'quvchi: qo'shish (faqat zavuch), tahrirlash, arxivlash", () => {
+  const body = (over: Record<string, unknown> = {}) => ({
+    firstName: "Madina",
+    lastName: "Yusupova",
+    gender: "qiz",
+    birthDate: "2013-03-12",
+    classId: f.c9.id,
+    subjectIds: [f.eng.id, f.chem.id],
+    parent: {
+      fullName: "Nodira Yusupova",
+      phone: "+998 93 555 44 33",
+      email: "nodira@example.com",
+    },
+    ...over,
+  });
+
+  it("zavuch qo'shadi → «Tasdiq kutilmoqda»; ota-ona va uning hisobi yaratiladi; audit", async () => {
+    const r = await as(app, "zavuch").post("/api/students", body());
+    expect(r.statusCode).toBe(201);
+    expect(r.json().status).toBe("kutilmoqda");
+    const s = await prisma.student.findUniqueOrThrow({
+      where: { id: r.json().id },
+      include: { parents: { include: { parent: { include: { user: true } } } } },
     });
-    expect(ok.statusCode).toBe(201);
-    const bad = await dir().post("/api/students", { fullName: "A", gender: "x" });
+    expect(s).toMatchObject({
+      firstName: "Madina",
+      lastName: "Yusupova",
+      fullName: "Madina Yusupova",
+    });
+    expect(s.parents[0].parent).toMatchObject({
+      phone: "+998935554433",
+      email: "nodira@example.com",
+    });
+    expect(s.parents[0].parent.user).toMatchObject({ role: "otaona", phone: "+998935554433" });
+    const logs = await prisma.auditLog.findMany({ where: { entityId: s.id } });
+    expect(logs.map((l) => l.action)).toEqual(["student.create"]);
+    // Tasdiqlanmagan — umumiy ro'yxatda yo'q
+    expect((await dir().get("/api/students?q=Madina")).json().total).toBe(0);
+  });
+
+  it("direktor va admin o'quvchi yarata olmaydi → 403", async () => {
+    expect((await dir().post("/api/students", body())).statusCode).toBe(403);
+    expect((await as(app, "admin").post("/api/students", body())).statusCode).toBe(403);
+  });
+
+  it("noto'g'ri maydonlar → 400 o'zbekcha xatolar bilan", async () => {
+    const bad = await as(app, "zavuch").post("/api/students", {
+      firstName: "A",
+      gender: "x",
+      parent: { phone: "12" },
+    });
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error.details).toMatchObject({
-      fullName: "F.I.Sh. kamida 3 ta harf",
+      firstName: "Ism kamida 2 ta harf",
+      lastName: "Familiya kiriting",
       gender: "Jinsini tanlang",
+      birthDate: expect.any(String),
+      classId: "Sinfni tanlang",
+      "parent.phone": "Telefon +998 XX XXX XX XX formatida bo'lishi kerak",
     });
   });
 
-  it("3 ta fan bilan qo'shish → 409; nofaol fan → 409", async () => {
-    const r = await dir().post("/api/students", {
-      fullName: "Uch Fanli",
-      gender: "ogil",
-      subjectIds: [f.eng.id, f.it_.id, f.chem.id],
-    });
-    expect(r.statusCode).toBe(409);
-    expect(r.json().error.message).toBe("Bitta o'quvchiga ko'pi bilan 2 ta fan tanlanadi");
-    const off = await dir().post("/api/students", {
-      fullName: "Nofaol Fanli",
-      gender: "ogil",
-      subjectIds: [f.off.id],
-    });
+  it("aniq 2 ta fan: 1 ta yoki 3 ta → 400 (Zod); nofaol fan → 409", async () => {
+    for (const subjectIds of [[f.eng.id], [f.eng.id, f.it_.id, f.chem.id], []]) {
+      const r = await as(app, "zavuch").post("/api/students", body({ subjectIds }));
+      expect(r.statusCode).toBe(400);
+      expect(r.json().error.details.subjectIds).toBe("Aniq 2 ta fan tanlang");
+    }
+    const off = await as(app, "zavuch").post(
+      "/api/students",
+      body({ subjectIds: [f.eng.id, f.off.id] }),
+    );
     expect(off.statusCode).toBe(409);
   });
 
-  it("tahrirlash: sinf va fanlar almashadi; 3 ta fan → 409", async () => {
+  it("boshlang'ich sinf (1–4) faqat boshlang'ich fanlardan; boshqa sinf — asosiy fanlardan", async () => {
+    const c3 = await prisma.schoolClass.create({ data: { grade: 3, letter: "A" } });
+    const [m, t] = await Promise.all([
+      prisma.subject.create({
+        data: { name: "Matematika (boshlang'ich)", price: 750_000, group: "boshlangich" },
+      }),
+      prisma.subject.create({
+        data: { name: "Tanqidiy fikrlash", price: 750_000, group: "boshlangich" },
+      }),
+    ]);
+    const z = as(app, "zavuch");
+    const wrong = await z.post("/api/students", body({ classId: c3.id }));
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().error.details.subjectIds).toMatch(/boshlang'ich/);
+    expect(
+      (await z.post("/api/students", body({ classId: c3.id, subjectIds: [m.id, t.id] })))
+        .statusCode,
+    ).toBe(201);
+    const primaryInSenior = await z.post("/api/students", body({ subjectIds: [m.id, t.id] }));
+    expect(primaryInSenior.statusCode).toBe(400);
+    expect(primaryInSenior.json().error.details.subjectIds).toMatch(/faqat boshlang'ich/);
+  });
+
+  it("ota-ona telefoni xodimga tegishli → 409", async () => {
+    await prisma.user.create({
+      data: { fullName: "Ustoz", role: "oqituvchi", phone: "+998935554433" },
+    });
+    const r = await as(app, "zavuch").post("/api/students", body());
+    expect(r.statusCode).toBe(409);
+  });
+
+  it("tahrirlash: sinf va fanlar almashadi; 3 ta fan → 400; bo'sh tana → 400", async () => {
     const r = await dir().patch(`/api/students/${f.kamron.id}`, {
       classId: f.c9.id,
       subjectIds: [f.chem.id, f.it_.id],
@@ -244,10 +309,10 @@ describe("O'quvchi: qo'shish, tahrirlash, arxivlash", () => {
     const d = (await dir().get(`/api/students/${f.kamron.id}`)).json();
     expect(d.className).toBe("9-A");
     expect(d.subjects.map((s: { name: string }) => s.name)).toEqual(["Kimyo", "IT"]);
-    const tooMany = await dir().patch(`/api/students/${f.kamron.id}`, {
+    const tooMany = await as(app, "zavuch").patch(`/api/students/${f.kamron.id}`, {
       subjectIds: [f.chem.id, f.it_.id, f.eng.id],
     });
-    expect(tooMany.statusCode).toBe(409);
+    expect(tooMany.statusCode).toBe(400);
     expect((await dir().patch(`/api/students/${f.kamron.id}`, {})).statusCode).toBe(400);
   });
 
@@ -271,46 +336,53 @@ describe("O'quvchi: qo'shish, tahrirlash, arxivlash", () => {
     expect(
       (await dir().patch(`/api/students/${f.aziza.id}`, { dormRoomId: room.id })).statusCode,
     ).toBe(200);
-    const full = await dir().post("/api/students", {
-      fullName: "Yana Qiz",
-      gender: "qiz",
-      dormRoomId: room.id,
-    });
+    const full = await as(app, "zavuch").post("/api/students", body({ dormRoomId: room.id }));
     expect(full.statusCode).toBe(409);
   });
 });
 
-describe("Fanlar: ko'pi bilan 2 ta (API va DB)", () => {
-  it("2-fan qo'shiladi; 3-fan → 409; takror fan → 409; olib tashlash", async () => {
-    const add = await dir().post(`/api/students/${f.kamron.id}/subjects`, { subjectId: f.it_.id });
-    expect(add.statusCode).toBe(201);
-    expect(add.json().slot).toBe(2);
-    const third = await dir().post(`/api/students/${f.kamron.id}/subjects`, {
-      subjectId: f.chem.id,
+describe("Fanlar: aniq 2 ta (forma, API va DB)", () => {
+  it("PUT fanlar: 2 ta → 200; 1 yoki 3 ta → 400; takror fan → 400", async () => {
+    const ok = await dir().put(`/api/students/${f.kamron.id}/subjects`, {
+      subjectIds: [f.it_.id, f.chem.id],
     });
-    expect(third.statusCode).toBe(409);
-    expect(third.json().error.message).toBe("Bitta o'quvchiga ko'pi bilan 2 ta fan tanlanadi");
-    const dup = await dir().post(`/api/students/${f.aziza.id}/subjects`, { subjectId: f.eng.id });
-    expect(dup.statusCode).toBe(409);
-    expect((await dir().del(`/api/students/${f.kamron.id}/subjects/${f.it_.id}`)).statusCode).toBe(
-      204,
-    );
-    expect((await dir().del(`/api/students/${f.kamron.id}/subjects/${f.it_.id}`)).statusCode).toBe(
-      404,
-    );
+    expect(ok.statusCode).toBe(200);
+    for (const subjectIds of [[f.it_.id], [f.it_.id, f.chem.id, f.eng.id], [f.it_.id, f.it_.id]]) {
+      const r = await dir().put(`/api/students/${f.kamron.id}/subjects`, { subjectIds });
+      expect(r.statusCode).toBe(400);
+    }
+    expect(
+      (
+        await as(app, "otaona").put(`/api/students/${f.kamron.id}/subjects`, {
+          subjectIds: [f.it_.id, f.chem.id],
+        })
+      ).statusCode,
+    ).toBe(403);
   });
 
-  it("DB cheklovi: to'g'ridan-to'g'ri 3-fan yozuvi rad etiladi", async () => {
+  it("DB cheklovi: o'quvchida 1 ta yoki 3 ta fan qolsa tranzaksiya rad etiladi", async () => {
+    await expect(
+      prisma.studentSubject.deleteMany({ where: { studentId: f.aziza.id, subjectId: f.it_.id } }),
+    ).rejects.toThrow(/student_subjects_exactly2/);
     await expect(
       prisma.studentSubject.create({
         data: { studentId: f.aziza.id, subjectId: f.chem.id, slot: 3 },
       }),
     ).rejects.toThrow();
     await expect(
-      prisma.studentSubject.create({
-        data: { studentId: f.aziza.id, subjectId: f.chem.id, slot: 1 },
+      prisma.student.create({
+        data: {
+          firstName: "Bir",
+          lastName: "Fanli",
+          fullName: "Bir Fanli",
+          gender: "qiz",
+          subjects: { create: [{ subjectId: f.eng.id, slot: 1 }] },
+        },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/student_subjects_exactly2/);
+    expect(
+      (await prisma.studentSubject.findMany({ where: { studentId: f.aziza.id } })).length,
+    ).toBe(2);
   });
 });
 
@@ -368,7 +440,7 @@ describe("Ota-onalar", () => {
     ).rejects.toThrow(/student_parent_max2/);
   });
 
-  it("Telegram kodi: 8 belgi, 24 soat; ro'yxatda kutilmoqda; ulangan → 409; admin mumkin, zavuch → 403", async () => {
+  it("Telegram kodi: 8 belgi, 24 soat; ro'yxatda kutilmoqda; ulangan → 409; admin va zavuch mumkin, o'qituvchi → 403", async () => {
     const r = await dir().post(`/api/parents/${f.pA.id}/telegram-code`, {});
     expect(r.statusCode).toBe(201);
     expect(r.json().code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
@@ -385,6 +457,9 @@ describe("Ota-onalar", () => {
     ).toBe(201);
     expect(
       (await as(app, "zavuch").post(`/api/parents/${f.pA.id}/telegram-code`, {})).statusCode,
+    ).toBe(201);
+    expect(
+      (await as(app, "oqituvchi").post(`/api/parents/${f.pA.id}/telegram-code`, {})).statusCode,
     ).toBe(403);
   });
 });
