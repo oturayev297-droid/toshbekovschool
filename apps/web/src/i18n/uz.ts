@@ -1326,6 +1326,42 @@ export const uz = {
     reportTitle: "AI hisobot",
     planTitle: "Mening rejam",
   },
+  reportsLive: {
+    title: "AI Xodim hisobotlari",
+    description:
+      "Kunlik (20:00), haftalik (dushanba), oylik va yillik hisobotlar — avtomatik; signallar va AI xulosa",
+    kinds: { kunlik: "Kunlik", haftalik: "Haftalik", oylik: "Oylik", yillik: "Yillik" },
+    generate: (k: string) => `${k} hisobotni hozir tuzish`,
+    generated: "Hisobot tuzildi",
+    empty: "Hali hisobot yo'q",
+    emptyHint: "Hisobotlar jadval bo'yicha avtomatik tuziladi yoki tugma bilan hozir tuzing.",
+    period: (from: string, to: string) => (from === to ? from : `${from} — ${to}`),
+    sentTo: (n: number) =>
+      n ? `Telegramga yuborildi (${n})` : "Telegramga yuborilmadi — botga ulaning",
+    summary: "AI xulosa",
+    anomalies: "Signallar",
+    noAnomalies: "Signal yo'q",
+    m: {
+      students: "O'quvchilar",
+      newStudents: "Yangi",
+      attendance: "Davomat",
+      absent: "Kelmadi",
+      collected: "Tushum",
+      salaries: "Oyliklar",
+      debt: "Qarzdorlik",
+      tests: "Testlar",
+      testAvg: "O'rtacha ball",
+      notSlept: "Yotoqxona: uxlamagan",
+      mentor: "AI mentor xabarlari",
+    },
+    telegram: {
+      title: "Hisobotlarni Telegramda olish",
+      linked: "Telegram ulangan — hisobotlar botga keladi",
+      notLinked: "Botga ulanmagan",
+      getCode: "Ulanish kodi olish",
+      code: (c: string) => `Botga yuboring: /start ${c} (24 soat amal qiladi)`,
+    },
+  },
 };
 
 /** Boshqa til lug'atlari shu shaklga mos bo'lishi kerak */

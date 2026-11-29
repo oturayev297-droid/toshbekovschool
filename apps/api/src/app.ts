@@ -16,6 +16,7 @@ import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
 import { mentorsRoutes } from "./modules/mentors/routes";
 import { aiCenterRoutes } from "./modules/ai-center/routes";
+import { claudeSummarizer, reportsRoutes, type Summarizer } from "./modules/reports/routes";
 import { claudeAnalyzer, type Analyzer } from "./ai/analysis";
 import { claudeMentor, type MentorLlm } from "./ai/llm";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
@@ -33,6 +34,8 @@ export type AppOptions = {
   mentorLlm?: MentorLlm;
   /** Testlar uchun: AI tahlilni soxtalashtirish */
   analyzer?: Analyzer;
+  /** Testlar uchun: hisobot AI xulosasini soxtalashtirish */
+  summarizer?: Summarizer;
 };
 
 /** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
@@ -119,6 +122,10 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(aiCenterRoutes, {
     prefix: "/api/ai-center",
     analyzer: opts.analyzer ?? claudeAnalyzer,
+  });
+  await app.register(reportsRoutes, {
+    prefix: "/api/reports",
+    summarize: opts.summarizer ?? claudeSummarizer,
   });
 
   return app;

@@ -196,4 +196,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 9 — Testlar | `bosqich-9-testlar` | tayyor, sinov kutilmoqda (2026-11-30) |
 | 10 — AI mentorlar | `bosqich-10-ai-mentorlar` | tayyor, sinov kutilmoqda (2026-11-30; ANTHROPIC_API_KEY kerak) |
 | 11 — AI Markaz | `bosqich-11-ai-markaz` | tayyor, sinov kutilmoqda (2026-11-30) |
-| 12–13 | — | kutilmoqda |
+| 12 — AI Xodim va hisobotlar | `bosqich-12-hisobotlar` | tayyor, sinov kutilmoqda (2026-11-30) |
+| 13 | — | kutilmoqda |

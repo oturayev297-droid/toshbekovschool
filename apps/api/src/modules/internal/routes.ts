@@ -41,7 +41,22 @@ export async function internalRoutes(app: FastifyInstance) {
     const parent = await prisma.parent.findFirst({
       where: { telegramCode: code, telegramCodeExpiresAt: { gt: new Date() } },
     });
-    if (!parent) return { ok: false as const };
+    if (!parent) {
+      // Xodim (direktor) ulanishi: hisobotlar sahifasidan olingan kod (24 soat)
+      const link = await prisma.telegramLink.findFirst({
+        where: { code, chatId: null, createdAt: { gt: new Date(Date.now() - 24 * 3600 * 1000) } },
+        include: { user: { select: { fullName: true } } },
+      });
+      if (!link) return { ok: false as const };
+      await prisma.$transaction([
+        prisma.telegramLink.deleteMany({ where: { userId: link.userId, chatId: { not: null } } }),
+        prisma.telegramLink.update({
+          where: { id: link.id },
+          data: { chatId, code: null, linkedAt: new Date() },
+        }),
+      ]);
+      return { ok: true as const, fullName: link.user.fullName };
+    }
     await prisma.$transaction([
       // Bitta chat — bitta ota-ona: shu chat boshqasiga ulangan bo'lsa ajratiladi
       prisma.parent.updateMany({

@@ -189,3 +189,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - O'quvchi tahlili (Claude, structured output — JSON sxema + Zod tekshiruvi): bilim darajasi, kuchli/zaif tomonlar, xulq-atvor (davomat va yotoqxonadan), taxminiy IQ va maqsad muddati («taxminiy ko'rsatkich»), xatolar tahlili, moslashtirilgan mashqlar, haftalik shaxsiy reja.
 - AI'ga faqat ism (familiyasiz), sinf, fanlar va natijalar yuboriladi — telefon/aloqa yo'q; tahlil 10 daqiqada bir marta (xarajat nazorati), audit logda.
 - Direktor/zavuch: AI Markaz (ro'yxat, daraja, tahlil qilish) va o'quvchi profilidagi «Hisobot AI» va «AI mentorlar» tablari; ota-ona «Hisobot» — muloyim matn (xulq-atvor va IQ ko'rsatilmaydi); o'quvchi «Reja»; 3 ta avtotest.
+
+## Bosqich 12 — AI Xodim va hisobotlar (2026-11-30)
+
+- Avtomatik hisobotlar: kunlik (20:00), haftalik (dushanba 08:00), oylik (1-sana), yillik — o'quvchilar, davomat, tushum, oyliklar, qarzdorlik, testlar, yotoqxona, AI mentor faolligi; har davr uchun bitta hisobot.
+- Anomaliya signallari (oldingi davrga nisbatan davomat tushishi, 3+ dars qoldirganlar, 2+ oy qarzdorlar, past natijali mavzular, takroriy uxlamaslik) — ismsiz, faqat soni; Claude 3–5 gapli xulosa va tavsiya.
+- Direktor botga bir martalik kod bilan ulanadi — hisobotlar Telegramga; ota-onalarga haftalik xabar (davomat, test o'rtachasi, AI tahlildan muloyim matn).
+- «AI Xodim hisobotlari» sahifasi (tur bo'yicha, hozir tuzish, Telegram ulash); 6 ta avtotest.
