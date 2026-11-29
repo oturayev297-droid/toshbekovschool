@@ -11,6 +11,7 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { type AnalysisInput, type Analyzer } from "../../ai/analysis";
 import { aiConfigured } from "../../ai/llm";
+import { budgetExceeded } from "../../ai/config";
 import { audit } from "../../lib/audit";
 import { currentUserId, requirePermission, requireRole } from "../../lib/auth";
 import { AppError, conflict } from "../../lib/errors";
@@ -176,6 +177,8 @@ export async function aiCenterRoutes(app: FastifyInstance, opts: { analyzer: Ana
       await assertStudentAccess(req, "aiCenter", id);
       if (!aiConfigured() && process.env.NODE_ENV !== "test")
         throw new AppError("CONFLICT", "AI hali sozlanmagan (ANTHROPIC_API_KEY)");
+      if (await budgetExceeded())
+        throw new AppError("CONFLICT", "Oylik AI xarajat chegarasi tugadi");
       const last = await prisma.aiReport.findFirst({
         where: { studentId: id, kind: KIND },
         orderBy: { createdAt: "desc" },

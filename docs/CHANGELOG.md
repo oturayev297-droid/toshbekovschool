@@ -179,21 +179,22 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 ## Bosqich 10 — AI mentorlar (2026-11-30)
 
-- O'quvchi uchun AI mentor (Claude API, `claude-opus-5-5`, `effort: low`, prompt caching; rad etilsa server tomonidagi zaxira model): faqat tanlangan 2 fan mentori ochiq, suhbat tarixi saqlanadi, kontekstda sinf va test natijalaridan zaif mavzular.
+- O'quvchi uchun AI mentor (Claude API; model env'dan — `AI_MODEL_MENTOR`, standart Claude Sonnet 5.5; `effort: low`, prompt caching; rad etilsa server tomonidagi zaxira model): faqat tanlangan 2 fan mentori ochiq, suhbat tarixi saqlanadi, kontekstda sinf va test natijalaridan zaif mavzular.
 - Har fan uchun alohida prompt fayli (`apps/api/src/ai/mentors/*.md`) + umumiy qoidalar: mavzudan chiqmaslik, javobni ko'chirib bermaslik, xavfli mavzular, qayg'u holatida kattalarga yo'naltirish.
 - Xavfsizlik: telefon va email AI'ga yuborilmaydi (yashiriladi), kunlik limit (Sozlamalar), xabar uzunligi chegarasi; «Suhbatlar o'qituvchi va direktor tomonidan ko'rilishi mumkin» yozuvi doim ko'rinadi.
-- Direktor: faollik statistikasi, limit, suhbatlarni ko'rish — har ko'rish audit jurnaliga («Ko'rildi»); o'qituvchi faqat o'z fani suhbatlari; 7 ta avtotest (Claude soxtalashtirilgan).
+- Direktor: faollik statistikasi, limit, suhbatlarni ko'rish — har ko'rish audit jurnaliga («Ko'rildi»); o'qituvchi faqat o'z fani suhbatlari.
+- AI xarajati hisobi (`ai_usage`) va oylik chegara (`AI_MONTHLY_BUDGET_USD`) — tugasa AI chaqirilmaydi; 9 ta avtotest (Claude soxtalashtirilgan).
 
 ## Bosqich 11 — AI Markaz (2026-11-30)
 
-- O'quvchi tahlili (Claude, structured output — JSON sxema + Zod tekshiruvi): bilim darajasi, kuchli/zaif tomonlar, xulq-atvor (davomat va yotoqxonadan), taxminiy IQ va maqsad muddati («taxminiy ko'rsatkich»), xatolar tahlili, moslashtirilgan mashqlar, haftalik shaxsiy reja.
+- O'quvchi tahlili (Claude, model `AI_MODEL_ANALYSIS`, structured output — JSON sxema + Zod tekshiruvi; oylik xarajat chegarasi hisobga olinadi): bilim darajasi, kuchli/zaif tomonlar, xulq-atvor (davomat va yotoqxonadan), taxminiy IQ va maqsad muddati («taxminiy ko'rsatkich»), xatolar tahlili, moslashtirilgan mashqlar, haftalik shaxsiy reja.
 - AI'ga faqat ism (familiyasiz), sinf, fanlar va natijalar yuboriladi — telefon/aloqa yo'q; tahlil 10 daqiqada bir marta (xarajat nazorati), audit logda.
 - Direktor/zavuch: AI Markaz (ro'yxat, daraja, tahlil qilish) va o'quvchi profilidagi «Hisobot AI» va «AI mentorlar» tablari; ota-ona «Hisobot» — muloyim matn (xulq-atvor va IQ ko'rsatilmaydi); o'quvchi «Reja»; 3 ta avtotest.
 
 ## Bosqich 12 — AI Xodim va hisobotlar (2026-11-30)
 
 - Avtomatik hisobotlar: kunlik (20:00), haftalik (dushanba 08:00), oylik (1-sana), yillik — o'quvchilar, davomat, tushum, oyliklar, qarzdorlik, testlar, yotoqxona, AI mentor faolligi; har davr uchun bitta hisobot.
-- Anomaliya signallari (oldingi davrga nisbatan davomat tushishi, 3+ dars qoldirganlar, 2+ oy qarzdorlar, past natijali mavzular, takroriy uxlamaslik) — ismsiz, faqat soni; Claude 3–5 gapli xulosa va tavsiya.
+- Anomaliya signallari (oldingi davrga nisbatan davomat tushishi, 3+ dars qoldirganlar, 2+ oy qarzdorlar, past natijali mavzular, takroriy uxlamaslik) — ismsiz, faqat soni; Claude 3–5 gapli xulosa va tavsiya (model `AI_MODEL_REPORT`; oylik chegara tugasa xulosasiz).
 - Direktor botga bir martalik kod bilan ulanadi — hisobotlar Telegramga; ota-onalarga haftalik xabar (davomat, test o'rtachasi, AI tahlildan muloyim matn).
 - «AI Xodim hisobotlari» sahifasi (tur bo'yicha, hozir tuzish, Telegram ulash); 6 ta avtotest.
 

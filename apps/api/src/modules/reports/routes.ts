@@ -14,7 +14,8 @@ import {
 } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
-import { aiConfigured, AI_MODEL } from "../../ai/llm";
+import { aiConfigured } from "../../ai/llm";
+import { aiModel, budgetExceeded, recordUsage } from "../../ai/config";
 import { audit } from "../../lib/audit";
 import { currentUserId, requireRole } from "../../lib/auth";
 import { notFound } from "../../lib/errors";
@@ -29,10 +30,12 @@ export type Summarizer = (
 
 let client: Anthropic | null = null;
 export const claudeSummarizer: Summarizer = async (kind, m, a) => {
-  if (!aiConfigured()) return null;
+  // AI yo'q yoki oylik chegara tugagan — hisobot xulosasiz tuziladi
+  if (!aiConfigured() || (await budgetExceeded())) return null;
   client ??= new Anthropic();
+  const model = aiModel("report");
   const r = await client.beta.messages.create({
-    model: AI_MODEL,
+    model,
     max_tokens: 2000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -41,6 +44,7 @@ export const claudeSummarizer: Summarizer = async (kind, m, a) => {
       "Sen maktab direktori uchun AI yordamchisan. Berilgan ko'rsatkichlar va signallardan o'zbek tilida (lotin) 3–5 gapli qisqa xulosa yoz: asosiy o'zgarish, xavotirli joylar va 1–2 ta aniq tavsiya. Faqat berilgan raqamlarga tayan.",
     messages: [{ role: "user", content: JSON.stringify({ kind, metrics: m, anomalies: a }) }],
   });
+  await recordUsage("report", model, r.usage);
   if (r.stop_reason === "refusal") return null;
   return (
     r.content
