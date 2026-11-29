@@ -188,4 +188,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 3a — O'quvchilar va ota-onalar | `bosqich-3a-oquvchilar` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-3a`) |
 | 3b — Dars jadvali va davomat | `bosqich-3b-jadval-davomat` | qabul qilindi (2026-11-29; main ga merge, teg `zaxira-bosqich-3b`) |
 | 4 — Kirish va hisoblar | `bosqich-4-kirish` | ko'rib chiqishda (2026-11-29) |
+| 4b — Birinchi deploy | `bosqich-4b-deploy` | production'da (2026-11-29; Vercel + Railway), o'quvchi oqimi sinovi kutilmoqda |
 | 5–13 | — | kutilmoqda |

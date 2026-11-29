@@ -135,3 +135,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Tasdiq kutilmoqda» → «Faol» / «Rad etilgan» (sabab majburiy), direktor navbati badge bilan, zavuchda o'z kiritganlari holati; o'chirilmaydigan audit log; tasdiqlanmagan o'quvchi va ota-onasi kira olmaydi.
 - Productionda `x-dev-*` sarlavhalari va dev rol tugmasi butunlay o'chiq; har rol kabineti login orqali, begona sahifa — «Ruxsat yo'q».
 - `docs/DEPLOY.md` (Google OAuth, Vercel + Railway, env ro'yxati); migratsiya `auth_accounts`; 19 ta yangi/yangilangan avtotest (jami 95).
+
+## Bosqich 4b — Birinchi deploy (2026-11-29)
+
+- Railway: PostgreSQL + API (`railway.json`: build, `prisma migrate deploy` pre-deploy, `/health` tekshiruvi); Vercel: web `/api/*` ni API'ga proxy qiladi — cookie birinchi tomon (`HttpOnly; Secure; SameSite=Lax`), Safari'da ham ishlaydi.
+- `seed:sample` / `seed:reset` productionda (NODE_ENV yoki Railway muhiti) to'xtaydi; birinchi direktor bir martalik skript bilan (`create-director.js`, namunaviy ma'lumotsiz).
+- Productionda maket bo'limlar menyudan yashirilgan, to'g'ridan-to'g'ri ochilsa «Bu bo'lim tayyorlanmoqda»; dasturchi maslahatlari (seed) ko'rsatilmaydi.
+- Production tekshiruvi: HTTPS, `x-dev-*` → 401, direktor Google bilan kirdi, zavuch hisobi ochildi; o'quvchi yaratish→tasdiq oqimi production'da hali sinalmagan.
