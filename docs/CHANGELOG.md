@@ -229,3 +229,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Uzish» (tasdiqlash oynasi bilan): o'zi uchun — «AI Xodim hisobotlari» va «Profilim» (har qanday rol, `POST /api/auth/telegram/unlink`); ota-ona uchun — ota-onalar ro'yxati va o'quvchi kartasi (to'liq huquqli xodim, `POST /api/parents/:id/telegram-unlink`).
 - Uzilganda shu chatga navbatdagi xabarlar bekor qilinadi («Telegram uzildi»), ishlatilmagan kodlar ham bekor; audit logga `telegram.unlink`. Qayta ulanish — yangi havola/kod bilan.
 - 4 ta yangi avtotest (jami 185).
+
+## Bosqich 13h — Mobil (375 px) tuzatishlar (2026-11-30)
+
+- 375×812 da tekshirildi (Playwright): direktor — Bosh sahifa, O'quvchilar, Moliya, Xodimlar, AI Markaz, Sozlamalar; zavuch — bosh sahifa, Jadval, Davomat, O'quvchilar, Sifat, Akademik, Profilim. Sahifa darajasida gorizontal aylantirish yo'q.
+- Tuzatildi: davomat jadvalida sinf nomi bo'linmaydi («10-A»); zavuch «E'tibor kerak» ro'yxatida ism kesilmaydi (sinf/fanlar ikkinchi qatorda); «Davomat belgilanmagan darslar» — mobilda ikki qatorli ko'rinish.
