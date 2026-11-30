@@ -12,6 +12,7 @@ import { Input, Label, SearchInput } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
+import { TelegramUnlinkButton } from "@/components/telegram/telegram-unlink-button";
 import {
   formatUntil,
   TelegramCodeModal as SharedTelegramModal,
@@ -192,9 +193,16 @@ export function ParentsList() {
                     </div>
                     <div className="flex items-center gap-2">
                       {p.telegramLinked ? (
-                        <Badge variant="success">
-                          <Send className="size-3" aria-hidden /> {s.telegramYes}
-                        </Badge>
+                        <>
+                          <Badge variant="success">
+                            <Send className="size-3" aria-hidden /> {s.telegramYes}
+                          </Badge>
+                          <TelegramUnlinkButton
+                            endpoint={`/api/parents/${p.id}/telegram-unlink`}
+                            name={p.fullName}
+                            onDone={() => void list.reload()}
+                          />
+                        </>
                       ) : (
                         <>
                           {p.codePending && <Badge variant="info">{s.codePending}</Badge>}

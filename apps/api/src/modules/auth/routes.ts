@@ -11,7 +11,8 @@ import {
 } from "@toshbekov/shared";
 import { prisma } from "../../db";
 import { audit } from "../../lib/audit";
-import { loginBlockReason } from "../../lib/auth";
+import { currentUserId, loginBlockReason } from "../../lib/auth";
+import { cancelPendingFor } from "../../lib/telegram";
 import { AppError } from "../../lib/errors";
 import { hashPassword, verifyDummy, verifyPassword } from "../../lib/password";
 import { clearFailures, isLimited, recordFailure } from "../../lib/rate-limit";
@@ -186,6 +187,41 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
       await audit(req, "user.rename", "user", u.id, { from: u.fullName, to: fullName }, tx);
     });
     return { fullName };
+  });
+
+  /**
+   * O'z Telegramimni uzish (har qanday rol): xodim ulanishi va (ota-ona bo'lsa) ota-ona chati.
+   * Shu chatlarga navbatdagi xabarlar bekor qilinadi; audit logga yoziladi.
+   */
+  app.post("/telegram/unlink", async (req) => {
+    const userId = req.role ? await currentUserId(req) : null;
+    if (!userId) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
+    const done = await prisma.$transaction(async (tx) => {
+      const links = await tx.telegramLink.findMany({ where: { userId, chatId: { not: null } } });
+      const parent = await tx.parent.findUnique({ where: { userId } });
+      const chats = [
+        ...links.map((l) => l.chatId!),
+        ...(parent?.telegramChatId ? [parent.telegramChatId] : []),
+      ];
+      if (!chats.length && !parent?.telegramLinked) return null;
+      // Ishlatilmagan kodlar ham bekor (eski havola bilan qayta ulanib bo'lmasin)
+      await tx.telegramLink.deleteMany({ where: { userId } });
+      if (parent)
+        await tx.parent.update({
+          where: { id: parent.id },
+          data: {
+            telegramChatId: null,
+            telegramLinked: false,
+            telegramCode: null,
+            telegramCodeExpiresAt: null,
+          },
+        });
+      const cancelled = await cancelPendingFor(tx, chats);
+      await audit(req, "telegram.unlink", "user", userId, { cancelled }, tx);
+      return { cancelled };
+    });
+    if (!done) throw new AppError("CONFLICT", "Telegram ulanmagan");
+    return { unlinked: true, cancelled: done.cancelled };
   });
 
   app.post("/logout", async (req, reply) => {

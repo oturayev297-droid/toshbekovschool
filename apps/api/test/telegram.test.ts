@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BOT_TEXT, botLinkedText } from "@toshbekov/shared";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
-import { asUser, resetDb, type TestApp } from "./helpers";
+import { asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
 const SECRET = "test-bot-secret-0123456789";
 let app: TestApp;
@@ -112,5 +112,108 @@ describe("Telegram deep link: kod, havola, rolga mos ulanish", () => {
     expect(botLinkedText("staff")).toContain("Xodim sifatida");
     expect(botLinkedText("parent", "Ona")).toContain("Ota-ona sifatida");
     expect(BOT_TEXT.badCode).toContain("allaqachon ishlatilgan");
+  });
+});
+
+describe("Telegram uzish", () => {
+  const pending = (chatId: string) =>
+    prisma.notificationLog.create({
+      data: {
+        kind: "report",
+        recipient: chatId,
+        payload: { text: "x" },
+        status: "navbatda",
+        sendAfter: new Date(Date.now() + 60_000),
+      },
+    });
+
+  it("o'zini uzish (direktor): ulanish o'chadi, navbatdagi xabar bekor, audit; qayta — 409", async () => {
+    const { code } = (await asUser(app, director.id).post("/api/reports/telegram-code", {})).json();
+    await link(code, "7001");
+    const m = await pending("7001");
+    const other = await pending("7999");
+
+    const r = await asUser(app, director.id).post("/api/auth/telegram/unlink", {});
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ unlinked: true, cancelled: 1 });
+    expect(await prisma.telegramLink.count({ where: { userId: director.id } })).toBe(0);
+    expect((await asUser(app, director.id).get("/api/reports/telegram-status")).json()).toEqual({
+      linked: false,
+    });
+    expect(await prisma.notificationLog.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({
+      status: "bekor",
+      error: "Telegram uzildi",
+    });
+    // Boshqa chatdagi xabarga tegilmaydi
+    expect(
+      (await prisma.notificationLog.findUniqueOrThrow({ where: { id: other.id } })).status,
+    ).toBe("navbatda");
+    expect(await prisma.auditLog.count({ where: { action: "telegram.unlink" } })).toBe(1);
+
+    expect((await asUser(app, director.id).post("/api/auth/telegram/unlink", {})).statusCode).toBe(
+      409,
+    );
+    // Kirmagan → 401
+    expect(
+      (await app.inject({ method: "POST", url: "/api/auth/telegram/unlink", payload: {} }))
+        .statusCode,
+    ).toBe(401);
+  });
+
+  it("uzilgandan keyin yangi kod bilan qayta ulanadi", async () => {
+    const a = (await asUser(app, director.id).post("/api/reports/telegram-code", {})).json();
+    await link(a.code, "7001");
+    await asUser(app, director.id).post("/api/auth/telegram/unlink", {});
+    const b = (await asUser(app, director.id).post("/api/reports/telegram-code", {})).json();
+    expect((await link(b.code, "7001")).json().kind).toBe("director");
+  });
+
+  it("ota-ona o'zini uzadi (o'z hisobidan)", async () => {
+    const u = await prisma.user.create({ data: { fullName: "Ona Karimova", role: "otaona" } });
+    // Ota-ona faqat faol farzandi bo'lsa kira oladi
+    const child = await mkStudent({ fullName: "Ali Karimov", gender: "ogil" });
+    await prisma.studentParent.create({
+      data: { studentId: child.id, parentId, relation: "ona" },
+    });
+    await prisma.parent.update({
+      where: { id: parentId },
+      data: { userId: u.id, telegramChatId: "8001", telegramLinked: true },
+    });
+    await pending("8001");
+    const r = await asUser(app, u.id).post("/api/auth/telegram/unlink", {});
+    expect(r.json()).toEqual({ unlinked: true, cancelled: 1 });
+    expect(await prisma.parent.findUniqueOrThrow({ where: { id: parentId } })).toMatchObject({
+      telegramChatId: null,
+      telegramLinked: false,
+    });
+  });
+
+  it("xodim ota-onani uzadi: direktor — 200; ustoz — 403; ulanmagan — 409", async () => {
+    await prisma.parent.update({
+      where: { id: parentId },
+      data: { telegramChatId: "8001", telegramLinked: true },
+    });
+    const m = await pending("8001");
+    const teacher = await prisma.user.create({ data: { fullName: "Ustoz", role: "oqituvchi" } });
+    expect(
+      (await asUser(app, teacher.id).post(`/api/parents/${parentId}/telegram-unlink`, {})).statusCode,
+    ).toBe(403);
+
+    const r = await asUser(app, director.id).post(`/api/parents/${parentId}/telegram-unlink`, {});
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ id: parentId, cancelled: 1 });
+    expect(
+      (await prisma.parent.findUniqueOrThrow({ where: { id: parentId } })).telegramChatId,
+    ).toBe(null);
+    expect((await prisma.notificationLog.findUniqueOrThrow({ where: { id: m.id } })).status).toBe(
+      "bekor",
+    );
+    expect(
+      await prisma.auditLog.count({ where: { action: "telegram.unlink", entityId: parentId } }),
+    ).toBe(1);
+    expect(
+      (await asUser(app, director.id).post(`/api/parents/${parentId}/telegram-unlink`, {}))
+        .statusCode,
+    ).toBe(409);
   });
 });

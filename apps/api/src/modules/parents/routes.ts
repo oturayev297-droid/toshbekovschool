@@ -14,7 +14,8 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { accessOf, currentUserId, requireFull } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
-import { botLink } from "../../lib/telegram";
+import { audit } from "../../lib/audit";
+import { botLink, cancelPendingFor } from "../../lib/telegram";
 
 const IdParams = z.object({ id: z.string().uuid("Ota-ona topilmadi") });
 
@@ -135,6 +136,30 @@ export async function parentsRoutes(app: FastifyInstance) {
       }
     }
     throw new AppError("INTERNAL", "Kod yaratib bo'lmadi, qayta urinib ko'ring");
+  });
+
+  /** Ota-ona Telegramini uzish (xodim): navbatdagi xabarlar bekor, kod ham bekor; audit */
+  app.post("/:id/telegram-unlink", write, async (req) => {
+    const { id } = IdParams.parse(req.params);
+    const parent = await prisma.parent.findUnique({ where: { id } });
+    if (!parent) throw notFound("Ota-ona");
+    if (!parent.telegramChatId && !parent.telegramLinked)
+      throw conflict(`${parent.fullName} Telegramga ulanmagan`);
+    const cancelled = await prisma.$transaction(async (tx) => {
+      await tx.parent.update({
+        where: { id },
+        data: {
+          telegramChatId: null,
+          telegramLinked: false,
+          telegramCode: null,
+          telegramCodeExpiresAt: null,
+        },
+      });
+      const n = await cancelPendingFor(tx, parent.telegramChatId ? [parent.telegramChatId] : []);
+      await audit(req, "telegram.unlink", "parent", id, { cancelled: n }, tx);
+      return n;
+    });
+    return { id, cancelled };
   });
 }
 

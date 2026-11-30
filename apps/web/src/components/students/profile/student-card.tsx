@@ -56,6 +56,7 @@ import { cn } from "@/lib/utils";
 import { statusBadge } from "@/components/attendance/attendance-roster";
 import { CredentialsModal } from "../credentials-modal";
 import { TelegramCodeModal } from "../parents-list";
+import { TelegramUnlinkButton } from "@/components/telegram/telegram-unlink-button";
 import { StudentForm } from "../student-editor";
 import { PaymentBadge } from "../students-list";
 import { PaymentDialog } from "@/components/finance/finance-page";
@@ -231,6 +232,13 @@ function ParentsCard({
                     <Send className="size-3" aria-hidden />{" "}
                     {p.telegramLinked ? s.telegramYes : s.telegramNo}
                   </Badge>
+                  {manage && p.telegramLinked && (
+                    <TelegramUnlinkButton
+                      endpoint={`/api/parents/${p.id}/telegram-unlink`}
+                      name={p.fullName}
+                      onDone={onChanged}
+                    />
+                  )}
                   {manage && !p.telegramLinked && (
                     <Button
                       size="sm"

@@ -15,6 +15,7 @@ import {
   openTelegramWindow,
   TelegramCodeModal,
 } from "@/components/telegram/telegram-link-modal";
+import { TelegramUnlinkButton } from "@/components/telegram/telegram-unlink-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -137,6 +138,13 @@ export function ReportsPage() {
                   : r.telegram.notLinked}
             </p>
           </div>
+          {tg.data?.linked && (
+            <TelegramUnlinkButton
+              endpoint="/api/auth/telegram/unlink"
+              name={r.telegram.directorName}
+              onDone={() => void tg.reload()}
+            />
+          )}
           {!tg.data?.linked && (
             <Button
               variant="outline"

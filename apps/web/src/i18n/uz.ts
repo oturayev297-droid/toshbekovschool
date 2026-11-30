@@ -126,6 +126,13 @@ export const uz = {
     manualFallback: "Havola ishlamasa: botni oching va shu kodni yuboring",
     manualOnly: "Botni oching va shu kodni yuboring",
     codeLabel: "Ulanish kodi",
+    unlink: "Uzish",
+    unlinkTitle: (name: string) => `${name} — Telegramni uzish`,
+    unlinkText:
+      "Bot bu chatga boshqa xabar yubormaydi, navbatdagi xabarlar bekor qilinadi. Qayta ulanish — yangi havola yoki kod bilan.",
+    unlinkConfirm: "Ha, uzish",
+    unlinked: "Telegram uzildi",
+    cancel: "Bekor qilish",
   },
   messageLog: {
     title: "Xabar jurnali",
