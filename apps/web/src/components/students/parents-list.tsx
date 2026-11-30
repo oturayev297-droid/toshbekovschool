@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Copy, KeyRound, Plus, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, KeyRound, Plus, Send } from "lucide-react";
 import type { Paged, ParentListItem, TelegramCode } from "@toshbekov/shared";
 import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { Badge } from "@/components/ui/badge";
@@ -10,58 +10,27 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, SearchInput } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { useToast } from "@/components/ui/toast";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
+import {
+  formatUntil,
+  TelegramCodeModal as SharedTelegramModal,
+} from "@/components/telegram/telegram-link-modal";
 
 const s = t.studentsApi;
 const PAGE_SIZE = 10;
 
-/** Toshkent vaqtida "28.11 · 21:40" */
-export function formatUntil(iso: string) {
-  const d = new Date(Date.parse(iso) + 5 * 3600 * 1000);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)} · ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
-}
-
-/** Yaratilgan kodni ko'rsatish (faqat shu oynada; ro'yxatda kod qaytarilmaydi) */
-export function TelegramCodeModal({
-  code,
-  name,
-  onClose,
-}: {
+/** Ota-ona uchun Telegram ulanish oynasi (deep link + QR + zaxira kod) */
+export function TelegramCodeModal(props: {
   code: TelegramCode | null;
   name: string;
   onClose: () => void;
 }) {
-  const { push } = useToast();
   return (
-    <Modal
-      open={!!code}
-      onOpenChange={(o) => !o && onClose()}
-      title={`${s.codeTitle} — ${name}`}
-      description={code ? s.codeHint(formatUntil(code.expiresAt)) : undefined}
-    >
-      {code && (
-        <div className="space-y-4 text-center">
-          <p
-            className="rounded-md bg-surface-soft/60 py-4 font-mono text-3xl font-bold tracking-[0.3em] text-primary"
-            aria-label={s.codeTitle}
-          >
-            {code.code}
-          </p>
-          <Button
-            variant="outline"
-            onClick={async () => {
-              await navigator.clipboard?.writeText(code.code).catch(() => undefined);
-              push({ kind: "success", title: s.copied });
-            }}
-          >
-            <Copy /> {s.copy}
-          </Button>
-        </div>
-      )}
-    </Modal>
+    <SharedTelegramModal
+      {...props}
+      hint={props.code ? s.codeHint(formatUntil(props.code.expiresAt)) : undefined}
+    />
   );
 }
 

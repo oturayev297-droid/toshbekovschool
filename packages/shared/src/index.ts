@@ -12,3 +12,4 @@ export * from "./kitchen";
 export * from "./tests";
 export * from "./ai";
 export * from "./reports";
+export * from "./telegram";

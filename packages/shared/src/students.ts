@@ -294,7 +294,14 @@ export type ParentListItem = {
   children: { id: string; fullName: string; className: string | null }[];
 };
 
-export type TelegramCode = { code: string; expiresAt: string };
+export type TelegramCode = {
+  code: string;
+  expiresAt: string;
+  /** Deep link: https://t.me/<bot>?start=<KOD> (BOT_USERNAME berilmagan bo'lsa null) */
+  link: string | null;
+};
+/** Bot ulanish natijasi: kim sifatida ulandi (bot javobi rolga mos bo'ladi) */
+export type TelegramLinkKind = "director" | "staff" | "parent";
 
 // --- Dashboard ---
 

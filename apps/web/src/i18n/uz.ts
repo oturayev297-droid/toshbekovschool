@@ -113,6 +113,20 @@ export const uz = {
     telegramHowDirector: "Ulash: «AI Xodim hisobotlari» sahifasida kod oling.",
     devNote: "Profil faqat tizimga kirgan foydalanuvchi uchun (dev «Rol» rejimida ko'rinmaydi).",
   },
+  telegramLink: {
+    title: "Telegram ulash",
+    until: (until: string) => `${until} gacha amal qiladi, bir marta ishlaydi.`,
+    open: "Telegramda ochish",
+    copyLink: "Havolani nusxalash",
+    copyCode: "Kodni nusxalash",
+    copied: "Nusxa olindi",
+    qrAlt: "Telegram bot havolasi QR kodi",
+    qrHint:
+      "Kompyuterda: telefon kamerasi bilan QR kodni skanerlang, Telegram ochilgach «Start» ni bosing.",
+    manualFallback: "Havola ishlamasa: botni oching va shu kodni yuboring",
+    manualOnly: "Botni oching va shu kodni yuboring",
+    codeLabel: "Ulanish kodi",
+  },
   messageLog: {
     title: "Xabar jurnali",
     desc: "Barcha Telegram xabarlari: kimga, qachon, holat. Yetkazilmaganini qayta yuborish mumkin.",
@@ -825,7 +839,8 @@ export const uz = {
     soonHint: (stage: number) => `Bu bo'lim ${stage}-bosqichda ishga tushadi.`,
     // ota-onalar ro'yxati
     parentsTitle: "Ota-onalar",
-    parentsDesc: "Telegram ulanish kodi — ota-ona botga yuboradi (bot 7-bosqichda).",
+    parentsDesc:
+      "Telegram ulash: «Ulanish kodi» — havola, QR yoki 8 belgili kod (ota-ona botda «Start» bosadi).",
     parentsSearch: "Ism yoki telefon bo'yicha qidirish",
     addParent: "Ota-ona qo'shish",
     children: "Farzandlari",
@@ -835,7 +850,7 @@ export const uz = {
     codePending: "Kod berilgan",
     codeTitle: "Telegram ulanish kodi",
     codeHint: (until: string) =>
-      `Ota-ona botga shu kodni yuboradi. ${until} gacha amal qiladi; yangi kod eskisini bekor qiladi.`,
+      `Ota-onaga havola yoki QR ni bering: Telegram ochilgach «Start» bosilsa avtomatik ulanadi. ${until} gacha amal qiladi, bir marta ishlaydi; yangi kod eskisini bekor qiladi.`,
     copy: "Nusxa olish",
     copied: "Nusxa olindi",
     noParentsDb: "Hali ota-ona yo'q",
@@ -1380,8 +1395,11 @@ export const uz = {
       title: "Hisobotlarni Telegramda olish",
       linked: "Telegram ulangan — hisobotlar botga keladi",
       notLinked: "Botga ulanmagan",
-      getCode: "Ulanish kodi olish",
-      code: (c: string) => `Botga yuboring: /start ${c} (24 soat amal qiladi)`,
+      getCode: "Telegram ulash",
+      code: (c: string) => `Kod berildi: ${c} — oynadagi havola yoki QR orqali ulaning`,
+      directorHint: (until: string) =>
+        `Telegram ochilgach «Start» ni bosing — avtomatik ulanadi. ${until} gacha (10 daqiqa), bir marta ishlaydi.`,
+      directorName: "Direktor",
     },
   },
 };

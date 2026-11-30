@@ -1,9 +1,15 @@
 import { Bot, GrammyError } from "grammy";
-import { TelegramCodeSchema } from "@toshbekov/shared";
+import {
+  BOT_TEXT,
+  botLinkedText,
+  TelegramCodeSchema,
+  type TelegramLinkKind,
+} from "@toshbekov/shared";
 
 /**
  * ToshbekovSchool Telegram boti (alohida servis).
- * - Ota-ona ulanishi: maktab bergan 8 belgili kod (/start KOD yoki shunchaki kodni yuborish).
+ * - Ulanish: deep link (https://t.me/<bot>?start=KOD → «Start» → /start KOD) yoki zaxira sifatida
+ *   8 belgili kodni qo'lda yuborish. Javob rolga mos: direktor / xodim / ota-ona.
  * - Xabarlar navbati: har 2 soniyada API'dan yuborish vaqti kelgan xabarlarni oladi va yuboradi.
  * Bot bazaga to'g'ridan-to'g'ri ulanmaydi — faqat API ichki endpointlari (BOT_API_SECRET bilan).
  * Shaxsiy ma'lumot (xabar matni, telefon) logga yozilmaydi.
@@ -38,43 +44,34 @@ if (!token) {
     return (await res.json()) as T;
   }
 
-  async function link(chatId: number, raw: string) {
+  type Linked = { ok: boolean; fullName?: string; kind?: TelegramLinkKind };
+
+  /** false — kod emas; null — noto'g'ri/eskirgan/ishlatilgan; aks holda ulangan */
+  async function link(chatId: number, raw: string): Promise<false | null | Linked> {
     const code = TelegramCodeSchema.safeParse(raw);
     if (!code.success) return false;
-    const r = await internal<{ ok: boolean; fullName?: string }>("/telegram/link", {
-      code: code.data,
-      chatId: String(chatId),
-    });
-    return r.ok ? (r.fullName ?? "") : null;
+    const r = await internal<Linked>("/telegram/link", { code: code.data, chatId: String(chatId) });
+    return r.ok ? r : null;
   }
 
-  const WELCOME =
-    "Assalomu alaykum! Bu ToshbekovSchool boti.\n\nFarzandingiz haqidagi xabarlarni olish uchun maktab bergan 8 belgili kodni yuboring.";
+  async function reply(chatId: number, raw: string, emptyIsWelcome: boolean) {
+    if (!raw) return emptyIsWelcome ? BOT_TEXT.welcome : BOT_TEXT.badCode;
+    const r = await link(chatId, raw).catch(() => undefined);
+    if (r === undefined) return BOT_TEXT.failed;
+    if (r === false) return emptyIsWelcome ? BOT_TEXT.badCode : BOT_TEXT.welcome;
+    if (r === null) return BOT_TEXT.badCode;
+    return botLinkedText(r.kind, r.fullName);
+  }
 
-  bot.command("start", async (ctx) => {
-    const payload = ctx.match?.trim();
-    if (!payload) return ctx.reply(WELCOME);
-    const r = await link(ctx.chat.id, payload).catch(() => undefined);
-    if (r === undefined)
-      return ctx.reply("Xatolik yuz berdi, birozdan keyin qayta urinib ko'ring.");
-    if (r === false || r === null)
-      return ctx.reply("Kod noto'g'ri yoki muddati o'tgan. Maktabdan yangi kod so'rang.");
-    return ctx.reply(
-      `Ulandi${r ? `: ${r}` : ""}. Endi farzandingiz haqidagi xabarlar shu yerga keladi.`,
-    );
-  });
+  // Deep link: «Start» bosilganda /start KOD keladi; KOD bo'lmasa — salomlashish
+  bot.command("start", async (ctx) =>
+    ctx.reply(await reply(ctx.chat.id, ctx.match?.trim() ?? "", true)),
+  );
 
-  bot.on("message:text", async (ctx) => {
-    const r = await link(ctx.chat.id, ctx.message.text).catch(() => undefined);
-    if (r === false) return ctx.reply(WELCOME);
-    if (r === undefined)
-      return ctx.reply("Xatolik yuz berdi, birozdan keyin qayta urinib ko'ring.");
-    if (r === null)
-      return ctx.reply("Kod noto'g'ri yoki muddati o'tgan. Maktabdan yangi kod so'rang.");
-    return ctx.reply(
-      `Ulandi${r ? `: ${r}` : ""}. Endi farzandingiz haqidagi xabarlar shu yerga keladi.`,
-    );
-  });
+  // Zaxira: kodni qo'lda yuborish
+  bot.on("message:text", async (ctx) =>
+    ctx.reply(await reply(ctx.chat.id, ctx.message.text.trim(), false)),
+  );
 
   bot.catch((err) => log(`xato: ${err.error instanceof Error ? err.error.name : "noma'lum"}`));
 

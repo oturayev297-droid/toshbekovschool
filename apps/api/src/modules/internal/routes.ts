@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { normalizePhone, TelegramCodeSchema } from "@toshbekov/shared";
+import { normalizePhone, TelegramCodeSchema, type TelegramLinkKind } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { AppError } from "../../lib/errors";
+import { STAFF_CODE_TTL_MS } from "../../lib/telegram";
 
 /** Bitta xabar uchun maksimal urinishlar; keyin — "xato" (jurnaldan qo'lda qayta yuboriladi) */
 export const MAX_ATTEMPTS = 5;
@@ -72,10 +73,10 @@ export async function internalRoutes(app: FastifyInstance) {
       where: { telegramCode: code, telegramCodeExpiresAt: { gt: new Date() } },
     });
     if (!parent) {
-      // Xodim (direktor) ulanishi: hisobotlar sahifasidan olingan kod (24 soat)
+      // Xodim (direktor) ulanishi: hisobotlar sahifasidan olingan kod (10 daqiqa, bir marta)
       const link = await prisma.telegramLink.findFirst({
-        where: { code, chatId: null, createdAt: { gt: new Date(Date.now() - 24 * 3600 * 1000) } },
-        include: { user: { select: { fullName: true } } },
+        where: { code, chatId: null, createdAt: { gt: new Date(Date.now() - STAFF_CODE_TTL_MS) } },
+        include: { user: { select: { fullName: true, role: true } } },
       });
       if (!link) return { ok: false as const };
       await prisma.$transaction([
@@ -85,7 +86,11 @@ export async function internalRoutes(app: FastifyInstance) {
           data: { chatId, code: null, linkedAt: new Date() },
         }),
       ]);
-      return { ok: true as const, fullName: link.user.fullName };
+      return {
+        ok: true as const,
+        fullName: link.user.fullName,
+        kind: (link.user.role === "direktor" ? "director" : "staff") satisfies TelegramLinkKind,
+      };
     }
     await prisma.$transaction([
       // Bitta chat — bitta ota-ona: shu chat boshqasiga ulangan bo'lsa ajratiladi
@@ -103,7 +108,11 @@ export async function internalRoutes(app: FastifyInstance) {
         },
       }),
     ]);
-    return { ok: true as const, fullName: parent.fullName };
+    return {
+      ok: true as const,
+      fullName: parent.fullName,
+      kind: "parent" satisfies TelegramLinkKind,
+    };
   });
 
   /** Yuborish vaqti kelgan xabarlarni olish (lease bilan — ikki marta yuborilmaydi) */

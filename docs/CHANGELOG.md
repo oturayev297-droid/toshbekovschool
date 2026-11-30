@@ -217,3 +217,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 - Telegram yetkazish sinov rejimi (xavfsiz standart): `TELEGRAM_DELIVERY=all` bo'lmaguncha xabarlar faqat `TELEGRAM_TEST_PHONES` raqamlariga; boshqalar jurnalda «Sinov rejimi» xatosi bilan qoladi (avtomatik yuborilmaydi, keyin qo'lda qayta yuboriladi).
 - Bot Railway'da alohida servis (`apps/bot`, ichki manzil `api.railway.internal:8080`); `docs/DEPLOY.md` va `.env.example` yangilandi; 2 ta yangi avtotest.
+
+## Bosqich 13d — Telegram deep link (2026-11-30)
+
+- «Telegram ulash»: kod yaratiladi va `https://t.me/<bot>?start=<KOD>` yangi oynada ochiladi — Telegram'da «Start» bosilsa avtomatik ulanadi; oynada QR (kompyuterdan telefon bilan), «Havolani nusxalash» va zaxira 8 belgili kod.
+- Direktor kodi 10 daqiqa, bir marta ishlaydi; ota-ona kodi ham deep link + QR bilan (24 soat, bir marta). Bot username kodda emas — API `BOT_USERNAME` env.
+- Bot javobi rolga mos: «Direktor / Xodim / Ota-ona sifatida ulandingiz» (direktor endi «ota-ona» deb chiqmaydi; bazada bog'lanish to'g'ri edi — faqat matn). 6 ta yangi avtotest (jami 181).
