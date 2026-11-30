@@ -496,3 +496,55 @@ describe("Profilim: o'z ma'lumotlari va ism-familiya", () => {
     );
   });
 });
+
+describe("Direktor: xodimga yangi bir martalik parol", () => {
+  it("zavuch: eski parol va sessiyalar bekor, audit (parolsiz), birinchi kirishda almashtirish", async () => {
+    const old = cookieOf(await login("+998900000011"));
+    expect((await withCookie(old).get("/api/auth/me")).statusCode).toBe(200);
+
+    const r = await asUser(app, f.director.id).post(`/api/users/${f.zavuch.id}/reset-password`, {});
+    expect(r.statusCode).toBe(200);
+    const { login: loginName, password } = r.json() as { login: string; password: string };
+    expect(loginName).toBe("+998900000011");
+    expect(password).toMatch(/^[a-z2-9]{10}$/);
+
+    // Bazada faqat xesh; eski sessiya yopilgan; eski parol ishlamaydi
+    const u = await prisma.user.findUniqueOrThrow({ where: { id: f.zavuch.id } });
+    expect(u.passwordHash).not.toContain(password);
+    expect(u.mustChangePassword).toBe(true);
+    expect((await withCookie(old).get("/api/auth/me")).statusCode).toBe(401);
+    expect((await login("+998900000011")).statusCode).toBe(401);
+
+    // Audit: kim, kimga; parol yozilmaydi
+    const log = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "user.reset_password", entityId: f.zavuch.id },
+    });
+    expect(log.actorId).toBe(f.director.id);
+    expect(JSON.stringify(log)).not.toContain(password);
+
+    // Yangi parol bilan kiradi → almashtirish majburiy
+    const fresh = await login("+998900000011", password);
+    expect(fresh.statusCode).toBe(200);
+    expect(fresh.json().user.mustChangePassword).toBe(true);
+  });
+
+  it("ruxsatlar: zavuch direktor parolini tiklay olmaydi; ustoz → 403; noma'lum id → 404", async () => {
+    expect(
+      (await asUser(app, f.zavuch.id).post(`/api/users/${f.director.id}/reset-password`, {}))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await asUser(app, f.teacher.id).post(`/api/users/${f.zavuch.id}/reset-password`, {}))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await asUser(app, f.director.id).post(
+          "/api/users/00000000-0000-4000-8000-000000000000/reset-password",
+          {},
+        )
+      ).statusCode,
+    ).toBe(404);
+    expect(await prisma.auditLog.count({ where: { action: "user.reset_password" } })).toBe(0);
+  });
+});

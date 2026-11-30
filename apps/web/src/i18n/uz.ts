@@ -554,6 +554,12 @@ export const uz = {
     credentials: "Maktab login/paroli",
     giveLogin: "Login va parol berish",
     resetPassword: "Bir martalik parol berish",
+    staffReset: "Yangi bir martalik parol",
+    resetConfirmTitle: (name: string) => `${name} — yangi bir martalik parol`,
+    resetConfirmText:
+      "Eski parol darhol ishlamay qoladi va barcha qurilmalardagi sessiyalar yopiladi. Yangi parol faqat bir marta ko'rsatiladi; foydalanuvchi birinchi kirishda uni almashtiradi.",
+    resetConfirm: "Ha, yangi parol berish",
+    resetCancel: "Bekor qilish",
     credTitle: "Bir martalik kirish ma'lumoti",
     credHint:
       "Faqat hozir ko'rsatiladi — foydalanuvchiga bering. Birinchi kirishda parolni almashtiradi.",
