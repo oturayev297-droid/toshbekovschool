@@ -223,3 +223,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Telegram ulash»: kod yaratiladi va `https://t.me/<bot>?start=<KOD>` yangi oynada ochiladi — Telegram'da «Start» bosilsa avtomatik ulanadi; oynada QR (kompyuterdan telefon bilan), «Havolani nusxalash» va zaxira 8 belgili kod.
 - Direktor kodi 10 daqiqa, bir marta ishlaydi; ota-ona kodi ham deep link + QR bilan (24 soat, bir marta). Bot username kodda emas — API `BOT_USERNAME` env.
 - Bot javobi rolga mos: «Direktor / Xodim / Ota-ona sifatida ulandingiz» (direktor endi «ota-ona» deb chiqmaydi; bazada bog'lanish to'g'ri edi — faqat matn). 6 ta yangi avtotest (jami 181).
+
+## Bosqich 13e — Telegramni uzish (2026-11-30)
+
+- «Uzish» (tasdiqlash oynasi bilan): o'zi uchun — «AI Xodim hisobotlari» va «Profilim» (har qanday rol, `POST /api/auth/telegram/unlink`); ota-ona uchun — ota-onalar ro'yxati va o'quvchi kartasi (to'liq huquqli xodim, `POST /api/parents/:id/telegram-unlink`).
+- Uzilganda shu chatga navbatdagi xabarlar bekor qilinadi («Telegram uzildi»), ishlatilmagan kodlar ham bekor; audit logga `telegram.unlink`. Qayta ulanish — yangi havola/kod bilan.
+- 4 ta yangi avtotest (jami 185).

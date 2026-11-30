@@ -28,6 +28,7 @@ import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
 import { formatSom, initials } from "@/lib/format";
 import { loadSession } from "@/lib/role";
+import { TelegramUnlinkButton } from "@/components/telegram/telegram-unlink-button";
 
 const p = t.profile;
 
@@ -242,7 +243,15 @@ function PersonalCard({ me, reload }: { me: MyProfile; reload: () => void }) {
 }
 
 /** Parol va Telegram holati */
-function SecurityCard({ me, telegramHint }: { me: MyProfile; telegramHint?: string }) {
+function SecurityCard({
+  me,
+  telegramHint,
+  reload,
+}: {
+  me: MyProfile;
+  telegramHint?: string;
+  reload: () => void;
+}) {
   return (
     <Card>
       <CardHeader title={p.security} />
@@ -261,6 +270,13 @@ function SecurityCard({ me, telegramHint }: { me: MyProfile; telegramHint?: stri
               <Badge variant={me.telegramLinked ? "success" : "warning"}>
                 {me.telegramLinked ? p.telegramYes : p.telegramNo}
               </Badge>
+              {me.telegramLinked && (
+                <TelegramUnlinkButton
+                  endpoint="/api/auth/telegram/unlink"
+                  name={me.fullName}
+                  onDone={reload}
+                />
+              )}
             </span>
             {!me.telegramLinked && telegramHint && (
               <span className="mt-1 block text-xs font-normal text-muted-foreground">
@@ -284,6 +300,7 @@ export function StaffProfile() {
           <PersonalCard me={me} reload={reload} />
           <SecurityCard
             me={me}
+            reload={reload}
             telegramHint={me.role === "direktor" ? p.telegramHowDirector : undefined}
           />
         </>
@@ -389,7 +406,7 @@ export function TeacherProfile() {
           <ProfileHead me={me} meta={me.teacher?.subject ?? undefined} />
           <TeacherWork subject={me.teacher?.subject ?? null} />
           <PersonalCard me={me} reload={reload} />
-          <SecurityCard me={me} />
+          <SecurityCard me={me} reload={reload} />
         </>
       )}
     </WithProfile>
@@ -427,7 +444,7 @@ export function StudentProfile() {
             </CardContent>
           </Card>
           <PersonalCard me={me} reload={reload} />
-          <SecurityCard me={me} />
+          <SecurityCard me={me} reload={reload} />
         </>
       )}
     </WithProfile>
@@ -467,7 +484,7 @@ export function ParentProfile() {
               )}
             </CardContent>
           </Card>
-          <SecurityCard me={me} telegramHint={p.telegramHowParent} />
+          <SecurityCard me={me} reload={reload} telegramHint={p.telegramHowParent} />
           <PersonalCard me={me} reload={reload} />
         </>
       )}
