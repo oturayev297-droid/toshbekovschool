@@ -17,6 +17,8 @@ if (args[0] === "--test") {
   if (!db.endsWith("_test")) url.pathname = `/${db}_test`;
   process.env.DATABASE_URL = url.toString();
   process.env.NODE_ENV = "test";
+  // Avtotestlar haqiqiy AI'ni chaqirmasin (xarajat): kalit olib tashlanadi, AI soxtalashtiriladi
+  delete process.env.GEMINI_API_KEY;
 }
 
 // pnpm skriptidan tashqarida ham prisma/tsx/vitest topilsin

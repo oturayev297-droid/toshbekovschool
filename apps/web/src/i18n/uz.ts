@@ -1293,8 +1293,8 @@ export const uz = {
     admin: {
       title: "AI mentorlar",
       hint: "Faollik, kunlik limit va suhbatlar (har ko'rish «Ko'rildi» jurnaliga yoziladi)",
-      configured: "Claude API ulangan",
-      notConfigured: "ANTHROPIC_API_KEY berilmagan — mentorlar o'chiq",
+      configured: "Gemini AI ulangan",
+      notConfigured: "GEMINI_API_KEY berilmagan — mentorlar o'chiq",
       limit: "Kunlik limit (har o'quvchiga, xabar)",
       saveLimit: "Saqlash",
       saved: "Limit saqlandi",
@@ -1311,7 +1311,7 @@ export const uz = {
   analysisLive: {
     title: "AI Markaz",
     description:
-      "O'quvchi tahlili: bilim darajasi, kuchli/zaif tomonlar, xulq-atvor, haftalik reja (Claude AI)",
+      "O'quvchi tahlili: bilim darajasi, kuchli/zaif tomonlar, xulq-atvor, haftalik reja (Gemini AI)",
     tabStudents: "O'quvchilar tahlili",
     tabMentors: "AI mentorlar",
     analyze: "Tahlil qilish",

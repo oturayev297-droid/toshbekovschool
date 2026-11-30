@@ -1,47 +1,26 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
-
 import { aiModel, recordUsage } from "./config";
+import { geminiConfigured, geminiGenerate } from "./gemini";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 export type LlmReply = { text: string; refused: boolean };
 /** Testlarda soxtalashtiriladi */
 export type MentorLlm = (system: string, messages: ChatTurn[]) => Promise<LlmReply>;
 
-let client: Anthropic | null = null;
-
 /**
- * Claude Messages API: mentor javobi.
- * - Chat — tezkor va arzon bo'lishi uchun `effort: "low"` (adaptive thinking modelda doim yoqiq).
- * - Tizim prompti barqaror — prompt caching (`cache_control`) bilan.
- * - Xavfsizlik klassifikatori rad etsa — server tomonidagi zaxira model (`fallbacks: "default"`);
- *   hammasi rad etsa `refused: true` qaytariladi.
+ * Gemini: mentor javobi. Xavfsizlik filtri to'xtatsa `refused: true` (mentor muloyim rad javobini
+ * beradi). Fikrlash tokenlari ham chiqish chegarasiga kiradi — chegara shunga yetarli.
  */
-export const claudeMentor: MentorLlm = async (system, messages) => {
-  client ??= new Anthropic();
+export const geminiMentor: MentorLlm = async (system, messages) => {
   const model = aiModel("mentor");
-  const response = await client.beta.messages.create({
-    model,
-    max_tokens: 4000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low" },
-    cache_control: { type: "ephemeral" },
-    system,
-    messages,
-  });
-  await recordUsage("mentor", model, response.usage);
-  if (response.stop_reason === "refusal") return { text: "", refused: true };
-  const text = response.content
-    .map((b) => (b.type === "text" ? b.text : ""))
-    .join("")
-    .trim();
-  return { text, refused: false };
+  const r = await geminiGenerate({ model, system, messages, maxOutputTokens: 8000 });
+  await recordUsage("mentor", r.model, r.usage);
+  if (r.blocked) return { text: "", refused: true };
+  return { text: r.text, refused: false };
 };
 
-export const aiConfigured = () =>
-  !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+export const aiConfigured = geminiConfigured;
 
 /** Fan nomi → prompt fayli nomi ("Tanqidiy fikrlash" → "tanqidiy-fikrlash") */
 export const mentorSlug = (subject: string) =>

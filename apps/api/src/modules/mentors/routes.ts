@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import Anthropic from "@anthropic-ai/sdk";
 import { tashkentToday } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
+import { GeminiError } from "../../ai/gemini";
 import { aiConfigured, type MentorLlm, mentorSystemPrompt } from "../../ai/llm";
 import { aiBudgetUsd, aiModel, budgetExceeded, monthSpendUsd } from "../../ai/config";
 import { audit } from "../../lib/audit";
@@ -105,7 +105,7 @@ export async function mentorsRoutes(app: FastifyInstance, opts: { llm: MentorLlm
     const subj = s.subjects.find((x) => x.subjectId === subjectId);
     if (!subj) throw new AppError("FORBIDDEN", "Bu fan mentori siz uchun ochiq emas");
     if (!aiConfigured() && process.env.NODE_ENV !== "test")
-      throw new AppError("CONFLICT", "AI mentor hali sozlanmagan (ANTHROPIC_API_KEY)");
+      throw new AppError("CONFLICT", "AI mentor hali sozlanmagan (GEMINI_API_KEY)");
     if (await budgetExceeded())
       throw new AppError(
         "CONFLICT",
@@ -162,9 +162,9 @@ export async function mentorsRoutes(app: FastifyInstance, opts: { llm: MentorLlm
     try {
       reply = await opts.llm(system, turns);
     } catch (e) {
-      if (e instanceof Anthropic.RateLimitError)
+      if (e instanceof GeminiError && e.rateLimited)
         throw new AppError("TOO_MANY_REQUESTS", "AI mentor band — birozdan keyin urinib ko'ring");
-      req.log.warn({ status: e instanceof Anthropic.APIError ? e.status : undefined }, "AI xatosi");
+      req.log.warn({ status: e instanceof GeminiError ? e.status : undefined }, "AI xatosi");
       throw new AppError("INTERNAL", "AI mentor javob bera olmadi, qayta urinib ko'ring");
     }
     const answer =

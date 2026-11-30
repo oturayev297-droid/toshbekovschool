@@ -16,9 +16,9 @@ import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
 import { mentorsRoutes } from "./modules/mentors/routes";
 import { aiCenterRoutes } from "./modules/ai-center/routes";
-import { claudeSummarizer, reportsRoutes, type Summarizer } from "./modules/reports/routes";
-import { claudeAnalyzer, type Analyzer } from "./ai/analysis";
-import { claudeMentor, type MentorLlm } from "./ai/llm";
+import { geminiSummarizer, reportsRoutes, type Summarizer } from "./modules/reports/routes";
+import { geminiAnalyzer, type Analyzer } from "./ai/analysis";
+import { geminiMentor, type MentorLlm } from "./ai/llm";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { studentsRoutes } from "./modules/students/routes";
@@ -117,15 +117,15 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(testsRoutes, { prefix: "/api/tests" });
   await app.register(mentorsRoutes, {
     prefix: "/api/mentors",
-    llm: opts.mentorLlm ?? claudeMentor,
+    llm: opts.mentorLlm ?? geminiMentor,
   });
   await app.register(aiCenterRoutes, {
     prefix: "/api/ai-center",
-    analyzer: opts.analyzer ?? claudeAnalyzer,
+    analyzer: opts.analyzer ?? geminiAnalyzer,
   });
   await app.register(reportsRoutes, {
     prefix: "/api/reports",
-    summarize: opts.summarizer ?? claudeSummarizer,
+    summarize: opts.summarizer ?? geminiSummarizer,
   });
 
   return app;

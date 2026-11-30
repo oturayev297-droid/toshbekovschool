@@ -20,7 +20,7 @@
 | `API_PROXY_TARGET`     | web (Vercel)       | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                      |
 | `NEXT_PUBLIC_API_URL`  | web (dev)          | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                     |
 | `DIRECTOR_EMAIL/PHONE` | API (bir marta)    | Birinchi direktor hisobi (3-bo'lim)                                                        |
-| `ANTHROPIC_API_KEY`    | API                | Claude (10–12-bosqichlar)                                                                  |
+| `GEMINI_API_KEY`       | API                | Google Gemini (AI mentor, tahlil, hisobot xulosasi)                                        |
 | `TELEGRAM_BOT_TOKEN`   | bot                | Telegram bot tokeni (@BotFather) — 4b-bo'lim                                               |
 | `BOT_API_SECRET`       | API va bot         | Bir xil tasodifiy qator (kamida 32 belgi) — bot ichki API'ga shu kalit bilan kiradi        |
 | `API_INTERNAL_URL`     | bot                | API manzili: Railway ichki `http://api.railway.internal:<PORT>` yoki `https://<api-domen>` |
@@ -98,12 +98,12 @@ keyin "Yetkazilmadi" — jurnaldan qayta yuboriladi. Shuning uchun Redis hozirch
 3. Bot servisi o'zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `API_INTERNAL_URL`. API servisiga ham xuddi shu `BOT_API_SECRET`.
 4. Ota-ona ulanishi: zavuch/direktor ota-onalar ro'yxatidan 8 belgili kod oladi → ota-ona botga `/start KOD` yoki kodni yuboradi.
 
-## 4c. AI (Claude API)
+## 4c. AI (Google Gemini API)
 
-API servisiga `ANTHROPIC_API_KEY`. Modellar env'da: `AI_MODEL_MENTOR`, `AI_MODEL_REPORT`, `AI_MODEL_ANALYSIS` (bo'sh bo'lsa `AI_MODEL_DEFAULT`, u ham bo'sh bo'lsa Claude Sonnet 5.5). Oylik chegara: `AI_MONTHLY_BUDGET_USD` (taxminiy narx `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` bo'yicha hisoblanadi; chegara tugasa mentor va tahlil to'xtaydi, hisobot xulosasiz tuziladi). Kalit bo'lmasa AI mentor,
+API servisiga `GEMINI_API_KEY` (Google AI Studio). Modellar env'da: `AI_MODEL_MENTOR`, `AI_MODEL_REPORT`, `AI_MODEL_ANALYSIS` (bo'sh bo'lsa `AI_MODEL_DEFAULT`, u ham bo'sh bo'lsa `gemini-2.5-flash`). Oylik chegara: `AI_MONTHLY_BUDGET_USD` (taxminiy narx `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` bo'yicha hisoblanadi; chegara tugasa mentor va tahlil to'xtaydi, hisobot xulosasiz tuziladi). Kalit bo'lmasa AI mentor,
 AI tahlil va hisobot xulosasi o'chiq turadi (qolgan hamma narsa ishlaydi). Xarajat nazorati: mentor — kunlik limit
 (AI Markaz → AI mentorlar), tahlil — bir o'quvchiga 10 daqiqada bir marta, hisobot xulosasi — kuniga bitta.
-Rad etilgan so'rovlar server tomonidagi zaxira modelga o'tadi (`server-side-fallback-2026-07-01`, `fallbacks: "default"`).
+Gemini xavfsizlik filtri to'xtatgan so'rovga mentor muloyim rad javobini beradi; tahlil saqlanmaydi.
 
 ## 4d. Zaxira, monitoring, rejali ishlar
 

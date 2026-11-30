@@ -1,10 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
 import {
   STUDENT_ANALYSIS_JSON_SCHEMA,
   type StudentAnalysis,
   StudentAnalysisSchema,
 } from "@toshbekov/shared";
 import { aiModel, recordUsage } from "./config";
+import { geminiGenerate } from "./gemini";
 
 /** O'quvchi ma'lumotlari (tahlil uchun) — ism o'rniga faqat ism (familiyasiz), aloqa ma'lumotisiz */
 export type AnalysisInput = {
@@ -33,34 +33,23 @@ Qoidalar:
 - parentMessage — ota-onaga: muloyim, konstruktiv, ayblovsiz; kuchli tomondan boshla, keyin qanday yordam berish mumkinligini ayt.
 - Shaxsiy ma'lumot, tashxis, psixologik yorliqlar qo'yma.`;
 
-let client: Anthropic | null = null;
-
-/** Claude: structured output (JSON schema) → Zod bilan tekshiriladi; rad etilsa yoki noto'g'ri bo'lsa null */
-export const claudeAnalyzer: Analyzer = async (input) => {
-  client ??= new Anthropic();
+/** Gemini: JSON javob (sxema promptda) → Zod bilan tekshiriladi; to'xtatilsa yoki noto'g'ri bo'lsa null */
+export const geminiAnalyzer: Analyzer = async (input) => {
   const model = aiModel("analysis");
-  const response = await client.beta.messages.create({
+  const r = await geminiGenerate({
     model,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: {
-      effort: "medium",
-      format: {
-        type: "json_schema",
-        schema: STUDENT_ANALYSIS_JSON_SCHEMA as unknown as Record<string, unknown>,
-      },
-    },
-    system: SYSTEM,
+    system: `${SYSTEM}\n\nJavob — faqat shu JSON sxemaga mos bitta JSON obyekt:\n${JSON.stringify(STUDENT_ANALYSIS_JSON_SCHEMA)}`,
     messages: [
       { role: "user", content: `O'quvchi ma'lumotlari (JSON):\n${JSON.stringify(input)}` },
     ],
+    maxOutputTokens: 16000,
+    json: true,
+    timeoutMs: 180_000,
   });
-  await recordUsage("analysis", model, response.usage);
-  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
-  const text = response.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  await recordUsage("analysis", r.model, r.usage);
+  if (r.blocked || r.truncated || !r.text) return null;
   try {
-    const parsed = StudentAnalysisSchema.safeParse(JSON.parse(text));
+    const parsed = StudentAnalysisSchema.safeParse(JSON.parse(r.text));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

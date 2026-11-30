@@ -170,3 +170,121 @@ describe("AI sozlamalari (env)", () => {
     await prisma.aiUsage.deleteMany();
   });
 });
+
+describe("Gemini mijozi (fetch soxtalashtirilgan)", () => {
+  it("so'rov shakli, javob matni, token hisobi, xavfsizlik to'xtatishi va xatolar", async () => {
+    const { geminiGenerate, GeminiError, setRetryDelay } = await import("../src/ai/gemini");
+    setRetryDelay(0);
+    const urls: string[] = [];
+    const realFetch = globalThis.fetch;
+    const keep = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = "test-kalit";
+    let sent: {
+      url: string;
+      headers: Record<string, string>;
+      body: Record<string, unknown>;
+    } | null = null;
+    let reply: { status: number; json: unknown } = { status: 200, json: {} };
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      urls.push(url);
+      sent = {
+        url,
+        headers: init.headers as Record<string, string>,
+        body: JSON.parse(String(init.body)),
+      };
+      return new Response(JSON.stringify(reply.json), { status: reply.status });
+    }) as typeof fetch;
+    try {
+      reply = {
+        status: 200,
+        json: {
+          candidates: [
+            {
+              content: { parts: [{ text: "o'ylash", thought: true }, { text: " Javob " }] },
+              finishReason: "STOP",
+            },
+          ],
+          usageMetadata: {
+            promptTokenCount: 100,
+            candidatesTokenCount: 20,
+            thoughtsTokenCount: 30,
+          },
+        },
+      };
+      const r = await geminiGenerate({
+        model: "gemini-flash-latest",
+        system: "Tizim",
+        messages: [
+          { role: "user", content: "Salom" },
+          { role: "assistant", content: "Va alaykum" },
+          { role: "user", content: "Savol" },
+        ],
+        maxOutputTokens: 500,
+        json: true,
+      });
+      expect(r).toEqual({
+        model: "gemini-flash-latest",
+        text: "Javob",
+        blocked: false,
+        truncated: false,
+        usage: { inputTokens: 100, outputTokens: 50, cachedTokens: 0 },
+      });
+      expect(sent!.url).toContain("/models/gemini-flash-latest:generateContent");
+      expect(sent!.headers["x-goog-api-key"]).toBe("test-kalit");
+      expect(sent!.url).not.toContain("test-kalit");
+      expect(sent!.body).toMatchObject({
+        systemInstruction: { parts: [{ text: "Tizim" }] },
+        contents: [
+          { role: "user", parts: [{ text: "Salom" }] },
+          { role: "model", parts: [{ text: "Va alaykum" }] },
+          { role: "user", parts: [{ text: "Savol" }] },
+        ],
+        generationConfig: { maxOutputTokens: 500, responseMimeType: "application/json" },
+      });
+
+      reply = { status: 200, json: { promptFeedback: { blockReason: "SAFETY" } } };
+      const b = await geminiGenerate({ model: "m", system: "s", messages: [], maxOutputTokens: 1 });
+      expect(b.blocked).toBe(true);
+
+      reply = { status: 429, json: { error: { message: "quota" } } };
+      const err = await geminiGenerate({
+        model: "m",
+        system: "s",
+        messages: [],
+        maxOutputTokens: 1,
+      }).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(GeminiError);
+      expect((err as InstanceType<typeof GeminiError>).rateLimited).toBe(true);
+
+      // 503: bir marta qayta urinadi, keyin zaxira model (javob bergan model qaytadi)
+      urls.length = 0;
+      let n = 0;
+      globalThis.fetch = (async (url: string) => {
+        urls.push(url);
+        n++;
+        return n <= 2
+          ? new Response("{}", { status: 503 })
+          : new Response(
+              JSON.stringify({ candidates: [{ content: { parts: [{ text: "Zaxira" }] } }] }),
+              { status: 200 },
+            );
+      }) as typeof fetch;
+      const fb = await geminiGenerate({
+        model: "asosiy",
+        system: "s",
+        messages: [],
+        maxOutputTokens: 1,
+      });
+      expect(fb).toMatchObject({ model: "gemini-2.5-flash-lite", text: "Zaxira" });
+      expect(urls.map((u) => u.split("/models/")[1])).toEqual([
+        "asosiy:generateContent",
+        "asosiy:generateContent",
+        "gemini-2.5-flash-lite:generateContent",
+      ]);
+    } finally {
+      globalThis.fetch = realFetch;
+      if (keep === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = keep;
+    }
+  });
+});

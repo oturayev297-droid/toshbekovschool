@@ -176,7 +176,7 @@ export async function aiCenterRoutes(app: FastifyInstance, opts: { analyzer: Ana
       const { id } = IdParams.parse(req.params);
       await assertStudentAccess(req, "aiCenter", id);
       if (!aiConfigured() && process.env.NODE_ENV !== "test")
-        throw new AppError("CONFLICT", "AI hali sozlanmagan (ANTHROPIC_API_KEY)");
+        throw new AppError("CONFLICT", "AI hali sozlanmagan (GEMINI_API_KEY)");
       if (await budgetExceeded())
         throw new AppError("CONFLICT", "Oylik AI xarajat chegarasi tugadi");
       const last = await prisma.aiReport.findFirst({

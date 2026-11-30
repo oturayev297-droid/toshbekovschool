@@ -1,6 +1,5 @@
 import { randomInt } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import Anthropic from "@anthropic-ai/sdk";
 import {
   type Anomaly,
   REPORT_KINDS,
@@ -16,6 +15,7 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { aiConfigured } from "../../ai/llm";
 import { aiModel, budgetExceeded, recordUsage } from "../../ai/config";
+import { geminiGenerate } from "../../ai/gemini";
 import { audit } from "../../lib/audit";
 import { currentUserId, requireRole } from "../../lib/auth";
 import { notFound } from "../../lib/errors";
@@ -28,30 +28,20 @@ export type Summarizer = (
   a: Anomaly[],
 ) => Promise<string | null>;
 
-let client: Anthropic | null = null;
-export const claudeSummarizer: Summarizer = async (kind, m, a) => {
+export const geminiSummarizer: Summarizer = async (kind, m, a) => {
   // AI yo'q yoki oylik chegara tugagan — hisobot xulosasiz tuziladi
   if (!aiConfigured() || (await budgetExceeded())) return null;
-  client ??= new Anthropic();
   const model = aiModel("report");
-  const r = await client.beta.messages.create({
+  const r = await geminiGenerate({
     model,
-    max_tokens: 2000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low" },
     system:
       "Sen maktab direktori uchun AI yordamchisan. Berilgan ko'rsatkichlar va signallardan o'zbek tilida (lotin) 3–5 gapli qisqa xulosa yoz: asosiy o'zgarish, xavotirli joylar va 1–2 ta aniq tavsiya. Faqat berilgan raqamlarga tayan.",
     messages: [{ role: "user", content: JSON.stringify({ kind, metrics: m, anomalies: a }) }],
+    maxOutputTokens: 4000,
   });
-  await recordUsage("report", model, r.usage);
-  if (r.stop_reason === "refusal") return null;
-  return (
-    r.content
-      .map((b) => (b.type === "text" ? b.text : ""))
-      .join("")
-      .trim() || null
-  );
+  await recordUsage("report", r.model, r.usage);
+  if (r.blocked) return null;
+  return r.text || null;
 };
 
 const IdParams = z.object({ id: z.string().uuid("Hisobot topilmadi") });

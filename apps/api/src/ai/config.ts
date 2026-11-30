@@ -1,14 +1,16 @@
 import { prisma } from "../db";
 import { currentMonth } from "../lib/scope";
+import type { GeminiUsage } from "./gemini";
 
 /**
  * AI sozlamalari — hammasi env orqali (kodda model nomi tanlanmaydi):
- * - AI_MODEL_MENTOR / AI_MODEL_REPORT / AI_MODEL_ANALYSIS — har vazifa uchun model;
+ * - Provayder: Google Gemini (GEMINI_API_KEY).
+ * - AI_MODEL_MENTOR / AI_MODEL_REPORT / AI_MODEL_ANALYSIS — har vazifa uchun Gemini modeli;
  *   berilmasa AI_MODEL_DEFAULT; u ham bo'lmasa — FALLBACK_MODEL (faqat zaxira qiymat).
  * - AI_MONTHLY_BUDGET_USD — oylik xarajat chegarasi (bo'sh yoki 0 — chegara yo'q).
  * - AI_PRICE_INPUT_PER_MTOK / AI_PRICE_OUTPUT_PER_MTOK — narx (USD / 1M token), taxminiy hisob uchun.
  */
-const FALLBACK_MODEL = "claude-sonnet-5-5";
+const FALLBACK_MODEL = "gemini-2.5-flash";
 
 export type AiFeature = "mentor" | "analysis" | "report";
 const ENV: Record<AiFeature, string> = {
@@ -26,14 +28,16 @@ const num = (v: string | undefined, d: number) => {
   return v && Number.isFinite(n) && n >= 0 ? n : d;
 };
 
-/** Narx (USD / 1M token): standart qiymatlar Claude Sonnet 5.5 ga mos; env bilan almashtiriladi */
+/**
+ * Narx (USD / 1M token): standart qiymatlar Gemini Flash uchun taxminiy (ehtiyotkor, biroz yuqori);
+ * aniq narx env bilan beriladi. Keshlangan kirish tokenlari — kirish narxining 25%.
+ */
 export function aiPrices() {
-  const input = num(process.env.AI_PRICE_INPUT_PER_MTOK, 2);
+  const input = num(process.env.AI_PRICE_INPUT_PER_MTOK, 0.5);
   return {
     input,
-    output: num(process.env.AI_PRICE_OUTPUT_PER_MTOK, 10),
-    cacheRead: input * 0.05,
-    cacheWrite: input * 1.25,
+    output: num(process.env.AI_PRICE_OUTPUT_PER_MTOK, 3),
+    cacheRead: input * 0.25,
   };
 }
 
@@ -43,33 +47,22 @@ export function aiBudgetUsd(): number | null {
   return b > 0 ? b : null;
 }
 
-export type Usage = {
-  input_tokens: number;
-  output_tokens: number;
-  cache_read_input_tokens?: number | null;
-  cache_creation_input_tokens?: number | null;
-};
-
-/** Chaqiruv xarajatini yozish (taxminiy, mikro-dollarda) */
-export async function recordUsage(feature: AiFeature, model: string, u: Usage) {
+/** Chaqiruv xarajatini yozish (taxminiy, mikro-dollarda). cachedTokens — inputTokens ning bir qismi */
+export async function recordUsage(feature: AiFeature, model: string, u: GeminiUsage) {
   const p = aiPrices();
-  const cacheRead = u.cache_read_input_tokens ?? 0;
-  const cacheWrite = u.cache_creation_input_tokens ?? 0;
+  const cacheRead = Math.min(u.cachedTokens, u.inputTokens);
   const usd =
-    (u.input_tokens * p.input +
-      u.output_tokens * p.output +
-      cacheRead * p.cacheRead +
-      cacheWrite * p.cacheWrite) /
+    ((u.inputTokens - cacheRead) * p.input + cacheRead * p.cacheRead + u.outputTokens * p.output) /
     1_000_000;
   await prisma.aiUsage.create({
     data: {
       month: currentMonth(),
       feature,
       model,
-      inputTokens: u.input_tokens,
-      outputTokens: u.output_tokens,
+      inputTokens: u.inputTokens,
+      outputTokens: u.outputTokens,
       cacheRead,
-      cacheWrite,
+      cacheWrite: 0,
       costMicroUsd: Math.round(usd * 1_000_000),
     },
   });

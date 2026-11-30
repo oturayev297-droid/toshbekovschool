@@ -1,7 +1,7 @@
 import { dayIndex, tashkentTime, tashkentToday } from "@toshbekov/shared";
 import { prisma } from "../../db";
 import { periodFor } from "./build";
-import { claudeSummarizer, generateReport, sendWeeklyParentDigest } from "./routes";
+import { geminiSummarizer, generateReport, sendWeeklyParentDigest } from "./routes";
 
 /** Rejali vaqtlar (Toshkent): kunlik — 20:00; haftalik — dushanba 08:00; oylik — 1-sana 08:00; yillik — 1-yanvar 08:00 */
 export const REPORT_TIMES = { daily: "20:00", morning: "08:00" };
@@ -20,14 +20,14 @@ export async function runScheduledReports(now = new Date()) {
   const today = tashkentToday(now);
   const time = tashkentTime(now);
   if (time >= REPORT_TIMES.daily && !(await exists("kunlik", today)))
-    await generateReport("kunlik", claudeSummarizer, today);
+    await generateReport("kunlik", geminiSummarizer, today);
   if (time < REPORT_TIMES.morning) return;
   if (dayIndex(today) === 0 && !(await exists("haftalik", periodFor("haftalik", today).period))) {
-    await generateReport("haftalik", claudeSummarizer, today);
+    await generateReport("haftalik", geminiSummarizer, today);
     await sendWeeklyParentDigest(today);
   }
   if (today.endsWith("-01") && !(await exists("oylik", periodFor("oylik", today).period)))
-    await generateReport("oylik", claudeSummarizer, today);
+    await generateReport("oylik", geminiSummarizer, today);
   if (today.endsWith("-01-01") && !(await exists("yillik", periodFor("yillik", today).period)))
-    await generateReport("yillik", claudeSummarizer, today);
+    await generateReport("yillik", geminiSummarizer, today);
 }
