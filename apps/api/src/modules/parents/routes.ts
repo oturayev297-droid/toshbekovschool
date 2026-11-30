@@ -14,6 +14,7 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { accessOf, currentUserId, requireFull } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
+import { botLink } from "../../lib/telegram";
 
 const IdParams = z.object({ id: z.string().uuid("Ota-ona topilmadi") });
 
@@ -128,7 +129,7 @@ export async function parentsRoutes(app: FastifyInstance) {
           data: { telegramCode: code, telegramCodeExpiresAt: expiresAt },
         });
         reply.code(201);
-        return { code, expiresAt: expiresAt.toISOString() };
+        return { code, expiresAt: expiresAt.toISOString(), link: botLink(code) };
       } catch (e) {
         if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
       }

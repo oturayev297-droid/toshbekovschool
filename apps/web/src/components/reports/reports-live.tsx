@@ -2,9 +2,19 @@
 
 import { useState } from "react";
 import { AlertTriangle, FileBarChart, Send, Sparkles } from "lucide-react";
-import { REPORT_KINDS, type ReportKind, type SchoolReport } from "@toshbekov/shared";
+import {
+  REPORT_KINDS,
+  type ReportKind,
+  type SchoolReport,
+  type TelegramCode,
+} from "@toshbekov/shared";
 import { LoadState, useMutation } from "@/components/api/api-state";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  formatUntil,
+  openTelegramWindow,
+  TelegramCodeModal,
+} from "@/components/telegram/telegram-link-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -89,7 +99,7 @@ export function ReportsPage() {
   const [kind, setKind] = useState<ReportKind>("kunlik");
   const q = useApi<{ items: SchoolReport[] }>(`/api/reports?kind=${kind}`);
   const tg = useApi<{ linked: boolean }>("/api/reports/telegram-status");
-  const [code, setCode] = useState<string | null>(null);
+  const [code, setCode] = useState<TelegramCode | null>(null);
   const m = useMutation();
   const items = q.data?.items ?? [];
 
@@ -123,7 +133,7 @@ export function ReportsPage() {
               {tg.data?.linked
                 ? r.telegram.linked
                 : code
-                  ? r.telegram.code(code)
+                  ? r.telegram.code(code.code)
                   : r.telegram.notLinked}
             </p>
           </div>
@@ -133,15 +143,18 @@ export function ReportsPage() {
               size="sm"
               disabled={m.busy}
               onClick={async () => {
+                // Telegram oynasi bosish paytida ochiladi (brauzer bloklamasligi uchun)
+                const win = openTelegramWindow();
                 const res = await m.run(
                   () =>
-                    api<{ code: string }>("/api/reports/telegram-code", {
+                    api<TelegramCode>("/api/reports/telegram-code", {
                       method: "POST",
                       body: {},
                     }),
                   r.telegram.getCode,
                 );
-                if (res.ok && res.data) setCode(res.data.code);
+                win.go(res.ok && res.data ? res.data.link : null);
+                if (res.ok && res.data) setCode(res.data);
               }}
             >
               <Send /> {r.telegram.getCode}
@@ -149,6 +162,15 @@ export function ReportsPage() {
           )}
         </CardContent>
       </Card>
+      <TelegramCodeModal
+        code={code}
+        name={r.telegram.directorName}
+        hint={code ? r.telegram.directorHint(formatUntil(code.expiresAt)) : undefined}
+        onClose={() => {
+          setCode(null);
+          void tg.reload();
+        }}
+      />
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label={r.title}>
         {REPORT_KINDS.map((k) => (
           <Button

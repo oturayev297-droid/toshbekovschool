@@ -184,7 +184,7 @@ describe("Bot ichki API: ulash va xabarlar navbati", () => {
 
   it("bir martalik kod bilan ulash: kod bir marta ishlaydi", async () => {
     const r = await bot("/api/internal/telegram/link", { code: "abcd2345", chatId: "2002" });
-    expect(r.json()).toEqual({ ok: true, fullName: "Ona Valiyeva" });
+    expect(r.json()).toEqual({ ok: true, fullName: "Ona Valiyeva", kind: "parent" });
     const p = await prisma.parent.findUnique({ where: { id: f.notLinked.id } });
     expect(p).toMatchObject({ telegramChatId: "2002", telegramLinked: true, telegramCode: null });
     expect(

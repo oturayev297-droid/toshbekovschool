@@ -7,6 +7,7 @@ import {
   type ReportMetrics,
   ReportGenerateSchema,
   type SchoolReport,
+  type TelegramCode,
   StudentAnalysisSchema,
   addDays,
   tashkentToday,
@@ -19,6 +20,7 @@ import { geminiGenerate } from "../../ai/gemini";
 import { audit } from "../../lib/audit";
 import { currentUserId, requireRole } from "../../lib/auth";
 import { notFound } from "../../lib/errors";
+import { botLink, STAFF_CODE_TTL_MS } from "../../lib/telegram";
 import { buildMetrics, findAnomalies, periodFor, reportText } from "./build";
 
 /** Hisobot qisqa xulosasi (AI) — testlarda soxtalashtiriladi; null — AI yo'q */
@@ -227,14 +229,19 @@ export async function reportsRoutes(app: FastifyInstance, opts: { summarize: Sum
   });
 
   /** Direktorni botga ulash: bir martalik kod (24 soat) — botga /start KOD */
-  app.post("/telegram-code", dir, async (req) => {
+  /** Direktorning bot ulanish kodi: 10 daqiqa, bir marta; javobda deep link */
+  app.post("/telegram-code", dir, async (req): Promise<TelegramCode> => {
     const userId = await currentUserId(req);
     if (!userId) throw notFound("Foydalanuvchi");
     const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const code = Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
     await prisma.telegramLink.deleteMany({ where: { userId, chatId: null } });
     await prisma.telegramLink.create({ data: { userId, code } });
-    return { code, expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString() };
+    return {
+      code,
+      expiresAt: new Date(Date.now() + STAFF_CODE_TTL_MS).toISOString(),
+      link: botLink(code),
+    };
   });
 
   app.get("/telegram-status", dir, async (req) => {

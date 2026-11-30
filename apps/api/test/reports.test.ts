@@ -121,7 +121,7 @@ describe("Hisobotlar", () => {
       headers: { "x-bot-secret": SECRET },
       payload: { code, chatId: "5005" },
     });
-    expect(link.json()).toEqual({ ok: true, fullName: "Direktor" });
+    expect(link.json()).toEqual({ ok: true, fullName: "Direktor", kind: "director" });
     expect((await asUser(app, f.uD.id).get("/api/reports/telegram-status")).json()).toEqual({
       linked: true,
     });
