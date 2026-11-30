@@ -21,12 +21,12 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Sozlamalar"
-        description="Sinflar, yo'nalishlar va narxlar, yotoqxona, Telegram, xabar shablonlari, foydalanuvchilar va rollar"
+        description="Sinflar, fanlar va narxlar, yotoqxona, foydalanuvchilar va rollar"
       />
       <HashTabs defaultValue="sinflar">
         <TabsList aria-label="Sozlamalar bo'limlari">
           <TabsTrigger value="sinflar">{t.settingsApi.classesTab}</TabsTrigger>
-          <TabsTrigger value="fanlar">Yo&apos;nalishlar va narxlar</TabsTrigger>
+          <TabsTrigger value="fanlar">Fanlar va narxlar</TabsTrigger>
           <TabsTrigger value="yotoqxona">{t.settings.dormTab}</TabsTrigger>
           {SHOW_MOCK && (
             <>
