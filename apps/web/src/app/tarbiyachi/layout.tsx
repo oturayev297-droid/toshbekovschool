@@ -17,7 +17,7 @@ export default function TutorLayout({ children }: { children: ReactNode }) {
         user={{
           name: t.roles.tarbiyachi,
           subtitle: t.roles.tarbiyachi,
-          profileHref: "/tarbiyachi",
+          profileHref: "/tarbiyachi/profil",
         }}
       >
         {children}

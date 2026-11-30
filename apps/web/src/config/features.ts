@@ -54,6 +54,15 @@ export const LIVE_ROUTES = [
   "/direktor/ai-xodim",
   "/psixolog",
   "/psixolog/oquvchilar",
+  "/direktor/profil",
+  "/zavuch/profil",
+  "/oqituvchi/profil",
+  "/oquvchi/profil",
+  "/ota-ona/profil",
+  "/buxgalter/profil",
+  "/tarbiyachi/profil",
+  "/oshpaz/profil",
+  "/psixolog/profil",
 ] as const;
 
 const ROOTS = new Set([

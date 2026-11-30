@@ -12,7 +12,7 @@ export default function AccountantLayout({ children }: { children: ReactNode }) 
       <StaffShell
         role="admin"
         search={false}
-        user={{ name: t.roles.admin, subtitle: t.roles.admin, profileHref: "/buxgalter" }}
+        user={{ name: t.roles.admin, subtitle: t.roles.admin, profileHref: "/buxgalter/profil" }}
       >
         {children}
       </StaffShell>

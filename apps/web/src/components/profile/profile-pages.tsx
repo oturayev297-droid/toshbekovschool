@@ -1,363 +1,476 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import Link from "next/link";
 import {
-  Award,
+  AtSign,
   BadgeCheck,
-  CheckCircle2,
-  Circle,
+  BookOpen,
+  Clock,
+  KeyRound,
+  ListChecks,
+  Pencil,
   Phone,
+  School,
   Send,
-  Target,
-  Trophy,
   UserRound,
   Wallet,
 } from "lucide-react";
+import type { MyProfile, SalaryHistoryItem, TeacherGroup } from "@toshbekov/shared";
+import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
+import { monthLabel } from "@/components/finance/finance-page";
 import { useParent } from "@/components/parent/parent-shell";
-import { SalaryHistory } from "@/components/people/salary-history";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
+import { Input, Label } from "@/components/ui/form";
 import { t } from "@/i18n";
+import { api, useApi } from "@/lib/api";
 import { formatSom, initials } from "@/lib/format";
-import { salaryBadge } from "@/mock/people";
-import {
-  directorProfile,
-  type NotifyKey,
-  type NotifyPrefs,
-  parentProfile,
-  studentProfile,
-  teacherProfile,
-  zavuchProfile,
-} from "@/mock/profiles";
+import { loadSession } from "@/lib/role";
 
 const p = t.profile;
 
-function ProfileHead({ name, role }: { name: string; role: string }) {
+/** "2026-11-30T12:00:00Z" → "30.11.2026 17:00" (Toshkent vaqti) */
+const dateTime = (iso: string | null) =>
+  iso
+    ? new Intl.DateTimeFormat("uz-UZ", {
+        timeZone: "Asia/Tashkent",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+        .format(new Date(iso))
+        .replace(",", "")
+    : p.none;
+
+const date = (iso: string) =>
+  new Intl.DateTimeFormat("uz-UZ", {
+    timeZone: "Asia/Tashkent",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(iso));
+
+/** Profil ma'lumotini yuklaydi (faqat sessiya bilan) va bolalarga beradi */
+function WithProfile({
+  children,
+  wide,
+}: {
+  children: (me: MyProfile, reload: () => void) => ReactNode;
+  wide?: boolean;
+}) {
+  const q = useApi<MyProfile>("/api/auth/profile");
+  return (
+    <div className={wide ? "mx-auto max-w-4xl space-y-5" : "mx-auto max-w-3xl space-y-5"}>
+      {!q.data && (
+        <Card>
+          <LoadState
+            loading={q.loading}
+            error={q.error}
+            empty={false}
+            emptyTitle=""
+            onRetry={() => void q.reload()}
+          >
+            {null}
+          </LoadState>
+          {q.error?.status === 401 && (
+            <p className="px-5 pb-5 text-xs text-muted-foreground">{p.devNote}</p>
+          )}
+        </Card>
+      )}
+      {q.data && children(q.data, () => void q.reload())}
+    </div>
+  );
+}
+
+function ProfileHead({ me, meta }: { me: MyProfile; meta?: string }) {
   return (
     <div className="flex items-center gap-4">
       <span className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
-        {initials(name)}
+        {initials(me.fullName)}
       </span>
       <div className="min-w-0">
         <p className="text-xs font-semibold tracking-wide text-accent uppercase">{p.title}</p>
-        <h1 className="truncate text-xl font-bold text-primary sm:text-2xl">{name}</h1>
-        <p className="text-sm text-muted-foreground">{role}</p>
+        <h1 className="truncate text-xl font-bold text-primary sm:text-2xl">{me.fullName}</h1>
+        <p className="text-sm text-muted-foreground">
+          {t.roles[me.role]}
+          {meta ? ` · ${meta}` : ""}
+        </p>
       </div>
     </div>
   );
 }
 
-function PersonalCard({ rows }: { rows: { icon: typeof Phone; label: string; value: string }[] }) {
+/** Ism-familiyani tahrirlash (o'quvchidan tashqari hamma o'zi o'zgartiradi) */
+function NameForm({ me, onDone }: { me: MyProfile; onDone: () => void }) {
+  const [firstName, setFirst] = useState(me.firstName);
+  const [lastName, setLast] = useState(me.lastName);
+  const { run, busy, fieldErrors } = useMutation();
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await run(
+      () => api("/api/auth/profile", { method: "PATCH", body: { firstName, lastName } }),
+      p.saved,
+    );
+    if (r.ok) {
+      // Menyudagi ism ham yangilansin
+      await loadSession(true);
+      onDone();
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-3 py-3 sm:grid-cols-2" noValidate>
+      <div>
+        <Label htmlFor="pf-first">{p.firstName}</Label>
+        <Input
+          id="pf-first"
+          value={firstName}
+          onChange={(e) => setFirst(e.target.value)}
+          autoComplete="given-name"
+          aria-invalid={!!fieldErrors.firstName}
+          className="mt-1"
+        />
+        <FieldError msg={fieldErrors.firstName} />
+      </div>
+      <div>
+        <Label htmlFor="pf-last">{p.lastName}</Label>
+        <Input
+          id="pf-last"
+          value={lastName}
+          onChange={(e) => setLast(e.target.value)}
+          autoComplete="family-name"
+          aria-invalid={!!fieldErrors.lastName}
+          className="mt-1"
+        />
+        <FieldError msg={fieldErrors.lastName} />
+      </div>
+      <div className="flex gap-2 sm:col-span-2">
+        <Button type="submit" size="sm" disabled={busy}>
+          {p.save}
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onDone} disabled={busy}>
+          {p.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Row({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof Phone;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 py-3 text-sm">
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 flex-1 font-medium break-words">{children}</dd>
+    </div>
+  );
+}
+
+/** Shaxsiy ma'lumotlar: barcha rollar uchun bir xil */
+function PersonalCard({ me, reload }: { me: MyProfile; reload: () => void }) {
+  const [editing, setEditing] = useState(false);
   return (
     <Card>
-      <CardHeader title={p.personal} />
+      <CardHeader
+        title={p.personal}
+        action={
+          me.canEditName && !editing ? (
+            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+              <Pencil /> {p.edit}
+            </Button>
+          ) : undefined
+        }
+      />
+      <CardContent>
+        {editing ? (
+          <NameForm
+            me={me}
+            onDone={() => {
+              setEditing(false);
+              reload();
+            }}
+          />
+        ) : (
+          <dl className="divide-y">
+            <Row icon={UserRound} label={p.fullName}>
+              {me.fullName}
+              {!me.canEditName && (
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {p.nameLocked}
+                </span>
+              )}
+            </Row>
+            <Row icon={BadgeCheck} label={p.role}>
+              {t.roles[me.role]}
+            </Row>
+            {me.phone && (
+              <Row icon={Phone} label={p.phone}>
+                {me.phone}
+              </Row>
+            )}
+            {me.email && (
+              <Row icon={AtSign} label={p.email}>
+                {me.email}
+              </Row>
+            )}
+            {me.login && (
+              <Row icon={UserRound} label={p.login}>
+                {me.login}
+              </Row>
+            )}
+            <Row icon={Clock} label={p.lastLogin}>
+              <span className="tabular-nums">{dateTime(me.lastLoginAt)}</span>
+            </Row>
+          </dl>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Parol va Telegram holati */
+function SecurityCard({ me, telegramHint }: { me: MyProfile; telegramHint?: string }) {
+  return (
+    <Card>
+      <CardHeader title={p.security} />
       <CardContent>
         <dl className="divide-y">
-          {rows.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex items-center gap-3 py-3 text-sm">
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 font-medium break-words">{value}</dd>
-            </div>
-          ))}
+          <Row icon={KeyRound} label={p.password}>
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span>{me.hasPassword ? p.passwordSet : p.passwordNone}</span>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/parol">{p.changePassword}</Link>
+              </Button>
+            </span>
+          </Row>
+          <Row icon={Send} label={p.telegram}>
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge variant={me.telegramLinked ? "success" : "warning"}>
+                {me.telegramLinked ? p.telegramYes : p.telegramNo}
+              </Badge>
+            </span>
+            {!me.telegramLinked && telegramHint && (
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                {telegramHint}
+              </span>
+            )}
+          </Row>
         </dl>
       </CardContent>
     </Card>
   );
 }
 
-/** Bildirishnoma sozlamalari (maket: holat faqat sahifada, saqlanmaydi) */
-function NotifySettings({ initial }: { initial: NotifyPrefs }) {
-  const [prefs, setPrefs] = useState(initial);
-  const [flash, setFlash] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const saved = () => {
-    setFlash(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setFlash(false), 1800);
-  };
-  const events = Object.keys(initial.events) as NotifyKey[];
-  const channels = Object.keys(initial.channels) as (keyof NotifyPrefs["channels"])[];
-
-  const Row = ({
-    label,
-    checked,
-    onChange,
-  }: {
-    label: string;
-    checked: boolean;
-    onChange: (v: boolean) => void;
-  }) => (
-    <li className="flex items-center justify-between gap-3 py-2.5 text-sm">
-      <span>{label}</span>
-      <Switch label={label} checked={checked} onCheckedChange={onChange} />
-    </li>
-  );
-
+/** Xodimlar: direktor, zavuch, buxgalter, tarbiyachi, oshpaz, psixolog */
+export function StaffProfile() {
   return (
-    <Card>
-      <CardHeader
-        title={p.notifyTitle}
-        description={p.notifyDesc}
-        action={
-          <span role="status" className="text-sm font-medium text-success">
-            {flash ? `✓ ${p.saved}` : ""}
-          </span>
-        }
-      />
-      <CardContent className="grid gap-6 md:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {p.channels}
-          </p>
-          <ul className="mt-1 divide-y">
-            {channels.map((c) => (
-              <Row
-                key={c}
-                label={p.channel[c]}
-                checked={prefs.channels[c]}
-                onChange={(v) => {
-                  setPrefs((s) => ({ ...s, channels: { ...s.channels, [c]: v } }));
-                  saved();
-                }}
-              />
-            ))}
-          </ul>
-        </div>
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {p.events}
-          </p>
-          <ul className="mt-1 divide-y">
-            {events.map((e) => (
-              <Row
-                key={e}
-                label={p.event[e]}
-                checked={!!prefs.events[e]}
-                onChange={(v) => {
-                  setPrefs((s) => ({ ...s, events: { ...s.events, [e]: v } }));
-                  saved();
-                }}
-              />
-            ))}
-          </ul>
-        </div>
-        <p className="text-xs text-muted-foreground md:col-span-2">{p.mockNote}</p>
-      </CardContent>
-    </Card>
+    <WithProfile>
+      {(me, reload) => (
+        <>
+          <ProfileHead me={me} />
+          <PersonalCard me={me} reload={reload} />
+          <SecurityCard
+            me={me}
+            telegramHint={me.role === "direktor" ? p.telegramHowDirector : undefined}
+          />
+        </>
+      )}
+    </WithProfile>
   );
 }
 
-function StaffProfile({
-  who,
-}: {
-  who: { fullName: string; phone: string; position: string; notify: NotifyPrefs };
-}) {
-  return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <ProfileHead name={who.fullName} role={who.position} />
-      <PersonalCard
-        rows={[
-          { icon: UserRound, label: p.fullName, value: who.fullName },
-          { icon: Phone, label: p.phone, value: who.phone },
-          { icon: BadgeCheck, label: p.position, value: who.position },
-        ]}
-      />
-      <NotifySettings initial={who.notify} />
-    </div>
-  );
-}
+export const DirectorProfile = StaffProfile;
+export const ZavuchProfile = StaffProfile;
 
-export const DirectorProfile = () => <StaffProfile who={directorProfile} />;
-export const ZavuchProfile = () => <StaffProfile who={zavuchProfile} />;
-
-export function TeacherProfile() {
-  const me = teacherProfile;
+function TeacherWork({ subject }: { subject: string | null }) {
+  const groups = useApi<{ items: TeacherGroup[] }>("/api/teacher/groups");
+  const pay = useApi<{ salary: number | null; items: SalaryHistoryItem[] }>("/api/me/salaries");
+  const items = groups.data?.items ?? [];
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <ProfileHead
-        name={me.fullName}
-        role={`${t.roles.oqituvchi} · ${me.subject} · ${p.experience(me.experienceYears)}`}
-      />
+    <>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <CardHeader title={p.subjects} />
-          <CardContent className="space-y-2 text-sm">
-            <p className="text-lg font-bold">{me.subject}</p>
-            <p className="text-muted-foreground">
-              {p.perWeek(me.hoursPerWeek)} · {p.students(me.studentsCount)}
+          <CardHeader title={p.subject} />
+          <CardContent className="text-sm">
+            <p className="flex items-center gap-2 text-lg font-bold">
+              <BookOpen className="size-5 text-accent" aria-hidden /> {subject ?? p.noSubject}
             </p>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader title={p.groups} />
+        <Card className="p-4 sm:p-5">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <Wallet className="size-4 text-accent" aria-hidden /> {p.salary}
+          </p>
+          <LoadState
+            loading={pay.loading}
+            error={pay.error}
+            empty={false}
+            emptyTitle=""
+            onRetry={() => void pay.reload()}
+          >
+            <p className="mt-1 text-2xl font-bold tabular-nums">
+              {pay.data?.salary != null ? formatSom(pay.data.salary) : p.salaryNone}
+            </p>
+          </LoadState>
+        </Card>
+      </div>
+      <Card>
+        <CardHeader title={p.groups} />
+        <LoadState
+          loading={groups.loading}
+          error={groups.error}
+          empty={items.length === 0}
+          emptyTitle={p.noGroups}
+          onRetry={() => void groups.reload()}
+        >
           <CardContent className="flex flex-wrap gap-2">
-            {me.groups.map((g) => (
-              <Badge key={g} variant="info" className="px-3 py-1 text-sm">
-                {g}
+            {items.map((g) => (
+              <Badge key={`${g.classId}-${g.subject}`} variant="info" className="px-3 py-1 text-sm">
+                {g.className} · {g.subject} · {p.perWeek(g.lessonsPerWeek)} ·{" "}
+                {p.students(g.students.length)}
               </Badge>
             ))}
           </CardContent>
-        </Card>
-      </div>
-      <Card className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Wallet className="size-4 text-accent" aria-hidden /> {p.salary} · {p.salaryMonth}
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{formatSom(me.salary)}</p>
-          </div>
-          <Badge variant={salaryBadge[me.salaryStatus].variant}>
-            {salaryBadge[me.salaryStatus].label}
-          </Badge>
-        </div>
+        </LoadState>
       </Card>
-      <SalaryHistory rows={me.salaryHistory} />
       <Card>
-        <CardHeader title={p.certificates} />
-        <CardContent>
-          <ul className="divide-y">
-            {me.certificates.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 py-3 text-sm">
-                <Award className="size-5 shrink-0 text-accent" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{c.title}</p>
-                  <p className="text-xs text-muted-foreground">{c.issuer}</p>
-                </div>
-                <span className="text-xs text-muted-foreground tabular-nums">{c.year}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
+        <CardHeader title={p.salaryHistory} />
+        <LoadState
+          loading={pay.loading}
+          error={pay.error}
+          empty={(pay.data?.items.length ?? 0) === 0}
+          emptyTitle={p.salaryEmpty}
+          onRetry={() => void pay.reload()}
+        >
+          <CardContent>
+            <ul className="divide-y">
+              {(pay.data?.items ?? []).slice(0, 12).map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div>
+                    <p className="text-sm font-semibold tabular-nums">{monthLabel(r.month)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.paidAt ? p.paidOn(date(r.paidAt)) : p.unpaid}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold tabular-nums">{formatSom(r.amount)}</p>
+                    <Badge variant={r.paidAt ? "success" : "warning"}>
+                      {r.paidAt ? p.paid : p.unpaid}
+                    </Badge>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </LoadState>
       </Card>
-    </div>
+    </>
+  );
+}
+
+export function TeacherProfile() {
+  return (
+    <WithProfile wide>
+      {(me, reload) => (
+        <>
+          <ProfileHead me={me} meta={me.teacher?.subject ?? undefined} />
+          <TeacherWork subject={me.teacher?.subject ?? null} />
+          <PersonalCard me={me} reload={reload} />
+          <SecurityCard me={me} />
+        </>
+      )}
+    </WithProfile>
   );
 }
 
 export function StudentProfile() {
-  const { student: me, achievements, goal } = studentProfile;
-  const [steps, setSteps] = useState(goal.steps);
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <ProfileHead name={me.fullName} role={`${t.roles.oquvchi} · ${me.grade} sinf`} />
-      <Card>
-        <CardHeader title={p.subjects} />
-        <CardContent className="grid grid-cols-2 gap-3">
-          {me.subjects.map((s) => (
-            <div key={s} className="rounded-md bg-surface-soft/60 p-3">
-              <p className="font-semibold text-primary">{s}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader title={p.goal} description={`${p.deadline}: ${goal.deadline}`} />
-        <CardContent className="space-y-3">
-          <p className="flex items-start gap-2 font-semibold">
-            <Target className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden /> {goal.title}
-          </p>
-          <div
-            className="h-2 overflow-hidden rounded-full bg-secondary"
-            role="progressbar"
-            aria-label={p.goal}
-            aria-valuenow={goal.progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div className="h-full rounded-full bg-accent" style={{ width: `${goal.progress}%` }} />
-          </div>
-          <ul className="space-y-1">
-            {steps.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  aria-pressed={s.done}
-                  onClick={() =>
-                    setSteps((all) => all.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)))
-                  }
-                  className="flex w-full items-center gap-2 rounded-md px-1 py-1.5 text-left text-sm hover:bg-secondary"
-                >
-                  {s.done ? (
-                    <CheckCircle2 className="size-4 text-success" aria-hidden />
-                  ) : (
-                    <Circle className="size-4 text-muted-foreground" aria-hidden />
-                  )}
-                  <span className={s.done ? "text-muted-foreground line-through" : ""}>
-                    {s.text}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader title={p.achievements} />
-        <CardContent>
-          <ul className="divide-y">
-            {achievements.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 py-3 text-sm">
-                <Trophy className="size-5 shrink-0 text-warning" aria-hidden />
-                <span className="min-w-0 flex-1 font-medium">{a.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{a.date}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-    </div>
+    <WithProfile>
+      {(me, reload) => (
+        <>
+          <ProfileHead
+            me={me}
+            meta={
+              me.student?.className
+                ? `${me.student.className} ${p.className.toLowerCase()}`
+                : undefined
+            }
+          />
+          <Card>
+            <CardHeader title={p.subjects} />
+            <CardContent className="grid grid-cols-2 gap-3">
+              {(me.student?.subjects ?? []).map((s) => (
+                <div key={s} className="rounded-md bg-surface-soft/60 p-3">
+                  <p className="font-semibold text-primary">{s}</p>
+                </div>
+              ))}
+            </CardContent>
+            <CardContent className="pt-0">
+              <Button asChild size="sm" variant="outline">
+                <Link href="/oquvchi/reja">
+                  <ListChecks /> {p.planLink}
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+          <PersonalCard me={me} reload={reload} />
+          <SecurityCard me={me} />
+        </>
+      )}
+    </WithProfile>
   );
 }
 
 export function ParentProfile() {
-  const me = parentProfile;
-  // Farzandlar — haqiqiy API (ota-ona kabineti qobig'idan)
+  // Farzandlar — ota-ona kabineti qobig'idan (API: /api/me/children)
   const { children: kids } = useParent();
-  const [linked, setLinked] = useState(me.telegram.linked);
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <ProfileHead name={me.fullName} role={`${t.roles.otaona} · ${me.phone}`} />
-      <Card>
-        <CardHeader title={p.children} />
-        <CardContent>
-          <ul className="divide-y">
-            {kids.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 py-3 text-sm">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-soft text-xs font-bold text-primary">
-                  {initials(c.fullName)}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold">{c.fullName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {p.childMeta(c.className ?? "—", c.subjects.join(" + "))}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-      <Card className="p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-full bg-surface-soft text-primary">
-            <Send className="size-5" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{p.telegram}</p>
-            <p className="text-sm text-muted-foreground">
-              {linked ? p.telegramLinked(me.telegram.username, me.telegram.since) : p.telegramNot}
-            </p>
-          </div>
-          <Badge variant={linked ? "success" : "warning"}>{linked ? "✓" : "!"}</Badge>
-          <Button variant="outline" size="sm" onClick={() => setLinked((v) => !v)}>
-            {linked ? p.telegramDisconnect : p.telegramConnect}
-          </Button>
-        </div>
-      </Card>
-      <NotifySettings initial={me.notify} />
-    </div>
+    <WithProfile>
+      {(me, reload) => (
+        <>
+          <ProfileHead me={me} meta={me.phone ?? undefined} />
+          <Card>
+            <CardHeader title={p.children} />
+            <CardContent>
+              {kids.length === 0 ? (
+                <p className="py-3 text-sm text-muted-foreground">{p.childrenEmpty}</p>
+              ) : (
+                <ul className="divide-y">
+                  {kids.map((c) => (
+                    <li key={c.id} className="flex items-center gap-3 py-3 text-sm">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-soft text-xs font-bold text-primary">
+                        {initials(c.fullName)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-semibold">{c.fullName}</p>
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <School className="size-3" aria-hidden />
+                          {p.childMeta(c.className ?? p.none, c.subjects.join(" + "))}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+          <SecurityCard me={me} telegramHint={p.telegramHowParent} />
+          <PersonalCard me={me} reload={reload} />
+        </>
+      )}
+    </WithProfile>
   );
 }

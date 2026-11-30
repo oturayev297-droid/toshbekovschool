@@ -203,4 +203,5 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Barcha 9 rolga kabinet: psixolog (tahlillar, o'quvchi profillari — faqat ko'rish) qo'shildi; 404 va 500 sahifalari (o'zbekcha, logotip bilan).
 - Ruxsatlar matritsasi testi: 9 rol × 25 endpoint — 500 yo'q, kirmagan foydalanuvchi 401, maxfiy bo'limlar faqat tegishli rollarga; jami 165 ta API testi.
 - Production build (web, API, bot) tekshirildi; `docs/QOLLANMA.md` (har rol uchun qo'llanma), `docs/DEPLOY.md` — AI, zaxira, monitoring, rejali ishlar, domen.
-- Ochiq qolgan: yuklama sinovi, PDF qo'llanma, profil sahifalari va zavuch «Sifat/Akademik» maketlari — xatolar va sinovlar bosqichida.
+- «Profilim» — 9 rolning hammasida haqiqiy ma'lumotdan (`GET/PATCH /api/auth/profile`): shaxsiy ma'lumotlar, oxirgi kirish, parol va Telegram holati; ism-familiyani o'zi o'zgartiradi (o'qituvchi/ota-ona yozuvi bilan birga, audit log), o'quvchi ismini faqat zavuch; ustoz — fani, guruhlari, oyligi va to'lov tarixi; o'quvchi — sinf va fanlar; ota-ona — farzandlari. Maket bildirishnoma sozlamalari olib tashlandi; 3 ta yangi avtotest (jami 170).
+- Ochiq qolgan: yuklama sinovi, PDF qo'llanma, zavuch «Sifat/Akademik» maketlari va `apps/web/src/mock` tozalash — xatolar va sinovlar bosqichida.

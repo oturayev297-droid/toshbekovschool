@@ -3,7 +3,7 @@ import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
 import { hashPassword } from "../src/lib/password";
 import { MAX_PER_LOGIN, resetRateLimit } from "../src/lib/rate-limit";
-import { as, asUser, resetDb, type TestApp } from "./helpers";
+import { as, asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
 let app: TestApp;
 /** Google javobini soxtalashtirish: code = email (yoki "unverified:email") */
@@ -33,6 +33,8 @@ const withCookie = (cookie: string) => ({
   get: (url: string) => app.inject({ method: "GET", url, headers: { cookie } }),
   post: (url: string, payload: unknown = {}) =>
     app.inject({ method: "POST", url, headers: { cookie }, payload: payload as object }),
+  patch: (url: string, payload: unknown = {}) =>
+    app.inject({ method: "PATCH", url, headers: { cookie }, payload: payload as object }),
 });
 const login = (loginName: string, password = PASS) =>
   app.inject({ method: "POST", url: "/api/auth/login", payload: { login: loginName, password } });
@@ -412,5 +414,85 @@ describe("Production: faqat login", () => {
         .statusCode,
     ).toBe(200);
     await prod.close();
+  });
+});
+
+describe("Profilim: o'z ma'lumotlari va ism-familiya", () => {
+  it("kirmagan yoki dev rol headeri bilan → 401", async () => {
+    expect((await as(app, null).get("/api/auth/profile")).statusCode).toBe(401);
+    expect((await as(app, "direktor").get("/api/auth/profile")).statusCode).toBe(401);
+    expect(
+      (await as(app, "direktor").patch("/api/auth/profile", { firstName: "A", lastName: "B" }))
+        .statusCode,
+    ).toBe(401);
+  });
+
+  it("o'qituvchi: profil (fani bilan), parol xeshi qaytmaydi; ism o'zgarsa o'qituvchi yozuvi ham, audit", async () => {
+    await prisma.teacher.create({
+      data: { fullName: "Ustoz", salary: 5_000_000, subjectId: f.m.id, userId: f.teacher.id },
+    });
+    const c = cookieOf(await login("+998900000012"));
+    const r = await withCookie(c).get("/api/auth/profile");
+    expect(r.statusCode).toBe(200);
+    const body = r.json();
+    expect(body).toMatchObject({
+      fullName: "Ustoz",
+      role: "oqituvchi",
+      phone: "+998900000012",
+      hasPassword: true,
+      canEditName: true,
+      teacher: { subject: "Matematika" },
+      student: null,
+    });
+    expect(JSON.stringify(body)).not.toContain("passwordHash");
+
+    const bad = await withCookie(c).patch("/api/auth/profile", { firstName: "N1", lastName: "" });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.details).toHaveProperty("firstName");
+    expect(bad.json().error.details).toHaveProperty("lastName");
+
+    const ok = await withCookie(c).patch("/api/auth/profile", {
+      firstName: "  Nilufar ",
+      lastName: "Karimova",
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({ fullName: "Nilufar Karimova" });
+    expect(
+      (await prisma.teacher.findFirstOrThrow({ where: { userId: f.teacher.id } })).fullName,
+    ).toBe("Nilufar Karimova");
+    expect((await withCookie(c).get("/api/auth/me")).json().user.fullName).toBe("Nilufar Karimova");
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "user.rename" } });
+    expect(log.entityId).toBe(f.teacher.id);
+  });
+
+  it("o'quvchi: sinf va fanlar ko'rinadi, ismini o'zi o'zgartira olmaydi (403)", async () => {
+    const u = await prisma.user.create({
+      data: {
+        fullName: "Laylo Rahimova",
+        role: "oquvchi",
+        login: "laylo.rahimova",
+        passwordHash: await hashPassword(PASS),
+      },
+    });
+    await mkStudent({ fullName: "Laylo Rahimova", gender: "qiz", classId: f.c7.id, userId: u.id }, [
+      f.m.id,
+      f.e.id,
+    ]);
+    const c = cookieOf(await login("laylo.rahimova"));
+    const r = await withCookie(c).get("/api/auth/profile");
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({
+      canEditName: false,
+      student: { className: "7-A", subjects: ["Matematika", "English"] },
+      teacher: null,
+    });
+    const no = await withCookie(c).patch("/api/auth/profile", {
+      firstName: "Boshqa",
+      lastName: "Ism",
+    });
+    expect(no.statusCode).toBe(403);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).fullName).toBe(
+      "Laylo Rahimova",
+    );
   });
 });

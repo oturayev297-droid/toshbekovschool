@@ -86,6 +86,7 @@ export const accountantNav: NavItem[] = [
   { label: n.bFinance, href: "/buxgalter", icon: Banknote },
   { label: n.bTeachers, href: "/buxgalter/oqituvchilar", icon: Users },
   { label: n.bStaff, href: "/buxgalter/xodimlar", icon: BriefcaseBusiness },
+  { label: n.profile, href: "/buxgalter/profil", icon: UserRound },
 ];
 
 /** Tarbiyachi: yotoqxona smenasi (belgilar), xabarlar jurnali, smena jadvali */
@@ -93,15 +94,20 @@ export const tutorNav: NavItem[] = [
   { label: n.tShift, href: "/tarbiyachi", icon: Moon },
   { label: n.tMessages, href: "/tarbiyachi/xabarlar", icon: FileText },
   { label: n.tSchedule, href: "/tarbiyachi/jadval", icon: CalendarDays },
+  { label: n.profile, href: "/tarbiyachi/profil", icon: UserRound },
 ];
 
 /** Oshpaz: haftalik menyu va ota-onalarga yuborish */
-export const cookNav: NavItem[] = [{ label: n.kMenu, href: "/oshpaz", icon: UtensilsCrossed }];
+export const cookNav: NavItem[] = [
+  { label: n.kMenu, href: "/oshpaz", icon: UtensilsCrossed },
+  { label: n.profile, href: "/oshpaz/profil", icon: UserRound },
+];
 
 /** Psixolog: AI tahlillar va o'quvchilar (faqat ko'rish) */
 export const psychologistNav: NavItem[] = [
   { label: n.psAnalysis, href: "/psixolog", icon: Bot },
   { label: n.psStudents, href: "/psixolog/oquvchilar", icon: GraduationCap },
+  { label: n.profile, href: "/psixolog/profil", icon: UserRound },
 ];
 
 /** O'quvchi: desktopda hammasi, mobil pastki navigatsiyada `studentBottom` dagilar */

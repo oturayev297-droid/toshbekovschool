@@ -14,7 +14,11 @@ export default function PsychologistLayout({ children }: { children: ReactNode }
       <StaffShell
         role="psixolog"
         search={false}
-        user={{ name: t.roles.psixolog, subtitle: t.roles.psixolog, profileHref: "/psixolog" }}
+        user={{
+          name: t.roles.psixolog,
+          subtitle: t.roles.psixolog,
+          profileHref: "/psixolog/profil",
+        }}
       >
         {children}
       </StaffShell>

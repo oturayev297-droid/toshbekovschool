@@ -5,9 +5,12 @@ import {
   type AuthUser,
   ChangePasswordSchema,
   LoginSchema,
+  type MyProfile,
   normalizePhone,
+  ProfileUpdateSchema,
 } from "@toshbekov/shared";
 import { prisma } from "../../db";
+import { audit } from "../../lib/audit";
 import { loginBlockReason } from "../../lib/auth";
 import { AppError } from "../../lib/errors";
 import { hashPassword, verifyDummy, verifyPassword } from "../../lib/password";
@@ -123,6 +126,66 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
     if (!req.viaSession || !req.userId) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
     const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
     return { user: toAuthUser(user) };
+  });
+
+  /** O'z profilim */
+  app.get("/profile", async (req): Promise<MyProfile> => {
+    if (!req.viaSession || !req.userId) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
+    const u = await prisma.user.findUniqueOrThrow({
+      where: { id: req.userId },
+      include: {
+        parent: true,
+        teacher: { include: { subject: true } },
+        student: {
+          include: {
+            class: true,
+            subjects: { include: { subject: true }, orderBy: { slot: "asc" } },
+          },
+        },
+        telegramLinks: { where: { chatId: { not: null } } },
+      },
+    });
+    const [firstName, ...rest] = u.fullName.split(" ");
+    return {
+      id: u.id,
+      fullName: u.fullName,
+      firstName,
+      lastName: rest.join(" "),
+      role: u.role,
+      phone: u.phone,
+      email: u.email,
+      login: u.login,
+      hasPassword: !!u.passwordHash,
+      telegramLinked: u.telegramLinks.length > 0 || !!u.parent?.telegramChatId,
+      lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
+      canEditName: u.role !== "oquvchi",
+      teacher: u.teacher ? { subject: u.teacher.subject?.name ?? null } : null,
+      student: u.student
+        ? {
+            className: u.student.class
+              ? `${u.student.class.grade}-${u.student.class.letter}`
+              : null,
+            subjects: u.student.subjects.map((x) => x.subject.name),
+          }
+        : null,
+    };
+  });
+
+  /** Ism-familiyani o'zgartirish: hisob, o'qituvchi va ota-ona yozuvida bir xil bo'ladi */
+  app.patch("/profile", async (req) => {
+    if (!req.viaSession || !req.userId) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
+    const { firstName, lastName } = ProfileUpdateSchema.parse(req.body);
+    const u = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    if (u.role === "oquvchi")
+      throw new AppError("FORBIDDEN", "O'quvchi ism-familiyasini zavuch o'zgartiradi");
+    const fullName = `${firstName} ${lastName}`;
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: u.id }, data: { fullName } });
+      await tx.teacher.updateMany({ where: { userId: u.id }, data: { fullName } });
+      await tx.parent.updateMany({ where: { userId: u.id }, data: { fullName } });
+      await audit(req, "user.rename", "user", u.id, { from: u.fullName, to: fullName }, tx);
+    });
+    return { fullName };
   });
 
   app.post("/logout", async (req, reply) => {

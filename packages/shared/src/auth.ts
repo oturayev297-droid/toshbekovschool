@@ -123,3 +123,37 @@ export const UserListQuerySchema = z.object({
   role: RoleSchema.optional(),
   q: z.string().trim().max(80).optional(),
 });
+
+/** O'z profilim: ism va familiya (har kim o'zi kiritadi; o'quvchi ismini zavuch o'zgartiradi) */
+const namePart = (msg: string) =>
+  z
+    .string({ required_error: msg })
+    .trim()
+    .min(2, `${msg} kamida 2 harf`)
+    .max(60, `${msg} juda uzun`)
+    .regex(/^[\p{L}ʻʼ'` -]+$/u, `${msg} faqat harflardan iborat bo'lsin`);
+export const ProfileUpdateSchema = z.object({
+  firstName: namePart("Ism"),
+  lastName: namePart("Familiya"),
+});
+export type ProfileUpdate = z.infer<typeof ProfileUpdateSchema>;
+
+export type MyProfile = {
+  id: string;
+  fullName: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+  phone: string | null;
+  email: string | null;
+  login: string | null;
+  hasPassword: boolean;
+  telegramLinked: boolean;
+  lastLoginAt: string | null;
+  /** O'quvchi ismini o'zi o'zgartira olmaydi */
+  canEditName: boolean;
+  /** O'qituvchi hisobi bog'langan bo'lsa */
+  teacher: { subject: string | null } | null;
+  /** O'quvchi hisobi: sinf va tanlangan fanlar */
+  student: { className: string | null; subjects: string[] } | null;
+};
