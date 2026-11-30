@@ -229,3 +229,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Uzish» (tasdiqlash oynasi bilan): o'zi uchun — «AI Xodim hisobotlari» va «Profilim» (har qanday rol, `POST /api/auth/telegram/unlink`); ota-ona uchun — ota-onalar ro'yxati va o'quvchi kartasi (to'liq huquqli xodim, `POST /api/parents/:id/telegram-unlink`).
 - Uzilganda shu chatga navbatdagi xabarlar bekor qilinadi («Telegram uzildi»), ishlatilmagan kodlar ham bekor; audit logga `telegram.unlink`. Qayta ulanish — yangi havola/kod bilan.
 - 4 ta yangi avtotest (jami 185).
+
+## Bosqich 13f — Landing sahifa va «Fanlar va narxlar» (2026-11-30)
+
+- Ildiz sahifa (`/`) endi landing: ToshbekovSchool logotipi, qisqa tanishtiruv, platforma imkoniyatlari va «Kirish» (kirgan foydalanuvchiga — «Kabinetimga o'tish»). Ochiq ro'yxatdan o'tish yo'q — hisobni maktab ochadi.
+- Sozlamalar: «Yo'nalishlar va narxlar» tabi «Fanlar va narxlar» deb nomlandi (fan nomi, oylik narxi, guruh — avvaldan ishlaydi).

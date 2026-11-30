@@ -113,6 +113,35 @@ export const uz = {
     telegramHowDirector: "Ulash: «AI Xodim hisobotlari» sahifasida kod oling.",
     devNote: "Profil faqat tizimga kirgan foydalanuvchi uchun (dev «Rol» rejimida ko'rinmaydi).",
   },
+  landing: {
+    tagline: "Bilim, tarbiya va g'amxo'rlik — bitta maktabda",
+    lead: "O'quvchilar, ota-onalar va ustozlar uchun yagona platforma: dars jadvali, davomat, testlar, to'lovlar, yotoqxona va AI yordamchilar.",
+    login: "Kirish",
+    toCabinet: "Kabinetimga o'tish",
+    loggedAs: (name: string) => `Siz tizimdasiz: ${name}`,
+    accountsNote:
+      "Hisob maktab tomonidan ochiladi — login va parolni zavuch yoki direktordan oling.",
+    featuresTitle: "Platformada nimalar bor",
+    features: [
+      {
+        title: "O'quv jarayoni",
+        text: "Dars jadvali, davomat, testlar va natijalar — har kuni yangilanadi.",
+      },
+      {
+        title: "Ota-onalar uchun",
+        text: "Farzandingiz davomati, baholari, to'lovlari va menyu — telefoningizda va Telegramda.",
+      },
+      {
+        title: "AI yordamchilar",
+        text: "Har bir fan bo'yicha AI mentor va shaxsiy haftalik o'quv rejasi.",
+      },
+      {
+        title: "Yotoqxona va oshxona",
+        text: "Yotoqxona nazorati va haftalik menyu — ota-onaga avtomatik xabar.",
+      },
+    ],
+    footer: (year: number) => `© ${year} ToshbekovSchool`,
+  },
   telegramLink: {
     title: "Telegram ulash",
     until: (until: string) => `${until} gacha amal qiladi, bir marta ishlaydi.`,
@@ -901,7 +930,7 @@ export const uz = {
     noClasses: "Hali sinf yo'q",
     noClassesHint: "Birinchi sinfni qo'shing.",
     students: (n: number) => `${n} o'quvchi`,
-    subjectsTitle: "Yo'nalishlar (fanlar) va oylik narxlar",
+    subjectsTitle: "Fanlar va oylik narxlar",
     subjectsHint:
       "Oylik to'lov = tanlangan 2 ta fan narxi yig'indisi. O'quvchi tanlagan fanni o'chirish o'rniga nofaol qiling.",
     subjectName: "Fan nomi",
