@@ -11,7 +11,7 @@ Bitta til (TypeScript), bitta uslub. Django o'rniga Fastify ishlatiladi. Claude 
 | DB | PostgreSQL + Prisma ORM | Railway |
 | Navbat/rejalar | BullMQ (Redis) + node-cron | Railway |
 | Telegram bot | grammY (API bilan bir monorepoda, alohida servis) | Railway |
-| AI | Claude API, har agent uchun alohida prompt fayli | — |
+| AI | Google Gemini API, har agent uchun alohida prompt fayli | — |
 | Fayl | Cloudflare R2 | — |
 
 ```
@@ -187,14 +187,14 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 2 — DB va API asosi | `bosqich-2-baza-api` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-2`) |
 | 3a — O'quvchilar va ota-onalar | `bosqich-3a-oquvchilar` | qabul qilindi (2026-11-28; main ga merge, teg `zaxira-bosqich-3a`) |
 | 3b — Dars jadvali va davomat | `bosqich-3b-jadval-davomat` | qabul qilindi (2026-11-29; main ga merge, teg `zaxira-bosqich-3b`) |
-| 4 — Kirish va hisoblar | `bosqich-4-kirish` | ko'rib chiqishda (2026-11-29) |
-| 4b — Birinchi deploy | `bosqich-4b-deploy` | production'da (2026-11-29; Vercel + Railway), o'quvchi oqimi sinovi kutilmoqda |
-| 5 — Fanlar va moliya | `bosqich-5-moliya` | tayyor, sinov kutilmoqda (2026-11-29) |
-| 6 — O'qituvchilar, xodimlar, oyliklar | `bosqich-6-xodimlar` | tayyor, sinov kutilmoqda (2026-11-29) |
-| 7 — Telegram bot va yotoqxona | `bosqich-7-bot-yotoqxona` | tayyor, sinov kutilmoqda (2026-11-29; Redis o'rniga bazadagi navbat) |
-| 8 — Oshxona | `bosqich-8-oshxona` | tayyor, sinov kutilmoqda (2026-11-29) |
-| 9 — Testlar | `bosqich-9-testlar` | tayyor, sinov kutilmoqda (2026-11-30) |
-| 10 — AI mentorlar | `bosqich-10-ai-mentorlar` | tayyor, sinov kutilmoqda (2026-11-30; ANTHROPIC_API_KEY kerak) |
-| 11 — AI Markaz | `bosqich-11-ai-markaz` | tayyor, sinov kutilmoqda (2026-11-30) |
-| 12 — AI Xodim va hisobotlar | `bosqich-12-hisobotlar` | tayyor, sinov kutilmoqda (2026-11-30) |
-| 13 — Mustahkamlash | `bosqich-13-mustahkamlash` | qisman (2026-11-30): rollar, 404/500, ruxsat testlari, qo'llanma; yuklama sinovi va PDF — keyin |
+| 4 — Kirish va hisoblar | `bosqich-4-kirish` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 4b — Birinchi deploy | `bosqich-4b-deploy` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 5 — Fanlar va moliya | `bosqich-5-moliya` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 6 — O'qituvchilar, xodimlar, oyliklar | `bosqich-6-xodimlar` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 7 — Telegram bot va yotoqxona | `bosqich-7-bot-yotoqxona` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 8 — Oshxona | `bosqich-8-oshxona` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 9 — Testlar | `bosqich-9-testlar` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda |
+| 10 — AI mentorlar | `bosqich-10-ai-mentorlar` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
+| 11 — AI Markaz | `bosqich-11-ai-markaz` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
+| 12 — AI Xodim va hisobotlar | `bosqich-12-hisobotlar` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
+| 13 — Mustahkamlash | `bosqich-13-mustahkamlash` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
