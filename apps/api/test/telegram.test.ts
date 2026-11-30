@@ -196,7 +196,8 @@ describe("Telegram uzish", () => {
     const m = await pending("8001");
     const teacher = await prisma.user.create({ data: { fullName: "Ustoz", role: "oqituvchi" } });
     expect(
-      (await asUser(app, teacher.id).post(`/api/parents/${parentId}/telegram-unlink`, {})).statusCode,
+      (await asUser(app, teacher.id).post(`/api/parents/${parentId}/telegram-unlink`, {}))
+        .statusCode,
     ).toBe(403);
 
     const r = await asUser(app, director.id).post(`/api/parents/${parentId}/telegram-unlink`, {});
@@ -215,5 +216,17 @@ describe("Telegram uzish", () => {
       (await asUser(app, director.id).post(`/api/parents/${parentId}/telegram-unlink`, {}))
         .statusCode,
     ).toBe(409);
+  });
+});
+
+describe("Bot polling oralig'i (BOT_POLL_MS)", () => {
+  it("standart 5 soniya; noto'g'ri qiymat — standart; 1–60 soniya oralig'ida cheklanadi", async () => {
+    const { botPollMs } = await import("@toshbekov/shared");
+    expect(botPollMs(undefined)).toBe(5000);
+    expect(botPollMs("")).toBe(5000);
+    expect(botPollMs("abc")).toBe(5000);
+    expect(botPollMs("3000")).toBe(3000);
+    expect(botPollMs("10")).toBe(1000);
+    expect(botPollMs("999999")).toBe(60000);
   });
 });

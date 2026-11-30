@@ -229,3 +229,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Uzish» (tasdiqlash oynasi bilan): o'zi uchun — «AI Xodim hisobotlari» va «Profilim» (har qanday rol, `POST /api/auth/telegram/unlink`); ota-ona uchun — ota-onalar ro'yxati va o'quvchi kartasi (to'liq huquqli xodim, `POST /api/parents/:id/telegram-unlink`).
 - Uzilganda shu chatga navbatdagi xabarlar bekor qilinadi («Telegram uzildi»), ishlatilmagan kodlar ham bekor; audit logga `telegram.unlink`. Qayta ulanish — yangi havola/kod bilan.
 - 4 ta yangi avtotest (jami 185).
+
+## Bosqich 13g — Bot polling va loglar (2026-11-30)
+
+- Bot navbatni har 5 soniyada tekshiradi (avval 2 s); `BOT_POLL_MS` env bilan sozlanadi (1–60 s oralig'ida, noto'g'ri qiymat — standart).
+- API: botning `/outbox/claim` so'rovlari oddiy logga yozilmaydi (faqat xato); noto'g'ri bot kaliti `warn` bilan ko'rinadi (kalit qiymati yozilmaydi). 1 ta yangi avtotest.

@@ -17,3 +17,11 @@ export function botLinkedText(kind: TelegramLinkKind | undefined, fullName?: str
     return `Xodim sifatida ulandingiz${who}. Ishingizga oid xabarlar shu yerga keladi.`;
   return `Ota-ona sifatida ulandingiz${who}. Farzandingiz haqidagi xabarlar shu yerga keladi.`;
 }
+
+/** Bot navbatni tekshirish oralig'i (ms): BOT_POLL_MS env; standart 5000, chegaralar 1000–60000 */
+export const BOT_POLL_DEFAULT_MS = 5000;
+export function botPollMs(raw: string | undefined): number {
+  const n = Number(raw);
+  if (!raw || !Number.isFinite(n)) return BOT_POLL_DEFAULT_MS;
+  return Math.min(60_000, Math.max(1_000, Math.round(n)));
+}

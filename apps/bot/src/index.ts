@@ -2,6 +2,7 @@ import { Bot, GrammyError } from "grammy";
 import {
   BOT_TEXT,
   botLinkedText,
+  botPollMs,
   TelegramCodeSchema,
   type TelegramLinkKind,
 } from "@toshbekov/shared";
@@ -21,7 +22,8 @@ const apiUrl = (
   "http://localhost:4000"
 ).replace(/\/+$/, "");
 const secret = process.env.BOT_API_SECRET;
-const POLL_MS = 2000;
+/** Navbatni tekshirish oralig'i: BOT_POLL_MS (standart 5 soniya) */
+const POLL_MS = botPollMs(process.env.BOT_POLL_MS);
 
 const log = (msg: string): void => {
   process.stdout.write(`[bot] ${msg}\n`);
@@ -104,7 +106,9 @@ if (!token) {
   }
   setInterval(() => void dispatch(), POLL_MS);
 
-  void bot.start({ onStart: (me) => log(`ishga tushdi: @${me.username}`) });
+  void bot.start({
+    onStart: (me) => log(`ishga tushdi: @${me.username}, navbat har ${POLL_MS / 1000} soniyada`),
+  });
   const stop = () => void bot.stop();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
