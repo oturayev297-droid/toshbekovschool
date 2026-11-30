@@ -239,3 +239,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 - Bot navbatni har 5 soniyada tekshiradi (avval 2 s); `BOT_POLL_MS` env bilan sozlanadi (1–60 s oralig'ida, noto'g'ri qiymat — standart).
 - API: botning `/outbox/claim` so'rovlari oddiy logga yozilmaydi (faqat xato); noto'g'ri bot kaliti `warn` bilan ko'rinadi (kalit qiymati yozilmaydi). 1 ta yangi avtotest.
+
+## Bosqich 13h — Mobil (375 px) tuzatishlar (2026-11-30)
+
+- 375×812 da tekshirildi (Playwright): direktor — Bosh sahifa, O'quvchilar, Moliya, Xodimlar, AI Markaz, Sozlamalar; zavuch — bosh sahifa, Jadval, Davomat, O'quvchilar, Sifat, Akademik, Profilim. Sahifa darajasida gorizontal aylantirish yo'q.
+- Tuzatildi: davomat jadvalida sinf nomi bo'linmaydi («10-A»); zavuch «E'tibor kerak» ro'yxatida ism kesilmaydi (sinf/fanlar ikkinchi qatorda); «Davomat belgilanmagan darslar» — mobilda ikki qatorli ko'rinish.

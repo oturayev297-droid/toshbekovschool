@@ -135,7 +135,10 @@ export function AttendanceControl() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.classId} className="border-b last:border-0">
-                      <th scope="row" className="px-5 py-2.5 text-left font-semibold">
+                      <th
+                        scope="row"
+                        className="px-5 py-2.5 text-left font-semibold whitespace-nowrap"
+                      >
                         {r.className}
                       </th>
                       <td className="px-5 py-2.5 text-right tabular-nums">{r.lessons}</td>
@@ -184,17 +187,17 @@ export function AttendanceControl() {
               {unmarked.data?.items.map((u) => (
                 <li
                   key={`${u.id}|${u.date}`}
-                  className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm"
+                  className="flex items-center gap-3 px-5 py-2.5 text-sm"
                 >
-                  <span className="w-28 shrink-0 tabular-nums">
-                    {label(u.date)} · {DAYS[u.day].short}
-                  </span>
-                  <span className="w-24 shrink-0 text-muted-foreground tabular-nums">
-                    {s.lesson(u.lesson)} {LESSONS[u.lesson - 1].start}
-                  </span>
-                  <span className="min-w-0 flex-1 font-medium">
-                    {u.className} · {u.subject}
-                    <span className="font-normal text-muted-foreground"> · {u.teacher}</span>
+                  {/* Mobilda siqilmasin: dars — birinchi qator, sana/vaqt/ustoz — ikkinchi */}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">
+                      {u.className} · {u.subject}
+                    </span>
+                    <span className="block text-xs text-muted-foreground tabular-nums">
+                      {label(u.date)} · {DAYS[u.day].short} · {s.lesson(u.lesson)}{" "}
+                      {LESSONS[u.lesson - 1].start} · {u.teacher}
+                    </span>
                   </span>
                   <Button
                     size="sm"

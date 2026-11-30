@@ -119,13 +119,18 @@ export function ZavuchCabinet({ section = "home" }: { section?: ZavuchSection })
                           key={s.id}
                           className="flex items-center justify-between gap-3 px-5 py-2.5"
                         >
-                          <span className="min-w-0 truncate text-sm font-semibold">
-                            {s.fullName}
+                          {/* Mobilda ism kesilmasin: sinf va fanlar — ikkinchi qatorda */}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold">
+                              {s.fullName}
+                            </span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {s.grade} · {s.subjects.join(" + ")}
+                            </span>
                           </span>
-                          <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                            {s.grade} · {s.subjects.join(" + ")}
-                            <Badge variant="warning">{s.avgScore}</Badge>
-                          </span>
+                          <Badge variant="warning" className="shrink-0">
+                            {s.avgScore}
+                          </Badge>
                         </li>
                       ))}
                     </ul>
