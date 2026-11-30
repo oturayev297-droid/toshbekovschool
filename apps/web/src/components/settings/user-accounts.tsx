@@ -40,6 +40,24 @@ export function UserAccountsCard() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<Form>(empty);
   const [cred, setCred] = useState<{ value: TempCredentials; name: string } | null>(null);
+  /** Parolni tiklashdan oldin tasdiqlash (eski parol va sessiyalar bekor bo'ladi) */
+  const [resetting, setResetting] = useState<UserListItem | null>(null);
+
+  const resetPassword = async (u: UserListItem) => {
+    const r = await run(
+      () =>
+        api<TempCredentials>(`/api/users/${u.id}/reset-password`, {
+          method: "POST",
+          body: {},
+        }),
+      ac.credTitle,
+    );
+    setResetting(null);
+    if (r.ok && r.data) {
+      setCred({ value: r.data, name: u.fullName });
+      void q.reload();
+    }
+  };
   useEffect(() => {
     if (open) {
       setF(empty);
@@ -120,23 +138,10 @@ export function UserAccountsCard() {
                         size="sm"
                         variant="outline"
                         disabled={busy || !u.active}
-                        aria-label={`${ac.resetPassword}: ${u.fullName}`}
-                        onClick={async () => {
-                          const r = await run(
-                            () =>
-                              api<TempCredentials>(`/api/users/${u.id}/reset-password`, {
-                                method: "POST",
-                                body: {},
-                              }),
-                            ac.credTitle,
-                          );
-                          if (r.ok && r.data) {
-                            setCred({ value: r.data, name: u.fullName });
-                            void q.reload();
-                          }
-                        }}
+                        aria-label={`${ac.staffReset}: ${u.fullName}`}
+                        onClick={() => setResetting(u)}
                       >
-                        <KeyRound /> {ac.resetPassword}
+                        <KeyRound /> {ac.staffReset}
                       </Button>
                       <Button
                         size="sm"
@@ -263,6 +268,21 @@ export function UserAccountsCard() {
             </Button>
           </div>
         </form>
+      </Modal>
+      <Modal
+        open={!!resetting}
+        onOpenChange={(o) => !o && setResetting(null)}
+        title={resetting ? ac.resetConfirmTitle(resetting.fullName) : ""}
+        description={ac.resetConfirmText}
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setResetting(null)} disabled={busy}>
+            {ac.resetCancel}
+          </Button>
+          <Button onClick={() => resetting && void resetPassword(resetting)} disabled={busy}>
+            <KeyRound /> {ac.resetConfirm}
+          </Button>
+        </div>
       </Modal>
       <CredentialsModal
         value={cred?.value ?? null}
