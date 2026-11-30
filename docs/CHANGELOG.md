@@ -234,3 +234,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 - Ildiz sahifa (`/`) endi landing: ToshbekovSchool logotipi, qisqa tanishtiruv, platforma imkoniyatlari va «Kirish» (kirgan foydalanuvchiga — «Kabinetimga o'tish»). Ochiq ro'yxatdan o'tish yo'q — hisobni maktab ochadi.
 - Sozlamalar: «Yo'nalishlar va narxlar» tabi «Fanlar va narxlar» deb nomlandi (fan nomi, oylik narxi, guruh — avvaldan ishlaydi).
+
+## Bosqich 13g — Bot polling va loglar (2026-11-30)
+
+- Bot navbatni har 5 soniyada tekshiradi (avval 2 s); `BOT_POLL_MS` env bilan sozlanadi (1–60 s oralig'ida, noto'g'ri qiymat — standart).
+- API: botning `/outbox/claim` so'rovlari oddiy logga yozilmaydi (faqat xato); noto'g'ri bot kaliti `warn` bilan ko'rinadi (kalit qiymati yozilmaydi). 1 ta yangi avtotest.

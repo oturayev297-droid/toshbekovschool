@@ -19,8 +19,11 @@ function requireBot(req: FastifyRequest) {
   const got = req.headers["x-bot-secret"];
   const a = Buffer.from(typeof got === "string" ? got : "");
   const b = Buffer.from(secret);
-  if (a.length !== b.length || !timingSafeEqual(a, b))
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    // So'rov loglari o'chirilgan yo'llarda ham ko'rinsin (kalit qiymati yozilmaydi)
+    req.log.warn({ url: req.url, ip: req.ip }, "Bot ichki API: noto'g'ri kalit");
     throw new AppError("UNAUTHORIZED", "Bot kaliti noto'g'ri");
+  }
 }
 
 const LinkSchema = z.object({
@@ -116,7 +119,8 @@ export async function internalRoutes(app: FastifyInstance) {
   });
 
   /** Yuborish vaqti kelgan xabarlarni olish (lease bilan — ikki marta yuborilmaydi) */
-  app.post("/outbox/claim", async () => {
+  // Bot bu so'rovni har bir necha soniyada yuboradi — oddiy so'rov loglari yozilmaydi (faqat xato)
+  app.post("/outbox/claim", { logLevel: "warn" }, async () => {
     const now = new Date();
     const due = await prisma.notificationLog.findMany({
       where: {
