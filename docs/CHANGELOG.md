@@ -206,3 +206,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Profilim» — 9 rolning hammasida haqiqiy ma'lumotdan (`GET/PATCH /api/auth/profile`): shaxsiy ma'lumotlar, oxirgi kirish, parol va Telegram holati; ism-familiyani o'zi o'zgartiradi (o'qituvchi/ota-ona yozuvi bilan birga, audit log), o'quvchi ismini faqat zavuch; ustoz — fani, guruhlari, oyligi va to'lov tarixi; o'quvchi — sinf va fanlar; ota-ona — farzandlari. Maket bildirishnoma sozlamalari olib tashlandi; 3 ta yangi avtotest (jami 170).
 - AI provayderi Claude'dan Google Gemini'ga o'tkazildi (`GEMINI_API_KEY`; standart model `gemini-2.5-flash`, band bo'lsa qayta urinish va zaxira `gemini-2.5-flash-lite`): AI mentor, AI tahlil (JSON + Zod), hisobot xulosasi; xarajat hisobi Gemini tokenlari bo'yicha; `@anthropic-ai/sdk` olib tashlandi; avtotestlar haqiqiy AI'ni chaqirmaydi.
 - Ochiq qolgan: yuklama sinovi, PDF qo'llanma, zavuch «Sifat/Akademik» maketlari va `apps/web/src/mock` tozalash — xatolar va sinovlar bosqichida.
+
+## Bosqich 13c — Telegram bot (Railway) va sinov rejimi (2026-11-30)
+
+- Telegram yetkazish sinov rejimi (xavfsiz standart): `TELEGRAM_DELIVERY=all` bo'lmaguncha xabarlar faqat `TELEGRAM_TEST_PHONES` raqamlariga; boshqalar jurnalda «Sinov rejimi» xatosi bilan qoladi (avtomatik yuborilmaydi, keyin qo'lda qayta yuboriladi).
+- Bot Railway'da alohida servis (`apps/bot`, ichki manzil `api.railway.internal:8080`); `docs/DEPLOY.md` va `.env.example` yangilandi; 2 ta yangi avtotest.

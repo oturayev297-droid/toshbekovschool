@@ -19,6 +19,9 @@ if (args[0] === "--test") {
   process.env.NODE_ENV = "test";
   // Avtotestlar haqiqiy AI'ni chaqirmasin (xarajat): kalit olib tashlanadi, AI soxtalashtiriladi
   delete process.env.GEMINI_API_KEY;
+  // Navbat testlari hammaga yuborish rejimida; sinov rejimi alohida testda yoqiladi
+  process.env.TELEGRAM_DELIVERY = "all";
+  delete process.env.TELEGRAM_TEST_PHONES;
 }
 
 // pnpm skriptidan tashqarida ham prisma/tsx/vitest topilsin

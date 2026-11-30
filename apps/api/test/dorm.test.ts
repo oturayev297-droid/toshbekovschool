@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
 import { currentShiftDate } from "../src/modules/dorm/routes";
+import { TEST_MODE_ERROR } from "../src/modules/internal/routes";
 import { as, asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
 const SECRET = "test-bot-secret-0123456789";
@@ -240,6 +241,56 @@ describe("Smenalar", () => {
     const r = await tutor().get(`/api/dorm/shifts?from=${d}`);
     expect(r.json().items).toEqual([
       expect.objectContaining({ dutyName: "Sardor aka", group: "ogil" }),
+    ]);
+  });
+});
+
+describe("Telegram sinov rejimi: faqat sinov raqamlariga", () => {
+  const keep = { ...process.env };
+  beforeEach(async () => {
+    await fixture(); // ulangan ota-ona: +998901112233 → chat 1001
+    delete process.env.TELEGRAM_DELIVERY; // standart — sinov rejimi
+  });
+  afterAll(() => {
+    process.env.TELEGRAM_DELIVERY = keep.TELEGRAM_DELIVERY;
+    if (keep.TELEGRAM_TEST_PHONES === undefined) delete process.env.TELEGRAM_TEST_PHONES;
+  });
+
+  const queue = (chatId: string) =>
+    prisma.notificationLog.create({
+      data: {
+        kind: "menu",
+        recipient: chatId,
+        payload: { text: "Sinov" },
+        status: "navbatda",
+        sendAfter: new Date(Date.now() - 1000),
+      },
+    });
+
+  it("raqam berilmasa — hech kimga yuborilmaydi, xabar 'xato: sinov rejimi' bo'lib qoladi", async () => {
+    delete process.env.TELEGRAM_TEST_PHONES;
+    const m = await queue("1001");
+    expect((await bot("/api/internal/outbox/claim")).json().items).toEqual([]);
+    const after = await prisma.notificationLog.findUniqueOrThrow({ where: { id: m.id } });
+    expect(after).toMatchObject({ status: "xato", error: TEST_MODE_ERROR, attempts: 0 });
+    // Keyingi aylanishda ham olinmaydi
+    expect((await bot("/api/internal/outbox/claim")).json().items).toEqual([]);
+  });
+
+  it("faqat sinov raqamli ota-ona chatiga; boshqalar ushlab qolinadi; 'all' — hammaga", async () => {
+    process.env.TELEGRAM_TEST_PHONES = "+998 90 111 22 33"; // f.linked (chat 1001)
+    const ok = await queue("1001");
+    const other = await queue("9999");
+    const c = await bot("/api/internal/outbox/claim");
+    expect(c.json().items).toEqual([expect.objectContaining({ id: ok.id, chatId: "1001" })]);
+    expect(
+      (await prisma.notificationLog.findUniqueOrThrow({ where: { id: other.id } })).error,
+    ).toBe(TEST_MODE_ERROR);
+
+    process.env.TELEGRAM_DELIVERY = "all";
+    const later = await queue("9999");
+    expect((await bot("/api/internal/outbox/claim")).json().items).toEqual([
+      expect.objectContaining({ id: later.id }),
     ]);
   });
 });

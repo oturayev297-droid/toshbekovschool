@@ -95,7 +95,8 @@ keyin "Yetkazilmadi" — jurnaldan qayta yuboriladi. Shuning uchun Redis hozirch
 
 1. @BotFather → yangi bot → token.
 2. Railway → New Service → shu repo; Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @toshbekov/bot build`, Start: `pnpm --filter @toshbekov/bot start`.
-3. Bot servisi o'zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `API_INTERNAL_URL`. API servisiga ham xuddi shu `BOT_API_SECRET`.
+3. Bot servisi o'zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `API_INTERNAL_URL` (`http://${{api.RAILWAY_PRIVATE_DOMAIN}}:8080`). API servisiga ham xuddi shu `BOT_API_SECRET`.
+   - **Sinov rejimi (standart):** API'da `TELEGRAM_DELIVERY=all` qo'yilmaguncha xabarlar faqat `TELEGRAM_TEST_PHONES` dagi raqamlarga (ota-ona yoki xodim) yuboriladi; qolganlari jurnalda «Sinov rejimi» xatosi bilan qoladi va o'zi yuborilmaydi. Ota-onalarga yuborishni yoqish: `TELEGRAM_DELIVERY=all`.
 4. Ota-ona ulanishi: zavuch/direktor ota-onalar ro'yxatidan 8 belgili kod oladi → ota-ona botga `/start KOD` yoki kodni yuboradi.
 
 ## 4c. AI (Google Gemini API)
