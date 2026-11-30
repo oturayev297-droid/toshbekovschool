@@ -1,13 +1,8 @@
-import { ParentReport } from "@/components/parent/parent-pages";
-import { MockBanner } from "@/components/parent/parent-shell";
+import { ParentReportLive } from "@/components/parent/parent-report";
+import { t } from "@/i18n";
 
-export const metadata = { title: "Haftalik hisobot" };
+export const metadata = { title: t.analysisLive.reportTitle };
 
 export default function Page() {
-  return (
-    <>
-      <MockBanner />
-      <ParentReport />
-    </>
-  );
+  return <ParentReportLive />;
 }

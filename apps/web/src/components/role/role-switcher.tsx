@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { CABINET_ROLES, type CabinetRole, ROLE_HOME } from "@/config/nav";
 import { t } from "@/i18n";
-import { DEV_ROLE_SWITCH, setRole, useRole } from "@/lib/role";
+import { DEV_ROLE_SWITCH, setRole, useRole, useSession } from "@/lib/role";
 import { cn } from "@/lib/utils";
 
 /**
  * "Rol: …" — faqat dev rejimida. Tanlansa rol saqlanadi va shu rol kabinetiga o'tiladi.
- * Productionda ko'rinmaydi: rolni login aniqlaydi (12-bosqich).
+ * Productionda ko'rinmaydi: rolni login aniqlaydi (4-bosqich).
  */
 export function RoleSwitcher({
   className,
@@ -19,8 +19,10 @@ export function RoleSwitcher({
   floating?: boolean;
 }) {
   const role = useRole();
+  const { user } = useSession();
   const router = useRouter();
-  if (!DEV_ROLE_SWITCH || !role) return null;
+  // Login qilingan bo'lsa rolni sessiya belgilaydi — almashtirish yo'q
+  if (!DEV_ROLE_SWITCH || !role || user) return null;
 
   return (
     <label

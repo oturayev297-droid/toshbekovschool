@@ -1,0 +1,16 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "pnpm install --frozen-lockfile --prod=false && pnpm --filter @toshbekov/api build",
+    "watchPatterns": ["apps/api/**", "packages/shared/**", "pnpm-lock.yaml", "railway.json"]
+  },
+  "deploy": {
+    "preDeployCommand": ["pnpm --filter @toshbekov/api db:migrate"],
+    "startCommand": "pnpm --filter @toshbekov/api start",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 120,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 5
+  }
+}

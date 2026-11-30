@@ -1,6 +1,6 @@
 "use client";
 
-import { StudentProfile } from "@/components/students/profile/student-profile";
+import { StudentProfile } from "@/components/students/profile/student-card";
 import { useParent } from "./parent-shell";
 
 /**

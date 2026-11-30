@@ -3,7 +3,7 @@ import { parentAccount } from "./parent";
 import { teachers } from "./people";
 
 /**
- * "Profilim" sahifalari uchun maket ma'lumotlari (12-bosqichda login foydalanuvchisidan olinadi).
+ * "Profilim" sahifalari uchun maket ma'lumotlari (4-bosqichda login foydalanuvchisidan olinadi).
  * Bildirishnoma kalitlari — har rol o'zi ko'ra oladigan voqealar.
  */
 export type NotifyKey =

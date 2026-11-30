@@ -304,7 +304,7 @@ export function ParentPayments() {
           Keyingi to&apos;lov muddati: {c.dueDate}
         </p>
         <Button className="mt-4 h-11 w-full" disabled>
-          <CreditCard /> Onlayn to&apos;lash (4-bosqichda)
+          <CreditCard /> Onlayn to&apos;lash (5-bosqichda)
         </Button>
       </Card>
       <Card>

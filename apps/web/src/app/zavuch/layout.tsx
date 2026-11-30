@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { StaffShell } from "@/components/layout/staff-shell";
 import { RoleGate } from "@/components/role/role-gate";
 import { t } from "@/i18n";
-import { zavuchProfile } from "@/mock/profiles";
 
 export const metadata = { title: { default: t.roles.zavuch, template: `%s · ${t.roles.zavuch}` } };
 
@@ -14,7 +13,7 @@ export default function ZavuchLayout({ children }: { children: ReactNode }) {
         role="zavuch"
         search={false}
         user={{
-          name: zavuchProfile.fullName,
+          name: t.roles.zavuch,
           subtitle: t.roles.zavuch,
           profileHref: "/zavuch/profil",
         }}

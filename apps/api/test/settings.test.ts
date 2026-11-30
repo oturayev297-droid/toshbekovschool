@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
-import { as, resetDb, type TestApp } from "./helpers";
+import { as, mkStudent, resetDb, type TestApp } from "./helpers";
 
 let app: TestApp;
 beforeAll(async () => {
@@ -72,9 +72,7 @@ describe("Sozlamalar → Sinflar", () => {
 
   it("DELETE: o'quvchisi bor sinf → 409; bo'sh sinf → 204", async () => {
     const c = (await dir().post("/api/settings/classes", { grade: 3, letter: "A" })).json();
-    await prisma.student.create({
-      data: { fullName: "Test O'quvchi", gender: "qiz", classId: c.id },
-    });
+    await mkStudent({ fullName: "Test O'quvchi", gender: "qiz", classId: c.id });
     const blocked = await dir().del(`/api/settings/classes/${c.id}`);
     expect(blocked.statusCode).toBe(409);
     expect(blocked.json().error.message).toContain("1 ta o'quvchi");
@@ -124,26 +122,20 @@ describe("Sozlamalar → Fanlar va narxlar", () => {
     const s = (
       await dir().post("/api/settings/subjects", { name: "Biologiya", price: 850000 })
     ).json();
-    const st = await prisma.student.create({ data: { fullName: "Test", gender: "ogil" } });
-    await prisma.studentSubject.create({ data: { studentId: st.id, subjectId: s.id, slot: 1 } });
+    const other = await prisma.subject.create({ data: { name: "Kimyo", price: 1 } });
+    await mkStudent({ fullName: "Test", gender: "ogil" }, [s.id, other.id]);
     const blocked = await dir().del(`/api/settings/subjects/${s.id}`);
     expect(blocked.statusCode).toBe(409);
     expect(blocked.json().error.message).toContain("nofaol");
-    await prisma.studentSubject.deleteMany();
+    await prisma.student.deleteMany();
     expect((await dir().del(`/api/settings/subjects/${s.id}`)).statusCode).toBe(204);
   });
 
   it("DB cheklovi: o'quvchiga 3-fan (slot 3) qo'shib bo'lmaydi", async () => {
-    const st = await prisma.student.create({ data: { fullName: "Test", gender: "qiz" } });
     const subs = await Promise.all(
       ["A1", "A2", "A3"].map((name) => prisma.subject.create({ data: { name, price: 1 } })),
     );
-    await prisma.studentSubject.create({
-      data: { studentId: st.id, subjectId: subs[0].id, slot: 1 },
-    });
-    await prisma.studentSubject.create({
-      data: { studentId: st.id, subjectId: subs[1].id, slot: 2 },
-    });
+    const st = await mkStudent({ fullName: "Test", gender: "qiz" }, [subs[0].id, subs[1].id]);
     await expect(
       prisma.studentSubject.create({ data: { studentId: st.id, subjectId: subs[2].id, slot: 3 } }),
     ).rejects.toThrow();
@@ -176,12 +168,8 @@ describe("Sozlamalar → Yotoqxona xonalari", () => {
     const r = (
       await dir().post("/api/settings/dorm-rooms", { number: "101", group: "ogil", capacity: 2 })
     ).json();
-    await prisma.student.createMany({
-      data: [
-        { fullName: "A", gender: "ogil", dormRoomId: r.id },
-        { fullName: "B", gender: "ogil", dormRoomId: r.id },
-      ],
-    });
+    await mkStudent({ fullName: "A", gender: "ogil", dormRoomId: r.id });
+    await mkStudent({ fullName: "B", gender: "ogil", dormRoomId: r.id });
     expect(
       (await dir().patch(`/api/settings/dorm-rooms/${r.id}`, { capacity: 1 })).statusCode,
     ).toBe(409);

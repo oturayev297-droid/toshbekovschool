@@ -16,26 +16,31 @@ import {
   NotebookPen,
   Settings,
   Star,
+  UserCheck,
+  UserPlus,
   UserRound,
   Users,
   UtensilsCrossed,
 } from "lucide-react";
 import { t } from "@/i18n";
+import { isLive } from "./features";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon };
+/** badge: "review" — tasdiq kutayotganlar soni (API'dan) */
+export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: "review" };
 
-/** Kabineti bor rollar (maket). Qolganlari (admin, tarbiyachi, psixolog, oshpaz) keyingi bosqichlarda. */
-export const CABINET_ROLES = ["direktor", "zavuch", "oqituvchi", "oquvchi", "otaona"] as const;
+/** Kabineti bor rollar (barcha 9 rol) */
+export const CABINET_ROLES = [
+  "direktor",
+  "zavuch",
+  "admin",
+  "oqituvchi",
+  "tarbiyachi",
+  "oshpaz",
+  "psixolog",
+  "oquvchi",
+  "otaona",
+] as const;
 export type CabinetRole = (typeof CABINET_ROLES)[number];
-
-/** Har rolning kabinet manzili (login/rol shu yerga yo'naltiradi) */
-export const ROLE_HOME: Record<CabinetRole, string> = {
-  direktor: "/direktor",
-  zavuch: "/zavuch",
-  oqituvchi: "/oqituvchi",
-  oquvchi: "/oquvchi",
-  otaona: "/ota-ona",
-};
 
 const n = t.roleNav;
 
@@ -43,6 +48,7 @@ const n = t.roleNav;
 export const directorNav: NavItem[] = [
   { label: t.nav.items.home, href: "/direktor", icon: LayoutDashboard },
   { label: t.nav.items.students, href: "/direktor/oquvchilar", icon: GraduationCap },
+  { label: t.accounts.reviewTitle, href: "/direktor/tasdiq", icon: UserCheck, badge: "review" },
   { label: t.nav.items.teachers, href: "/direktor/oqituvchilar", icon: Users },
   { label: t.nav.items.schedule, href: "/direktor/dars-jadvali", icon: CalendarDays },
   { label: t.nav.items.staff, href: "/direktor/xodimlar", icon: BriefcaseBusiness },
@@ -62,6 +68,7 @@ export const zavuchNav: NavItem[] = [
   { label: n.zAttendance, href: "/zavuch/davomat", icon: ClipboardCheck },
   { label: n.zQuality, href: "/zavuch/sifat", icon: Star },
   { label: n.zAcademic, href: "/zavuch/akademik", icon: GraduationCap },
+  { label: t.accounts.zTitle, href: "/zavuch/oquvchilar", icon: UserPlus, badge: "review" },
   { label: n.profile, href: "/zavuch/profil", icon: UserRound },
 ];
 
@@ -72,6 +79,35 @@ export const teacherNav: NavItem[] = [
   { label: n.tests, href: "/oqituvchi/testlar", icon: NotebookPen },
   { label: n.schedule, href: "/oqituvchi/jadval", icon: CalendarDays },
   { label: n.profile, href: "/oqituvchi/profil", icon: UserRound },
+];
+
+/** Buxgalter (admin): moliya va oyliklar */
+export const accountantNav: NavItem[] = [
+  { label: n.bFinance, href: "/buxgalter", icon: Banknote },
+  { label: n.bTeachers, href: "/buxgalter/oqituvchilar", icon: Users },
+  { label: n.bStaff, href: "/buxgalter/xodimlar", icon: BriefcaseBusiness },
+  { label: n.profile, href: "/buxgalter/profil", icon: UserRound },
+];
+
+/** Tarbiyachi: yotoqxona smenasi (belgilar), xabarlar jurnali, smena jadvali */
+export const tutorNav: NavItem[] = [
+  { label: n.tShift, href: "/tarbiyachi", icon: Moon },
+  { label: n.tMessages, href: "/tarbiyachi/xabarlar", icon: FileText },
+  { label: n.tSchedule, href: "/tarbiyachi/jadval", icon: CalendarDays },
+  { label: n.profile, href: "/tarbiyachi/profil", icon: UserRound },
+];
+
+/** Oshpaz: haftalik menyu va ota-onalarga yuborish */
+export const cookNav: NavItem[] = [
+  { label: n.kMenu, href: "/oshpaz", icon: UtensilsCrossed },
+  { label: n.profile, href: "/oshpaz/profil", icon: UserRound },
+];
+
+/** Psixolog: AI tahlillar va o'quvchilar (faqat ko'rish) */
+export const psychologistNav: NavItem[] = [
+  { label: n.psAnalysis, href: "/psixolog", icon: Bot },
+  { label: n.psStudents, href: "/psixolog/oquvchilar", icon: GraduationCap },
+  { label: n.profile, href: "/psixolog/profil", icon: UserRound },
 ];
 
 /** O'quvchi: desktopda hammasi, mobil pastki navigatsiyada `studentBottom` dagilar */
@@ -109,15 +145,30 @@ export const parentBottom = [
   "/ota-ona/profil",
 ];
 
+/** Productionda faqat haqiqiy bo'limlar (config/features.ts); dev'da — hammasi */
+const live = (items: NavItem[]) => items.filter((i) => isLive(i.href));
+
 /** Rol → navigatsiya (client qobiqlar rol kaliti bo'yicha oladi: ikonkalar serverdan uzatilmaydi) */
 export const ROLE_NAV: Record<CabinetRole, NavItem[]> = {
-  direktor: directorNav,
-  zavuch: zavuchNav,
-  oqituvchi: teacherNav,
-  oquvchi: studentNav,
-  otaona: parentNav,
+  direktor: live(directorNav),
+  zavuch: live(zavuchNav),
+  admin: live(accountantNav),
+  oqituvchi: live(teacherNav),
+  tarbiyachi: live(tutorNav),
+  oshpaz: live(cookNav),
+  psixolog: live(psychologistNav),
+  oquvchi: live(studentNav),
+  otaona: live(parentNav),
 };
 export const ROLE_BOTTOM: Partial<Record<CabinetRole, string[]>> = {
-  oquvchi: studentBottom,
-  otaona: parentBottom,
+  oquvchi: studentBottom.filter(isLive),
+  otaona: parentBottom.filter(isLive),
 };
+
+/**
+ * Har rolning kabinet manzili (login/rol shu yerga yo'naltiradi) — menyudagi birinchi bo'lim
+ * (productionda kabinet bosh sahifasi hali maket bo'lsa — birinchi haqiqiy bo'lim).
+ */
+export const ROLE_HOME = Object.fromEntries(
+  CABINET_ROLES.map((r) => [r, ROLE_NAV[r][0].href]),
+) as Record<CabinetRole, string>;

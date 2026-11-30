@@ -3,6 +3,27 @@
 // sinfda) — o'chirish to'xtatiladi va tushunarli xabar chiqadi.
 import type { PrismaClient } from "@prisma/client";
 
+/**
+ * Namunaviy seed (`seed:sample`, `seed:reset`) productionda ISHLAMAYDI: NODE_ENV=production yoki
+ * Railway muhiti (RAILWAY_ENVIRONMENT_NAME) bo'lsa — rad etiladi. Qaytadi: sabab yoki null.
+ */
+export function sampleBlockedReason(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.NODE_ENV === "production")
+    return "Productionda namunaviy ma'lumot ishlatilmaydi (NODE_ENV=production)";
+  if (env.RAILWAY_ENVIRONMENT_NAME || env.RAILWAY_ENVIRONMENT)
+    return "Railway muhitida namunaviy ma'lumot ishlatilmaydi";
+  return null;
+}
+
+/** Productionda darhol to'xtatadi (seed skriptlari boshida chaqiriladi) */
+export function assertSampleAllowed() {
+  const reason = sampleBlockedReason();
+  if (reason) {
+    console.error(`To'xtatildi: ${reason}`);
+    process.exit(1);
+  }
+}
+
 export async function resetSample(prisma: PrismaClient) {
   const s = { isSample: true };
   return prisma.$transaction(async (tx) => {

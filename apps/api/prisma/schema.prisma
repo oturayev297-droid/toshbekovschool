@@ -29,6 +29,12 @@ enum Gender {
   ogil
 }
 
+enum StudentStatus {
+  kutilmoqda
+  faol
+  rad_etilgan
+}
+
 enum SubjectGroup {
   asosiy
   boshlangich
@@ -78,19 +84,27 @@ model AppMeta {
 // --- Foydalanuvchilar va rollar ---
 
 model User {
-  id        String   @id @default(uuid())
-  fullName  String
-  login     String?  @unique
-  phone     String?
-  role      Role
-  active    Boolean  @default(true)
-  isSample  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id                 String    @id @default(uuid())
+  fullName           String
+  login              String?   @unique
+  /// Kirish uchun: telefon (+998XXXXXXXXX) yoki email (Google bilan kirish shu email bo'yicha)
+  phone              String?   @unique
+  email              String?   @unique
+  /// bcrypt xeshi; null — parol bilan kira olmaydi (faqat Google)
+  passwordHash       String?
+  /// Bir martalik (vaqtinchalik) parol — birinchi kirishda almashtirish shart
+  mustChangePassword Boolean   @default(false)
+  lastLoginAt        DateTime?
+  role               Role
+  active             Boolean   @default(true)
+  isSample           Boolean   @default(false)
+  createdAt          DateTime  @default(now())
 
   teacher       Teacher?
   parent        Parent?
   student       Student?
   telegramLinks TelegramLink[]
+  sessions      Session[]
 
   @@map("users")
 }
@@ -167,18 +181,28 @@ model SchoolSetting {
 // --- Odamlar ---
 
 model Student {
-  id         String    @id @default(uuid())
-  fullName   String
-  gender     Gender
-  birthDate  DateTime?
-  enrolledAt DateTime  @default(now())
-  classId    String?
-  dormRoomId String?
-  userId     String?   @unique
+  id           String        @id @default(uuid())
+  firstName    String
+  lastName     String
+  /// "Ism Familiya" (firstName + lastName)
+  fullName     String
+  /// kutilmoqda → faol | rad_etilgan (direktor tasdiqlaydi)
+  status       StudentStatus @default(kutilmoqda)
+  rejectReason String?
+  /// Kim yaratdi (zavuch) va kim ko'rib chiqdi (direktor) — foydalanuvchi id
+  createdById  String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  gender       Gender
+  birthDate    DateTime?
+  enrolledAt   DateTime      @default(now())
+  classId      String?
+  dormRoomId   String?
+  userId       String?       @unique
   /// Arxivlangan (o'qishdan ketgan) o'quvchi: ro'yxatda ko'rinmaydi, ma'lumoti saqlanadi
-  archivedAt DateTime?
-  isSample   Boolean   @default(false)
-  createdAt  DateTime  @default(now())
+  archivedAt   DateTime?
+  isSample     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
 
   class         SchoolClass?     @relation(fields: [classId], references: [id], onDelete: Restrict)
   dormRoom      DormRoom?        @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
@@ -200,10 +224,13 @@ model Parent {
   id                    String    @id @default(uuid())
   fullName              String
   phone                 String
+  email                 String?
   telegramLinked        Boolean   @default(false)
   /// Telegram botga ulanish uchun bir martalik kod (6-bosqichda bot tekshiradi)
   telegramCode          String?   @unique
   telegramCodeExpiresAt DateTime?
+  /// Telegram chat id (bot orqali ulangandan keyin) — xabarlar shu yerga yuboriladi
+  telegramChatId        String?   @unique
   userId                String?   @unique
   isSample              Boolean   @default(false)
   createdAt             DateTime  @default(now())
@@ -296,17 +323,23 @@ model TuitionPlan {
 }
 
 model Payment {
-  id        String   @id @default(uuid())
-  studentId String
-  month     String
-  amount    Int
-  method    String
-  paidAt    DateTime
-  isSample  Boolean  @default(false)
+  id          String   @id @default(uuid())
+  studentId   String
+  month       String
+  amount      Int
+  /// naqd | karta | otkazma
+  method      String
+  paidAt      DateTime
+  note        String?
+  /// Kim kiritdi (foydalanuvchi id) — audit logda ham yoziladi
+  createdById String?
+  isSample    Boolean  @default(false)
+  createdAt   DateTime @default(now())
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId, month])
+  @@index([month])
   @@map("payments")
 }
 
@@ -440,6 +473,8 @@ model Test {
   topic     String
   title     String
   minutes   Int
+  /// Nashr qilingan test o'quvchilarga ko'rinadi; topshirilgandan keyin savollar o'zgartirilmaydi
+  published Boolean  @default(false)
   isSample  Boolean  @default(false)
   createdAt DateTime @default(now())
 
@@ -455,10 +490,12 @@ model Question {
   id      String @id @default(uuid())
   testId  String
   text    String
-  /// single | short
+  /// single | multi | short
   type    String
   options Json?
+  /// single: "2" (variant indeksi); multi: "0,2"; short: "javob|boshqa javob" (katta-kichik harf farqsiz)
   answer  String
+  order   Int    @default(0)
 
   test Test @relation(fields: [testId], references: [id], onDelete: Cascade)
 
@@ -473,12 +510,18 @@ model TestAttempt {
   correct     Int
   total       Int
   minutes     Int
+  /// boshlangan | topshirildi
+  status      String   @default("topshirildi")
+  /// O'quvchi javoblari: savol id → javob
+  answers     Json?
+  startedAt   DateTime @default(now())
   submittedAt DateTime
   isSample    Boolean  @default(false)
 
   test    Test    @relation(fields: [testId], references: [id], onDelete: Cascade)
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
+  @@index([testId, studentId])
   @@map("test_attempts")
 }
 
@@ -488,11 +531,14 @@ model AiConversation {
   id        String   @id @default(uuid())
   studentId String
   subject   String
+  /// Fan (mentor) — o'quvchining tanlangan 2 fanidan biri
+  subjectId String?
   createdAt DateTime @default(now())
 
   student  Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
   messages AiMessage[]
 
+  @@index([studentId, subjectId])
   @@map("ai_conversations")
 }
 
@@ -548,8 +594,66 @@ model NotificationLog {
   attempts  Int            @default(0)
   sendAfter DateTime?
   sentAt    DateTime?
+  /// Oxirgi xato sababi (masalan "Telegram ulanmagan")
+  error     String?
+  /// Bog'liq yozuv (masalan yotoqxona yozuvi id) — bekor qilish uchun
+  refId     String?
   createdAt DateTime       @default(now())
 
   @@index([status, sendAfter])
+  @@index([refId])
   @@map("notifications_log")
+}
+
+// --- Kirish va audit (4-bosqich) ---
+
+/// Sessiya: cookie'da tasodifiy token, bazada faqat uning SHA-256 xeshi
+model Session {
+  id         String   @id @default(uuid())
+  userId     String
+  tokenHash  String   @unique
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Audit log: tasdiq/rad va hisob amallari. O'zgartirib/o'chirib bo'lmaydi (DB triggeri)
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  actorName String
+  action    String
+  entity    String
+  entityId  String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
+
+/// AI xarajati hisobi (har Claude chaqiruvi): oylik limit shu jadvaldan tekshiriladi
+model AiUsage {
+  id           String   @id @default(uuid())
+  /// "2026-11"
+  month        String
+  /// mentor | analysis | report
+  feature      String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  cacheRead    Int      @default(0)
+  cacheWrite   Int      @default(0)
+  /// Taxminiy narx, mikro-dollar (1e-6 USD)
+  costMicroUsd Int
+  createdAt    DateTime @default(now())
+
+  @@index([month])
+  @@map("ai_usage")
 }

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { scheduleMorning } from "./notify";
 import {
   addDays,
   type AttendanceStatus,
@@ -53,4 +54,13 @@ export async function applyFirstLesson(
       });
     }
   }
+  // Turgan va endi darsga tushgan o'quvchilar uchun ertalabgi birlashgan xabar
+  const ready = await tx.dormLog.findMany({
+    where: { date, studentId: { in: [...dormIds] }, wake: { not: null }, lesson: { not: null } },
+    select: { id: true },
+  });
+  await scheduleMorning(
+    tx,
+    ready.map((r) => r.id),
+  );
 }

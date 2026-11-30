@@ -5,7 +5,20 @@ import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
 import { attendanceRoutes } from "./modules/attendance/routes";
+import { authRoutes, type GoogleExchange } from "./modules/auth/routes";
+import { usersRoutes } from "./modules/users/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
+import { financeRoutes } from "./modules/finance/routes";
+import { peopleRoutes } from "./modules/people/routes";
+import { dormRoutes } from "./modules/dorm/routes";
+import { internalRoutes } from "./modules/internal/routes";
+import { kitchenRoutes } from "./modules/kitchen/routes";
+import { testsRoutes } from "./modules/tests/routes";
+import { mentorsRoutes } from "./modules/mentors/routes";
+import { aiCenterRoutes } from "./modules/ai-center/routes";
+import { geminiSummarizer, reportsRoutes, type Summarizer } from "./modules/reports/routes";
+import { geminiAnalyzer, type Analyzer } from "./ai/analysis";
+import { geminiMentor, type MentorLlm } from "./ai/llm";
 import { meRoutes, parentsRoutes } from "./modules/parents/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { studentsRoutes } from "./modules/students/routes";
@@ -15,7 +28,29 @@ export type AppOptions = {
   /** Dev "rolni almashtirish" (x-dev-role). Productionda doim o'chiq. */
   devRoleSwitch?: boolean;
   logger?: boolean;
+  /** Testlar uchun: Google token almashinuvini soxtalashtirish */
+  googleExchange?: GoogleExchange;
+  /** Testlar uchun: AI mentor javobini soxtalashtirish */
+  mentorLlm?: MentorLlm;
+  /** Testlar uchun: AI tahlilni soxtalashtirish */
+  analyzer?: Analyzer;
+  /** Testlar uchun: hisobot AI xulosasini soxtalashtirish */
+  summarizer?: Summarizer;
 };
+
+/** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
+function corsOrigin(isProd: boolean) {
+  const list = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return (origin: string | undefined, cb: (err: Error | null, allow: boolean) => void) => {
+    if (!origin) return cb(null, true);
+    if (list.includes(origin)) return cb(null, true);
+    if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) return cb(null, true);
+    cb(null, false);
+  };
+}
 
 export async function buildApp(opts: AppOptions = {}) {
   const isProd = process.env.NODE_ENV === "production";
@@ -30,12 +65,29 @@ export async function buildApp(opts: AppOptions = {}) {
   });
 
   await app.register(cors, {
-    origin: process.env.WEB_ORIGIN ?? true,
+    origin: corsOrigin(isProd),
+    // Sessiya cookie'si bilan (web va API boshqa manzilda)
+    credentials: true,
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
   });
 
   registerErrorHandler(app);
-  registerAuth(app, { devRoleSwitch: !isProd && (opts.devRoleSwitch ?? true) });
+  const devRoleSwitch = !isProd && (opts.devRoleSwitch ?? true);
+  registerAuth(app, { devRoleSwitch });
+
+  const sameSite = (process.env.COOKIE_SAMESITE ?? "lax") as "lax" | "strict" | "none";
+  const googleId = process.env.GOOGLE_CLIENT_ID;
+  const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
+  await app.register(authRoutes, {
+    prefix: "/api/auth",
+    cookie: { secure: isProd, sameSite },
+    webOrigin: (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",")[0].trim(),
+    apiUrl: process.env.API_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
+    devRoleSwitch,
+    google: googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : null,
+    googleExchange: opts.googleExchange,
+  });
+  await app.register(usersRoutes, { prefix: "/api/users" });
 
   app.get("/health", async (_req, reply): Promise<Health> => {
     let db: Health["db"] = "ok";
@@ -57,6 +109,24 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(dashboardRoutes, { prefix: "/api/dashboard" });
   await app.register(timetableRoutes, { prefix: "/api/timetable" });
   await app.register(attendanceRoutes, { prefix: "/api" });
+  await app.register(financeRoutes, { prefix: "/api/finance" });
+  await app.register(peopleRoutes, { prefix: "/api" });
+  await app.register(dormRoutes, { prefix: "/api/dorm" });
+  await app.register(internalRoutes, { prefix: "/api/internal" });
+  await app.register(kitchenRoutes, { prefix: "/api/kitchen" });
+  await app.register(testsRoutes, { prefix: "/api/tests" });
+  await app.register(mentorsRoutes, {
+    prefix: "/api/mentors",
+    llm: opts.mentorLlm ?? geminiMentor,
+  });
+  await app.register(aiCenterRoutes, {
+    prefix: "/api/ai-center",
+    analyzer: opts.analyzer ?? geminiAnalyzer,
+  });
+  await app.register(reportsRoutes, {
+    prefix: "/api/reports",
+    summarize: opts.summarizer ?? geminiSummarizer,
+  });
 
   return app;
 }

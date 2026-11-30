@@ -188,7 +188,7 @@ export function MessageTemplates() {
         <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <p className="text-muted-foreground">
           Faqat dizayn uchun maket. Haqiqiy xabarlar Telegram bot orqali yuboriladi: yotoqxona —
-          6-bosqich, menyu — 7-bosqich, test natijasi — 8-bosqich. Matn va tugmalarni shu yerda
+          7-bosqich, menyu — 8-bosqich, test natijasi — 9-bosqich. Matn va tugmalarni shu yerda
           kelishib olamiz.
         </p>
       </Card>

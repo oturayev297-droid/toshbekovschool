@@ -1,0 +1,123 @@
+# Deploy va Google bilan kirish (4-bosqich)
+
+> Bu hujjat — qadamlar. **Deploy faqat egasi aytganda** qilinadi (Vercel/Railway `main` ga ulanadi: merge = deploy).
+> Kalitlar (Client Secret, `SECRET_KEY`, bot token) **faqat** `.env` va hosting sozlamalarida — repoga, chatga yoki logga yozilmaydi.
+
+## 1. Muhit o'zgaruvchilari (qiymatsiz)
+
+| O'zgaruvchi            | Qayerda            | Nima                                                                                       |
+| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`         | API (Railway)      | PostgreSQL ulanishi (Railway Postgres beradi)                                              |
+| `REDIS_URL`            | API, bot (Railway) | Redis (BullMQ, 7-bosqich)                                                                  |
+| `SECRET_KEY`           | API                | Tasodifiy uzun qator (kelajakdagi imzolar uchun)                                           |
+| `PORT`                 | API                | Railway o'zi beradi                                                                        |
+| `NODE_ENV`             | API, web           | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                                 |
+| `WEB_ORIGIN`           | API                | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)         |
+| `API_PUBLIC_URL`       | API                | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                    |
+| `COOKIE_SAMESITE`      | API                | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang)   |
+| `GOOGLE_CLIENT_ID`     | API                | Google OAuth Web client ID                                                                 |
+| `GOOGLE_CLIENT_SECRET` | API                | Google OAuth Web client secret                                                             |
+| `API_PROXY_TARGET`     | web (Vercel)       | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                      |
+| `NEXT_PUBLIC_API_URL`  | web (dev)          | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                     |
+| `DIRECTOR_EMAIL/PHONE` | API (bir marta)    | Birinchi direktor hisobi (3-bo'lim)                                                        |
+| `GEMINI_API_KEY`       | API                | Google Gemini (AI mentor, tahlil, hisobot xulosasi)                                        |
+| `TELEGRAM_BOT_TOKEN`   | bot                | Telegram bot tokeni (@BotFather) — 4b-bo'lim                                               |
+| `BOT_API_SECRET`       | API va bot         | Bir xil tasodifiy qator (kamida 32 belgi) — bot ichki API'ga shu kalit bilan kiradi        |
+| `API_INTERNAL_URL`     | bot                | API manzili: Railway ichki `http://api.railway.internal:<PORT>` yoki `https://<api-domen>` |
+
+Mahalliy ishlash: ildizdagi `.env` (namunasi `.env.example`). `GOOGLE_CLIENT_ID/SECRET` bo'lmasa — kirish sahifasida Google tugmasi o'chiq turadi va "hali sozlanmagan" yozuvi chiqadi; telefon/parol bilan kirish ishlaydi.
+
+## 2. Google OAuth sozlash (Google Cloud Console)
+
+1. https://console.cloud.google.com → yuqorida loyiha tanlash → **New project** (masalan, `ToshbekovSchool`).
+2. **APIs & Services → OAuth consent screen**:
+   - User type: **External** (maktab Google Workspace'da bo'lsa — Internal ham mumkin);
+   - App name: `ToshbekovSchool`, support email, logo (ixtiyoriy), developer contact;
+   - Scopes: faqat `openid` va `email` (boshqasi kerak emas);
+   - Test rejimida bo'lsa — kirishni sinovchi emaillarni **Test users** ga qo'shing; tayyor bo'lgach **Publish app**.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
+   - Application type: **Web application**, nom: `ToshbekovSchool web`;
+   - **Authorized redirect URIs** (API manzili bilan, web emas):
+     - mahalliy: `http://localhost:4000/api/auth/google/callback`
+     - production: `https://<web-domen>/api/auth/google/callback` (Vercel proxy orqali — 4-bo'lim)
+   - Authorized JavaScript origins shart emas (kirish server orqali).
+4. Hosil bo'lgan **Client ID** va **Client secret** ni `.env` (mahalliy) va Railway API servisi o'zgaruvchilariga yozing: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+5. API'ni qayta ishga tushiring → kirish sahifasida "Google bilan davom etish" faollashadi.
+
+**Qoida:** Google bilan kirganda hisob **yaratilmaydi**. Email zavuch/direktor kiritgan hisobdagi emailga mos kelishi kerak; topilmasa — "Hisob topilmadi, maktabga murojaat qiling". Tasdiqlanmagan o'quvchi va uning ota-onasi Google bilan ham kira olmaydi.
+
+## 3. Railway (API + PostgreSQL)
+
+Sozlamalar repoda: `railway.json` (build, pre-deploy migratsiya, start, health-check).
+
+1. Railway → loyiha `toshbekovschool` → **PostgreSQL** + **api** servisi (GitHub repo; 4b-bosqichda branch `bosqich-4b-deploy`, merge'dan keyin `main`).
+2. API servisi:
+   - Root directory: repo ildizi (pnpm monorepo); config: `railway.json`;
+   - Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @toshbekov/api build`
+   - Pre-deploy (migratsiya): `pnpm --filter @toshbekov/api db:migrate` (= `prisma migrate deploy`)
+   - Start: `pnpm --filter @toshbekov/api start`; Health-check: `/health`
+3. **Settings → Networking → Generate domain** → `https://<api-domen>`.
+4. Tekshiruv: `GET https://<api-domen>/health` → `{ "status": "ok", "db": "ok" }`.
+
+**Namunaviy ma'lumot productionda yo'q:** `seed:sample` va `seed:reset` `NODE_ENV=production` yoki Railway muhitida (`RAILWAY_ENVIRONMENT_NAME`) darhol to'xtaydi (avtotest).
+
+### Birinchi direktor (bir martalik)
+
+1. API servisi o'zgaruvchilariga: `DIRECTOR_EMAIL` (Google hisobi emaili), `DIRECTOR_PHONE` (`+998XXXXXXXXX`), ixtiyoriy `DIRECTOR_NAME`.
+2. Terminalda: `railway ssh --service api` → `node apps/api/dist/create-director.js`
+   - parolsiz — direktor faqat **Google bilan** kiradi (email mos kelishi kerak);
+   - `--password` qo'shilsa — **bir martalik parol** shu terminalga bir marta chiqadi (birinchi kirishda almashtirish majburiy). Uni deploy/pre-deploy buyrug'iga qo'ymang — chiqish logga tushadi.
+3. Skript qayta ishga tushirilsa — ikkinchi direktor yaratilmaydi. Boshqa hech qanday foydalanuvchi/sinf/o'quvchi yaratilmaydi: ustoz va xodimlarni (zavuch ham) direktor, o'quvchilarni zavuch kiritadi.
+
+## 4. Vercel (web) va cookie
+
+1. Vercel → loyiha `toshbekovschool-web` → shu repo; Root directory: `apps/web`; Framework: Next.js (pnpm, monorepo ildizidan o'rnatiladi).
+2. Environment variables (Production): **`API_PROXY_TARGET=https://<api-domen>`** (Railway manzili).
+   - Web brauzerdan `https://<web-domen>/api/*` ga murojaat qiladi, Vercel uni API'ga uzatadi (`next.config.mjs` rewrites).
+   - Natija: sessiya cookie'si **web domenida birinchi tomon** — Safari/iPhone ham to'smaydi, CORS kerak emas.
+3. API (Railway) o'zgaruvchilari web manziliga moslanadi:
+   - `WEB_ORIGIN=https://<web-domen>`
+   - `API_PUBLIC_URL=https://<web-domen>` (Google redirect web domeni orqali keladi)
+   - `COOKIE_SAMESITE=lax`, `NODE_ENV=production` → cookie `HttpOnly; Secure; SameSite=Lax`.
+4. **Google redirect URI (production):** `https://<web-domen>/api/auth/google/callback`
+   (mahalliy: `http://localhost:4000/api/auth/google/callback` — o'zgarmaydi).
+
+Muqobil (proxy'siz): `NEXT_PUBLIC_API_URL=https://<api-domen>`, API'da `API_PUBLIC_URL=https://<api-domen>`, `COOKIE_SAMESITE=none` — lekin `*.vercel.app` va `*.up.railway.app` turli saytlar, Safari uchinchi tomon cookie'ni to'sadi. Shuning uchun proxy (yoki bitta o'z domeni) ishlatiladi.
+
+**Maket productionda ko'rinmaydi:** `apps/web/src/config/features.ts` — faqat `LIVE_ROUTES` dagi (haqiqiy API) bo'limlar menyuda; boshqa manzil ochilsa "Bu bo'lim tayyorlanmoqda". Yangi bo'lim haqiqiy bo'lganda shu ro'yxatga qo'shiladi.
+
+## 4b. Telegram bot (alohida Railway servisi)
+
+Bot bazaga ulanmaydi — API'ning ichki endpointlari (`/api/internal/*`, `x-bot-secret`) orqali ishlaydi.
+Xabarlar navbati bazada (`notifications_log`): bekor qilish oynasi (Sozlamalar → Yotoqxona, standart 5 s)
+o'tgach bot har 2 soniyada olib yuboradi; xato bo'lsa 15/30/45… soniyadan keyin qayta urinadi, 5 urinishdan
+keyin "Yetkazilmadi" — jurnaldan qayta yuboriladi. Shuning uchun Redis hozircha kerak emas.
+
+1. @BotFather → yangi bot → token.
+2. Railway → New Service → shu repo; Build: `pnpm install --frozen-lockfile --prod=false && pnpm --filter @toshbekov/bot build`, Start: `pnpm --filter @toshbekov/bot start`.
+3. Bot servisi o'zgaruvchilari: `TELEGRAM_BOT_TOKEN`, `BOT_API_SECRET`, `API_INTERNAL_URL`. API servisiga ham xuddi shu `BOT_API_SECRET`.
+4. Ota-ona ulanishi: zavuch/direktor ota-onalar ro'yxatidan 8 belgili kod oladi → ota-ona botga `/start KOD` yoki kodni yuboradi.
+
+## 4c. AI (Google Gemini API)
+
+API servisiga `GEMINI_API_KEY` (Google AI Studio). Modellar env'da: `AI_MODEL_MENTOR`, `AI_MODEL_REPORT`, `AI_MODEL_ANALYSIS` (bo'sh bo'lsa `AI_MODEL_DEFAULT`, u ham bo'sh bo'lsa `gemini-2.5-flash`). Oylik chegara: `AI_MONTHLY_BUDGET_USD` (taxminiy narx `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` bo'yicha hisoblanadi; chegara tugasa mentor va tahlil to'xtaydi, hisobot xulosasiz tuziladi). Kalit bo'lmasa AI mentor,
+AI tahlil va hisobot xulosasi o'chiq turadi (qolgan hamma narsa ishlaydi). Xarajat nazorati: mentor — kunlik limit
+(AI Markaz → AI mentorlar), tahlil — bir o'quvchiga 10 daqiqada bir marta, hisobot xulosasi — kuniga bitta.
+Gemini xavfsizlik filtri to'xtatgan so'rovga mentor muloyim rad javobini beradi; tahlil saqlanmaydi.
+
+## 4d. Zaxira, monitoring, rejali ishlar
+
+- **Zaxira (DB backup):** Railway → Postgres → Backups: kunlik avtomatik zaxirani yoqing. Qo'lda: `pg_dump "$DATABASE_URL" > zaxira.sql`.
+- **Xatolar:** API Fastify logida (Railway → api → Logs; sezgir maydonlar `redact` bilan yashirilgan); `/health` 503 bo'lsa — DB.
+- **Rejali ishlar API ichida (har daqiqa):** 18:00 — ertangi menyu; 20:00 — kunlik hisobot; dushanba 08:00 — haftalik hisobot + ota-onalarga haftalik xabar; 1-sana — oylik; 1-yanvar — yillik. API bitta nusxada ishlashi kerak (replika 1).
+- **Domen:** Vercel → Domains (web); Google OAuth redirect URI va `WEB_ORIGIN`/`API_PUBLIC_URL` ni yangi domenga almashtiring.
+
+## 5. Deploydan keyingi tekshiruv ro'yxati
+
+- [ ] `/health` → ok; migratsiyalar qo'llangan (`prisma migrate status`).
+- [ ] Kirish sahifasi: Google tugmasi faol (kalitlar bor), telefon/parol ishlaydi.
+- [ ] Productionda "Rol: …" tugmasi yo'q, `x-dev-role` sarlavhasi bilan so'rov → 401.
+- [ ] Noma'lum Google email → "Hisob topilmadi".
+- [ ] 5 ta noto'g'ri paroldan keyin → "Juda ko'p urinish".
+- [ ] Chiqish / barcha qurilmalardan chiqish ishlaydi.
+- [ ] Zavuch o'quvchi kiritadi → direktor navbatida ko'rinadi → tasdiqlagach o'quvchi/ota-ona kira oladi.

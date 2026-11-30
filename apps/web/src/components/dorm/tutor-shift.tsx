@@ -24,7 +24,7 @@ type Pending = { until: number; prev: DormStudent };
 /**
  * Tarbiyachi smena ko'rinishi (mobil-birinchi). Har tarbiyachi faqat o'z guruhini ko'radi.
  * "Uxladi/Uxlamadi" bosilgach `undoSeconds` soniyalik bekor qilish oynasi; shundan keyin
- * ota-onaga xabar ketadi (6-bosqichda BullMQ delayed job). Bekor qilinsa hech narsa yuborilmaydi.
+ * ota-onaga xabar ketadi (7-bosqichda BullMQ delayed job). Bekor qilinsa hech narsa yuborilmaydi.
  */
 export function TutorShift({ initial }: { initial: DormStudent[] }) {
   const [group, setGroup] = useState<DormGroup>("qiz");

@@ -1,7 +1,8 @@
 // `pnpm seed:reset` — faqat namunaviy (isSample = true) ma'lumotni o'chiradi.
 import { Prisma, PrismaClient } from "@prisma/client";
-import { resetSample } from "./lib";
+import { assertSampleAllowed, resetSample } from "./lib";
 
+assertSampleAllowed();
 const prisma = new PrismaClient();
 try {
   const counts = await resetSample(prisma);

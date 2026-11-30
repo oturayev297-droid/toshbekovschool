@@ -2,7 +2,7 @@ import { addDays, dayIndex, tashkentToday, weekStart } from "@toshbekov/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
-import { as, asUser, resetDb, type TestApp } from "./helpers";
+import { as, asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
 let app: TestApp;
 beforeAll(async () => {
@@ -27,9 +27,11 @@ async function fixture() {
     prisma.schoolClass.create({ data: { grade: 9, letter: "A" } }),
     prisma.schoolClass.create({ data: { grade: 9, letter: "B" } }),
   ]);
-  const [eng, it_] = await Promise.all([
+  const [eng, it_, chem] = await Promise.all([
     prisma.subject.create({ data: { name: "English", price: 900_000 } }),
     prisma.subject.create({ data: { name: "IT", price: 900_000 } }),
+    // Ikkinchi fan (aniq 2 ta qoidasi) — 9-A darslarida yo'q, ro'yxatlarga ta'sir qilmaydi
+    prisma.subject.create({ data: { name: "Kimyo", price: 850_000 } }),
   ]);
   const [r201, r202] = await Promise.all([
     prisma.room.create({ data: { name: "201" } }),
@@ -53,22 +55,14 @@ async function fixture() {
   ]);
   const room = await prisma.dormRoom.create({ data: { number: "201", group: "qiz", floor: 2 } });
   const mk = (fullName: string, classId: string, subj: string[], extra = {}) =>
-    prisma.student.create({
-      data: {
-        fullName,
-        gender: "qiz",
-        classId,
-        ...extra,
-        subjects: { create: subj.map((subjectId, i) => ({ subjectId, slot: i + 1 })) },
-      },
-    });
+    mkStudent({ fullName, gender: "qiz", classId, ...extra }, subj);
   const aziza = await mk("Aziza Karimova", c9a.id, [eng.id, it_.id], {
     dormRoomId: room.id,
     userId: uStudent.id,
   });
-  await mk("Bobur Nazarov", c9a.id, [eng.id]);
-  await mk("Lola IT", c9a.id, [it_.id]);
-  const kamron = await mk("Kamron Karimov", c9b.id, [eng.id]);
+  await mk("Bobur Nazarov", c9a.id, [eng.id, chem.id]);
+  await mk("Lola IT", c9a.id, [it_.id, chem.id]);
+  const kamron = await mk("Kamron Karimov", c9b.id, [eng.id, chem.id]);
   const [pA, pB] = await Promise.all([
     prisma.parent.create({
       data: { fullName: "Dilnoza", phone: "+998900000001", userId: uParentA.id },
@@ -413,26 +407,28 @@ describe("Yotoqxona: «darsga tushish» 1-dars davomatidan", () => {
 
 describe("Nazorat va ota-ona ko'rinishi", () => {
   it("zavuch: sinflar bo'yicha davomat va belgilanmagan darslar; o'qituvchi → 403", async () => {
+    // Bugun dushanba bo'lsa, darslar hali boshlanmagan bo'lishi mumkin — o'tgan dushanba olinadi
+    const D = MON === TODAY ? addDays(MON, -7) : MON;
     await asUser(app, f.u1.id).put(`/api/attendance/lessons/${f.e1}`, {
-      date: MON,
+      date: D,
       marks: [
         { studentId: f.aziza, status: "keldi" },
         { studentId: f.bobur, status: "kelmadi" },
       ],
     });
     const z = as(app, "zavuch");
-    const sum = (await z.get(`/api/attendance/summary?from=${MON}&to=${MON}`)).json();
+    const sum = (await z.get(`/api/attendance/summary?from=${D}&to=${D}`)).json();
     expect(sum.items).toEqual([
       expect.objectContaining({ className: "9-A", lessons: 2, marked: 1, records: 2, percent: 50 }),
     ]);
-    const un = (await z.get(`/api/attendance/unmarked?from=${MON}&to=${MON}`)).json();
+    const un = (await z.get(`/api/attendance/unmarked?from=${D}&to=${D}`)).json();
     expect(un.items.map((u: { subject: string; date: string }) => [u.subject, u.date])).toEqual([
-      ["IT", MON],
+      ["IT", D],
     ]);
     expect(
-      (await asUser(app, f.u1.id).get(`/api/attendance/summary?from=${MON}&to=${MON}`)).statusCode,
+      (await asUser(app, f.u1.id).get(`/api/attendance/summary?from=${D}&to=${D}`)).statusCode,
     ).toBe(403);
-    const range = await z.get(`/api/attendance/summary?from=${MON}&to=${addDays(MON, 40)}`);
+    const range = await z.get(`/api/attendance/summary?from=${D}&to=${addDays(D, 40)}`);
     expect(range.statusCode).toBe(400);
   });
 

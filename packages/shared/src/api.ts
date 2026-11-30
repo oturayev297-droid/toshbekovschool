@@ -7,6 +7,8 @@ export const ERROR_CODES = [
   "FORBIDDEN",
   "NOT_FOUND",
   "CONFLICT",
+  /** Juda ko'p urinish (kirish rate limit) */
+  "TOO_MANY_REQUESTS",
   "INTERNAL",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

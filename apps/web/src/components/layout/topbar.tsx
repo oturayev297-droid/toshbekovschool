@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Bell, Menu, Search, X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { UserMenu } from "@/components/auth/user-menu";
 import { RoleSwitcher } from "@/components/role/role-switcher";
 import { Button } from "@/components/ui/button";
 import type { NavItem } from "@/config/nav";
+import { SHOW_MOCK } from "@/config/features";
 import { t } from "@/i18n";
-import { initials } from "@/lib/format";
 import { SidebarBody } from "./sidebar";
 
 export type ShellUser = { name: string; subtitle: string; profileHref: string };
@@ -55,7 +55,7 @@ export function Topbar({
         <Logo size={28} withText={false} />
       </div>
 
-      {search && (
+      {search && SHOW_MOCK && (
         <label className="relative ml-auto hidden max-w-md flex-1 md:block lg:ml-0">
           <span className="sr-only">{t.shell.search}</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -69,23 +69,22 @@ export function Topbar({
 
       <div className="ml-auto flex items-center gap-2">
         <RoleSwitcher className="hidden md:inline-flex" />
-        <Button variant="ghost" size="icon" aria-label={t.shell.notifications} className="relative">
-          <Bell className="size-5" />
-          <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />
-        </Button>
-        <Link
-          href={user.profileHref}
-          className="flex items-center gap-2.5 rounded-full focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
-          aria-label={t.roleNav.profile}
-        >
-          <span className="grid size-9 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-            {initials(user.name)}
-          </span>
-          <span className="hidden leading-tight xl:block">
-            <span className="block text-sm font-semibold">{user.name}</span>
-            <span className="block text-xs text-muted-foreground">{user.subtitle}</span>
-          </span>
-        </Link>
+        {SHOW_MOCK && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.shell.notifications}
+            className="relative"
+          >
+            <Bell className="size-5" />
+            <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden />
+          </Button>
+        )}
+        <UserMenu
+          fallbackName={user.name}
+          subtitle={user.subtitle}
+          profileHref={user.profileHref}
+        />
       </div>
     </header>
   );

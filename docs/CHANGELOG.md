@@ -127,3 +127,82 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Davomat: o'qituvchi faqat o'z darsiga (boshqasiga 403), 4 holat (keldi / kelmadi / kech qoldi / sababli), saqlash va tahrirlash; zavuch nazorati (kun/hafta, belgilanmaganlar).
 - O'quvchi jadvali va bugungi darslari, ota-ona uchun farzand davomati, dashboardda «Bugungi davomat».
 - Yotoqxona «darsga tushish» 1-dars davomatidan avtomatik, qo'lda — zaxira; migratsiya: «sababli» holati, `lessonSource`; 21 ta yangi avtotest (jami 76).
+
+## Bosqich 4 — Kirish va hisoblar (2026-11-29)
+
+- Kirish sahifasi (Google uslubida, mobil ham): telefon/login + parol, httpOnly sessiya cookie, bcrypt, rate limit (5 urinish / 15 daqiqa), chiqish va barcha qurilmalardan chiqish, bir martalik parol → birinchi kirishda almashtirish; Google OAuth (hisob yaratmaydi, topilmasa «Hisob topilmadi»; kalit yo'q bo'lsa tugma o'chiq).
+- Hisoblar: o'quvchini faqat zavuch kiritadi (ism, familiya, tug'ilgan sana → yosh, sinf, aniq 2 fan, ota-ona telefon/email), ustoz/xodimni faqat direktor; boshlang'ich sinflarga 4 ta tayyorlov fanidan aniq 2 — forma, Zod va DB triggerida.
+- «Tasdiq kutilmoqda» → «Faol» / «Rad etilgan» (sabab majburiy), direktor navbati badge bilan, zavuchda o'z kiritganlari holati; o'chirilmaydigan audit log; tasdiqlanmagan o'quvchi va ota-onasi kira olmaydi.
+- Productionda `x-dev-*` sarlavhalari va dev rol tugmasi butunlay o'chiq; har rol kabineti login orqali, begona sahifa — «Ruxsat yo'q».
+- `docs/DEPLOY.md` (Google OAuth, Vercel + Railway, env ro'yxati); migratsiya `auth_accounts`; 19 ta yangi/yangilangan avtotest (jami 95).
+
+## Bosqich 4b — Birinchi deploy (2026-11-29)
+
+- Railway: PostgreSQL + API (`railway.json`: build, `prisma migrate deploy` pre-deploy, `/health` tekshiruvi); Vercel: web `/api/*` ni API'ga proxy qiladi — cookie birinchi tomon (`HttpOnly; Secure; SameSite=Lax`), Safari'da ham ishlaydi.
+- `seed:sample` / `seed:reset` productionda (NODE_ENV yoki Railway muhiti) to'xtaydi; birinchi direktor bir martalik skript bilan (`create-director.js`, namunaviy ma'lumotsiz).
+- Productionda maket bo'limlar menyudan yashirilgan, to'g'ridan-to'g'ri ochilsa «Bu bo'lim tayyorlanmoqda»; dasturchi maslahatlari (seed) ko'rsatilmaydi.
+- Production tekshiruvi: HTTPS, `x-dev-*` → 401, direktor Google bilan kirdi, zavuch hisobi ochildi; o'quvchi yaratish→tasdiq oqimi production'da hali sinalmagan.
+
+## Bosqich 5 — Fanlar va moliya (2026-11-29)
+
+- Oy rejasi avtomatik: har faol o'quvchiga oylik to'lov = tanlangan 2 fan narxi yig'indisi (yaratilgan paytdagi narx saqlanadi, qayta ishga tushirish xavfsiz).
+- To'lov kiritish (direktor, buxgalter): o'quvchini qidirish, oy, summa, usul (naqd/karta/o'tkazma), sana, izoh; xato to'lovni o'chirish — ikkalasi ham audit logda; profildagi Moliya tabidan ham kiritiladi.
+- Qarzdorlik: muddati (har oyning 5-sanasi) o'tgan oylar bo'yicha reja − to'lov; qarzdorlar ro'yxati, oylik to'lovlar jadvali (to'langan/qisman/qarz/kutilmoqda), oy xulosasi va reja/tushum grafigi — dashboard bilan bir xil hisob.
+- Ota-ona «To'lov» sahifasi haqiqiy ma'lumotdan (faqat o'z farzandi); migratsiyalar: to'lov izohi/kim kiritgani, usullar yagona qiymatga; 12 ta yangi avtotest (misol hisoblar bilan).
+
+## Bosqich 6 — O'qituvchilar, xodimlar, oyliklar (2026-11-29)
+
+- O'qituvchilar va xodimlar sahifalari haqiqiy ma'lumotdan: qo'shish, tahrirlash (fan, lavozim, bo'lim, smena, telefon, oylik), dars soni va sinflar jadvaldan; tarixsiz xodimni o'chirish.
+- Oyliklar vedomosti (oy tanlash): to'lash (belgilangan yoki boshqa summa), bekor qilish, holat — to'landi / kutilmoqda / kechikdi; bir oyda ikki marta to'lab bo'lmaydi (409); hammasi audit logda.
+- Moliyaga chiqim (to'langan oyliklar) va sof natija qo'shildi, grafikda «Chiqim»; o'qituvchi o'z oylik tarixini API orqali ko'radi (`/api/me/salaries`).
+- 10 ta yangi avtotest (ruxsat, validatsiya, vedomost hisoblari).
+
+## Bosqich 7 — Telegram bot va yotoqxona (2026-11-29)
+
+- Tarbiyachi kabineti: smena taxtasi (qiz/o'g'il), uxladi / uxlamadi (sabab majburiy) / turdi / darsga belgilari, bekor qilish oynasi (sanoq bilan), xabarlar jurnali, smena jadvali; direktor ham ko'radi va smena navbatchilarini tuzadi.
+- Ertalab ota-onaga BITTA birlashgan xabar (turdi + darsga tushdi): tarbiyachi belgisidan yoki 1-dars davomatidan; bekor qilinsa xabar ketmaydi («Bekor qilindi»); Telegramga ulanmagan ota-ona — jurnalda «Yetkazilmadi», ulangach qayta yuboriladi.
+- Telegram bot: 8 belgili kod bilan ulash (/start KOD), xabarlar navbatini 2 soniyada yuboradi, xatoda qayta urinadi (5 marta); bot faqat API ichki endpointlari orqali (BOT_API_SECRET). Redis o'rniga bazadagi navbat.
+- Buxgalter kabineti (moliya, oyliklar) qo'shildi; ota-ona «Yotoqxona» sahifasi haqiqiy ma'lumotdan; 11 ta yangi avtotest.
+
+## Bosqich 8 — Oshxona (2026-11-29)
+
+- Haftalik menyu (kun × 4 mahal: nonushta, tushlik, peshinlik, kechki ovqat): oshpaz, direktor va buxgalter kiritadi; hafta bo'yicha o'tish va arxiv (oxirgi 12 hafta).
+- Ota-onalarga yuborish: kun yoki butun hafta tugma bilan, va har kuni 18:00 da ertangi menyu avtomatik (kunda bir marta); yuborilgan kun belgilanadi, menyu o'zgarsa qayta yuborish mumkin.
+- Oshpaz kabineti qo'shildi; ota-ona va o'quvchi menyusi haqiqiy ma'lumotdan (faqat o'qish); 5 ta yangi avtotest.
+
+## Bosqich 9 — Testlar (2026-11-30)
+
+- Test tuzish (direktor, zavuch, o'qituvchi — faqat o'z fani): fan → mavzu → test, savol turlari (bitta / bir nechta to'g'ri javob, qisqa javob), vaqt, nashr qilish/olish; topshirilgan test o'zgartirilmaydi va o'chirilmaydi.
+- O'quvchi: faqat o'z 2 fani bo'yicha nashr qilingan testlar, taymer bilan topshirish (vaqt tugasa avtomatik topshiriladi), bir test — bir urinish, natija va to'g'ri javoblar darhol.
+- Avtomatik baholash; natija o'quvchi profilida, ota-onada (faqat o'z farzandi) va xodimlarda; ota-onaga Telegram xabari navbatga; mavzular bo'yicha statistika.
+- Migratsiya: nashr, savol tartibi, urinish holati/javoblari; 6 ta yangi avtotest.
+
+## Bosqich 10 — AI mentorlar (2026-11-30)
+
+- O'quvchi uchun AI mentor (Claude API; model env'dan — `AI_MODEL_MENTOR`, standart Claude Sonnet 5.5; `effort: low`, prompt caching; rad etilsa server tomonidagi zaxira model): faqat tanlangan 2 fan mentori ochiq, suhbat tarixi saqlanadi, kontekstda sinf va test natijalaridan zaif mavzular.
+- Har fan uchun alohida prompt fayli (`apps/api/src/ai/mentors/*.md`) + umumiy qoidalar: mavzudan chiqmaslik, javobni ko'chirib bermaslik, xavfli mavzular, qayg'u holatida kattalarga yo'naltirish.
+- Xavfsizlik: telefon va email AI'ga yuborilmaydi (yashiriladi), kunlik limit (Sozlamalar), xabar uzunligi chegarasi; «Suhbatlar o'qituvchi va direktor tomonidan ko'rilishi mumkin» yozuvi doim ko'rinadi.
+- Direktor: faollik statistikasi, limit, suhbatlarni ko'rish — har ko'rish audit jurnaliga («Ko'rildi»); o'qituvchi faqat o'z fani suhbatlari.
+- AI xarajati hisobi (`ai_usage`) va oylik chegara (`AI_MONTHLY_BUDGET_USD`) — tugasa AI chaqirilmaydi; 9 ta avtotest (Claude soxtalashtirilgan).
+
+## Bosqich 11 — AI Markaz (2026-11-30)
+
+- O'quvchi tahlili (Claude, model `AI_MODEL_ANALYSIS`, structured output — JSON sxema + Zod tekshiruvi; oylik xarajat chegarasi hisobga olinadi): bilim darajasi, kuchli/zaif tomonlar, xulq-atvor (davomat va yotoqxonadan), taxminiy IQ va maqsad muddati («taxminiy ko'rsatkich»), xatolar tahlili, moslashtirilgan mashqlar, haftalik shaxsiy reja.
+- AI'ga faqat ism (familiyasiz), sinf, fanlar va natijalar yuboriladi — telefon/aloqa yo'q; tahlil 10 daqiqada bir marta (xarajat nazorati), audit logda.
+- Direktor/zavuch: AI Markaz (ro'yxat, daraja, tahlil qilish) va o'quvchi profilidagi «Hisobot AI» va «AI mentorlar» tablari; ota-ona «Hisobot» — muloyim matn (xulq-atvor va IQ ko'rsatilmaydi); o'quvchi «Reja»; 3 ta avtotest.
+
+## Bosqich 12 — AI Xodim va hisobotlar (2026-11-30)
+
+- Avtomatik hisobotlar: kunlik (20:00), haftalik (dushanba 08:00), oylik (1-sana), yillik — o'quvchilar, davomat, tushum, oyliklar, qarzdorlik, testlar, yotoqxona, AI mentor faolligi; har davr uchun bitta hisobot.
+- Anomaliya signallari (oldingi davrga nisbatan davomat tushishi, 3+ dars qoldirganlar, 2+ oy qarzdorlar, past natijali mavzular, takroriy uxlamaslik) — ismsiz, faqat soni; Claude 3–5 gapli xulosa va tavsiya (model `AI_MODEL_REPORT`; oylik chegara tugasa xulosasiz).
+- Direktor botga bir martalik kod bilan ulanadi — hisobotlar Telegramga; ota-onalarga haftalik xabar (davomat, test o'rtachasi, AI tahlildan muloyim matn).
+- «AI Xodim hisobotlari» sahifasi (tur bo'yicha, hozir tuzish, Telegram ulash); 6 ta avtotest.
+
+## Bosqich 13 — Mustahkamlash (2026-11-30)
+
+- Barcha 9 rolga kabinet: psixolog (tahlillar, o'quvchi profillari — faqat ko'rish) qo'shildi; 404 va 500 sahifalari (o'zbekcha, logotip bilan).
+- Ruxsatlar matritsasi testi: 9 rol × 25 endpoint — 500 yo'q, kirmagan foydalanuvchi 401, maxfiy bo'limlar faqat tegishli rollarga; jami 165 ta API testi.
+- Production build (web, API, bot) tekshirildi; `docs/QOLLANMA.md` (har rol uchun qo'llanma), `docs/DEPLOY.md` — AI, zaxira, monitoring, rejali ishlar, domen.
+- «Profilim» — 9 rolning hammasida haqiqiy ma'lumotdan (`GET/PATCH /api/auth/profile`): shaxsiy ma'lumotlar, oxirgi kirish, parol va Telegram holati; ism-familiyani o'zi o'zgartiradi (o'qituvchi/ota-ona yozuvi bilan birga, audit log), o'quvchi ismini faqat zavuch; ustoz — fani, guruhlari, oyligi va to'lov tarixi; o'quvchi — sinf va fanlar; ota-ona — farzandlari. Maket bildirishnoma sozlamalari olib tashlandi; 3 ta yangi avtotest (jami 170).
+- AI provayderi Claude'dan Google Gemini'ga o'tkazildi (`GEMINI_API_KEY`; standart model `gemini-2.5-flash`, band bo'lsa qayta urinish va zaxira `gemini-2.5-flash-lite`): AI mentor, AI tahlil (JSON + Zod), hisobot xulosasi; xarajat hisobi Gemini tokenlari bo'yicha; `@anthropic-ai/sdk` olib tashlandi; avtotestlar haqiqiy AI'ni chaqirmaydi.
+- Ochiq qolgan: yuklama sinovi, PDF qo'llanma, zavuch «Sifat/Akademik» maketlari va `apps/web/src/mock` tozalash — xatolar va sinovlar bosqichida.

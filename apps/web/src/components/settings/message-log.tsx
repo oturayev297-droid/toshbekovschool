@@ -30,7 +30,7 @@ export function MessageLog() {
   );
   const count = (s: Status) => rows.filter((r) => r.status === s).length;
 
-  /** Maket: navbatga qo'yiladi, keyin "yetkazildi" (6-bosqichda BullMQ) */
+  /** Maket: navbatga qo'yiladi, keyin "yetkazildi" (7-bosqichda BullMQ) */
   const retry = (id: string) => {
     setRows((all) =>
       all.map((r) =>

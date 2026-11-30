@@ -39,6 +39,7 @@ const forbidden = () => new AppError("FORBIDDEN", "Bu amal uchun ruxsatingiz yo'
 const rosterWhere = (classId: string, subjectId: string) => ({
   classId,
   archivedAt: null,
+  status: "faol" as const,
   subjects: { some: { subjectId } },
 });
 
@@ -106,7 +107,7 @@ function datesInRange(from: string, to: string) {
  */
 async function lessonsWithStudents<T extends { classId: string; subjectId: string }>(entries: T[]) {
   const students = await prisma.student.findMany({
-    where: { archivedAt: null, classId: { not: null } },
+    where: { archivedAt: null, status: "faol", classId: { not: null } },
     select: { classId: true, subjects: { select: { subjectId: true } } },
   });
   const keys = new Set(

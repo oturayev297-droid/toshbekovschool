@@ -11,7 +11,7 @@ Har sessiyada avval `docs/PLAN.md` va `docs/BOSQICHLAR.md` ni o'qing. Bosqichlar
 | DB             | PostgreSQL + Prisma (`apps/api/prisma/schema.prisma`)                     | Railway |
 | Navbat/rejalar | Redis + BullMQ (darhol xabarlar), node-cron (davriy hisobotlar)           | Railway |
 | Telegram bot   | grammY (`apps/bot`, alohida servis)                                       | Railway |
-| AI             | Claude API — har agent/mentor uchun alohida prompt fayli                  | —       |
+| AI             | Google Gemini API — har agent/mentor uchun alohida prompt fayli           | —       |
 | Fayl           | Cloudflare R2 (S3 mos)                                                    | —       |
 
 Monorepo (pnpm workspaces):
@@ -47,7 +47,7 @@ Monorepo (pnpm workspaces):
 ## Muhit o'zgaruvchilari
 
 Namunasi `.env.example` da (faqat placeholder). Haqiqiy qiymatlar ildizdagi `.env` da — u git'ga tushmaydi.
-`DATABASE_URL`, `REDIS_URL`, `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`, `SECRET_KEY`, `NEXT_PUBLIC_API_URL` (+ `PORT`, `WEB_ORIGIN`).
+`DATABASE_URL`, `REDIS_URL`, `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `SECRET_KEY`, `NEXT_PUBLIC_API_URL` (+ `PORT`, `WEB_ORIGIN`).
 
 ## Buyruqlar
 

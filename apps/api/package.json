@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
-    "build": "prisma generate && tsup src/index.ts",
+    "build": "prisma generate && tsup",
     "start": "node dist/index.js",
+    "create:director": "node scripts/with-env.mjs tsx src/create-director.ts",
     "typecheck": "tsc --noEmit",
     "db:push": "node scripts/with-env.mjs prisma db push",
     "db:migrate": "node scripts/with-env.mjs prisma migrate deploy",
@@ -20,10 +21,12 @@
     "@fastify/cors": "^10.0.1",
     "@prisma/client": "^5.22.0",
     "@toshbekov/shared": "workspace:*",
+    "bcryptjs": "^2.4.3",
     "fastify": "^5.1.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.9.0",
     "prisma": "^5.22.0",
     "tsup": "^8.3.5",

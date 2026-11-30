@@ -9,7 +9,7 @@ export type ChatItem =
 
 /**
  * Telegram bot suhbatining maketi (ota-ona telefonida ko'rinishi).
- * Faqat dizayn uchun — haqiqiy xabarlar 6–8-bosqichlarda bot orqali yuboriladi.
+ * Faqat dizayn uchun — haqiqiy xabarlar 7–9-bosqichlarda bot orqali yuboriladi.
  */
 export function ChatPreview({ items, label }: { items: ChatItem[]; label: string }) {
   return (

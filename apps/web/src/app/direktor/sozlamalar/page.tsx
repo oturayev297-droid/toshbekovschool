@@ -6,6 +6,7 @@ import { TelegramPanel, UsersPanel } from "@/components/settings/settings-panels
 import { Badge } from "@/components/ui/badge";
 import { HashTabs } from "@/components/ui/hash-tabs";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SHOW_MOCK } from "@/config/features";
 import { t } from "@/i18n";
 
 export const metadata = { title: "Sozlamalar" };
@@ -13,7 +14,7 @@ export const metadata = { title: "Sozlamalar" };
 /**
  * Sozlamalar — 2-bosqichdan haqiqiy API: sinflar, fanlar va narxlar, yotoqxona (xonalar, smena).
  * Telegram (xabar jurnali bilan), xabar shablonlari va foydalanuvchilar ro'yxati hali maket
- * (6- va 12-bosqichlar); ruxsatlar matritsasi haqiqiy.
+ * (6- va 4-bosqichlar); ruxsatlar matritsasi haqiqiy.
  */
 export default function SettingsPage() {
   return (
@@ -27,12 +28,16 @@ export default function SettingsPage() {
           <TabsTrigger value="sinflar">{t.settingsApi.classesTab}</TabsTrigger>
           <TabsTrigger value="fanlar">Yo&apos;nalishlar va narxlar</TabsTrigger>
           <TabsTrigger value="yotoqxona">{t.settings.dormTab}</TabsTrigger>
-          <TabsTrigger value="telegram">
-            Telegram <Badge>Maket</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="shablonlar">
-            {t.templates.tab} <Badge>Maket</Badge>
-          </TabsTrigger>
+          {SHOW_MOCK && (
+            <>
+              <TabsTrigger value="telegram">
+                Telegram <Badge>Maket</Badge>
+              </TabsTrigger>
+              <TabsTrigger value="shablonlar">
+                {t.templates.tab} <Badge>Maket</Badge>
+              </TabsTrigger>
+            </>
+          )}
           <TabsTrigger value="foydalanuvchilar">Foydalanuvchilar va rollar</TabsTrigger>
         </TabsList>
         <TabsContent value="sinflar">
@@ -44,16 +49,20 @@ export default function SettingsPage() {
         <TabsContent value="yotoqxona">
           <DormPanel />
         </TabsContent>
-        <TabsContent value="telegram">
-          <p className="mb-4 text-sm text-muted-foreground">{t.settingsApi.mockTab}</p>
-          <div className="space-y-6">
-            <TelegramPanel />
-            <MessageLog />
-          </div>
-        </TabsContent>
-        <TabsContent value="shablonlar">
-          <MessageTemplates />
-        </TabsContent>
+        {SHOW_MOCK && (
+          <>
+            <TabsContent value="telegram">
+              <p className="mb-4 text-sm text-muted-foreground">{t.settingsApi.mockTab}</p>
+              <div className="space-y-6">
+                <TelegramPanel />
+                <MessageLog />
+              </div>
+            </TabsContent>
+            <TabsContent value="shablonlar">
+              <MessageTemplates />
+            </TabsContent>
+          </>
+        )}
         <TabsContent value="foydalanuvchilar">
           <p className="mb-4 text-sm text-muted-foreground">{t.settingsApi.rolesSource}</p>
           <UsersPanel />

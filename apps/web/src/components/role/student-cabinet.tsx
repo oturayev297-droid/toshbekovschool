@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bot, Check, NotebookPen, Play, UtensilsCrossed } from "lucide-react";
 import { ScoreChart } from "@/components/charts/charts";
-import { WeekMenuView } from "@/components/kitchen/week-menu";
+import { MenuView } from "@/components/kitchen/kitchen-live";
 import { Timetable } from "@/components/schedule/timetable";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -227,7 +227,7 @@ export function StudentCabinet({ section = "home" }: { section?: StudentSection 
             />
           )}
 
-          {active === "menu" && <WeekMenuView week={currentWeek} />}
+          {active === "menu" && <MenuView />}
         </>
       )}
     </CabinetSections>

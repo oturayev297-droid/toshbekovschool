@@ -1,13 +1,8 @@
-import { ParentDorm } from "@/components/parent/parent-pages";
-import { MockBanner } from "@/components/parent/parent-shell";
+import { ParentDormLive } from "@/components/parent/parent-dorm";
+import { t } from "@/i18n";
 
-export const metadata = { title: "Yotoqxona" };
+export const metadata = { title: t.dormLive.title };
 
 export default function Page() {
-  return (
-    <>
-      <MockBanner />
-      <ParentDorm />
-    </>
-  );
+  return <ParentDormLive />;
 }
