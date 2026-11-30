@@ -212,3 +212,8 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Sozlamalar → «Foydalanuvchilar va rollar»: har xodimda «Yangi bir martalik parol» — endi tasdiqlash oynasi bilan (eski parol va barcha sessiyalar bekor bo'lishi oldindan aytiladi).
 - Parol faqat bir marta oynada ko'rsatiladi (bazada faqat xesh), audit logga `user.reset_password` (parolsiz), sessiyalar yopiladi, birinchi kirishda almashtirish majburiy (API 4-bosqichdan bor edi).
 - 2 ta yangi avtotest: eski parol/sessiya bekor, audit, ruxsatlar (zavuch direktorni tiklay olmaydi, ustoz 403, noma'lum id 404).
+
+## Bosqich 13c — Telegram bot (Railway) va sinov rejimi (2026-11-30)
+
+- Telegram yetkazish sinov rejimi (xavfsiz standart): `TELEGRAM_DELIVERY=all` bo'lmaguncha xabarlar faqat `TELEGRAM_TEST_PHONES` raqamlariga; boshqalar jurnalda «Sinov rejimi» xatosi bilan qoladi (avtomatik yuborilmaydi, keyin qo'lda qayta yuboriladi).
+- Bot Railway'da alohida servis (`apps/bot`, ichki manzil `api.railway.internal:8080`); `docs/DEPLOY.md` va `.env.example` yangilandi; 2 ta yangi avtotest.

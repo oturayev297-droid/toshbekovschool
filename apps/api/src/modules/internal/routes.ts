@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { TelegramCodeSchema } from "@toshbekov/shared";
+import { normalizePhone, TelegramCodeSchema } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { AppError } from "../../lib/errors";
@@ -28,6 +28,36 @@ const LinkSchema = z.object({
 });
 const ResultSchema = z.object({ ok: z.boolean(), error: z.string().max(300).optional() });
 const IdParams = z.object({ id: z.string().uuid() });
+
+export const TEST_MODE_ERROR = "Sinov rejimi: faqat sinov raqamlariga yuboriladi";
+
+/**
+ * Yetkazish rejimi (xavfsiz standart):
+ * - TELEGRAM_DELIVERY=all — hammaga yuboriladi;
+ * - aks holda SINOV rejimi: faqat TELEGRAM_TEST_PHONES (vergul bilan, +998...) raqamli ota-ona
+ *   yoki xodim chatlariga. Qolgan xabarlar yuborilmaydi — jurnalda "xato" (sinov rejimi) bo'lib
+ *   qoladi va keyin qo'lda qayta yuborilishi mumkin.
+ * Qaytadi: null — cheklov yo'q; Set — ruxsat etilgan chat id'lar.
+ */
+export async function allowedChats(): Promise<Set<string> | null> {
+  if (process.env.TELEGRAM_DELIVERY === "all") return null;
+  const phones = (process.env.TELEGRAM_TEST_PHONES ?? "")
+    .split(",")
+    .map((s) => normalizePhone(s.trim()))
+    .filter(Boolean);
+  if (!phones.length) return new Set();
+  const [parents, links] = await Promise.all([
+    prisma.parent.findMany({
+      where: { phone: { in: phones }, telegramChatId: { not: null } },
+      select: { telegramChatId: true },
+    }),
+    prisma.telegramLink.findMany({
+      where: { chatId: { not: null }, user: { phone: { in: phones } } },
+      select: { chatId: true },
+    }),
+  ]);
+  return new Set([...parents.map((p) => p.telegramChatId!), ...links.map((l) => l.chatId!)]);
+}
 
 /**
  * Telegram bot uchun ichki API (apps/bot alohida servis — bazaga to'g'ridan-to'g'ri ulanmaydi):
@@ -89,7 +119,16 @@ export async function internalRoutes(app: FastifyInstance) {
       take: 20,
     });
     const claimed: { id: string; chatId: string; text: string }[] = [];
+    const allowed = await allowedChats();
     for (const m of due) {
+      // Sinov rejimi: ruxsat etilmagan chatga yuborilmaydi (avtomatik qayta urinilmaydi)
+      if (allowed && !allowed.has(m.recipient)) {
+        await prisma.notificationLog.updateMany({
+          where: { id: m.id, status: m.status },
+          data: { status: "xato", error: TEST_MODE_ERROR },
+        });
+        continue;
+      }
       // Optimistik qulf: boshqa bot nusxasi olgan bo'lsa — o'tkazib yuboriladi
       const r = await prisma.notificationLog.updateMany({
         where: { id: m.id, status: m.status, sendAfter: m.sendAfter },
