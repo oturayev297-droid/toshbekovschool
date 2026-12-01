@@ -540,9 +540,12 @@ function SubjectsTab({
             ))}
           </ul>
         )}
-        <p className="text-sm">
-          {s.monthlyFee}: <strong className="tabular-nums">{formatSom(student.monthlyFee)}</strong>
-        </p>
+        {student.monthlyFee !== null && (
+          <p className="text-sm">
+            {s.monthlyFee}:{" "}
+            <strong className="tabular-nums">{formatSom(student.monthlyFee)}</strong>
+          </p>
+        )}
       </CardContent>
     </Card>
   );

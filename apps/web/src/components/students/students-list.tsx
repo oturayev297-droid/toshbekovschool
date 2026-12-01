@@ -4,7 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import type { Paged, PaymentStatus, StudentListItem, StudentLookups } from "@toshbekov/shared";
+import {
+  can,
+  type Paged,
+  type PaymentStatus,
+  type StudentListItem,
+  type StudentLookups,
+} from "@toshbekov/shared";
 import { LoadState } from "@/components/api/api-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { t } from "@/i18n";
 import { useApi } from "@/lib/api";
 import { formatSom } from "@/lib/format";
+import { useRole } from "@/lib/role";
 import { paymentBadge } from "@/lib/status";
 
 const s = t.studentsApi;
@@ -31,6 +38,10 @@ export function PaymentBadge({ value }: { value: PaymentStatus | null }) {
 /** basePath: profil manzili (direktor — "/direktor/oquvchilar", psixolog — "/psixolog/oquvchilar") */
 export function StudentsList({ basePath = "/direktor/oquvchilar" }: { basePath?: string } = {}) {
   const router = useRouter();
+  const role = useRole();
+  // Moliya ko'rinishi API bilan bir xil: to'lov holati — moliya huquqi bor rollarga, narx — + zavuch
+  const showPayment = !!role && can(role, "finance", "read");
+  const showFee = showPayment || role === "zavuch";
   const lookups = useApi<StudentLookups>("/api/students/lookups");
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -104,19 +115,21 @@ export function StudentsList({ basePath = "/direktor/oquvchilar" }: { basePath?:
             </option>
           ))}
         </Select>
-        <Select
-          aria-label={s.col.payment}
-          value={payment}
-          onChange={(e) => setPayment(e.target.value)}
-          className="w-full sm:w-52"
-        >
-          <option value="">{s.allPayments}</option>
-          {(["tolangan", "qisman", "qarz"] as const).map((p) => (
-            <option key={p} value={p}>
-              {paymentBadge[p].label}
-            </option>
-          ))}
-        </Select>
+        {showPayment && (
+          <Select
+            aria-label={s.col.payment}
+            value={payment}
+            onChange={(e) => setPayment(e.target.value)}
+            className="w-full sm:w-52"
+          >
+            <option value="">{s.allPayments}</option>
+            {(["tolangan", "qisman", "qarz"] as const).map((p) => (
+              <option key={p} value={p}>
+                {paymentBadge[p].label}
+              </option>
+            ))}
+          </Select>
+        )}
         <label className="flex h-10 items-center gap-2 text-sm">
           <Switch label={s.showArchived} checked={archived} onCheckedChange={setArchived} />
           {s.showArchived}
@@ -154,7 +167,7 @@ export function StudentsList({ basePath = "/direktor/oquvchilar" }: { basePath?:
                           {st.subjects.map((x) => x.name).join(" + ") || "—"}
                         </p>
                       </div>
-                      <PaymentBadge value={st.payment} />
+                      {showPayment && <PaymentBadge value={st.payment} />}
                     </Link>
                   </li>
                 ))}
@@ -164,13 +177,17 @@ export function StudentsList({ basePath = "/direktor/oquvchilar" }: { basePath?:
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs tracking-wide text-muted-foreground uppercase">
-                      {[s.col.name, s.col.class, s.col.subjects, s.col.fee, s.col.payment].map(
-                        (h) => (
-                          <th key={h} scope="col" className="px-5 py-3 font-semibold">
-                            {h}
-                          </th>
-                        ),
-                      )}
+                      {[
+                        s.col.name,
+                        s.col.class,
+                        s.col.subjects,
+                        ...(showFee ? [s.col.fee] : []),
+                        ...(showPayment ? [s.col.payment] : []),
+                      ].map((h) => (
+                        <th key={h} scope="col" className="px-5 py-3 font-semibold">
+                          {h}
+                        </th>
+                      ))}
                       <th scope="col" className="hidden px-5 py-3 font-semibold lg:table-cell">
                         {s.col.parents}
                       </th>
@@ -206,12 +223,16 @@ export function StudentsList({ basePath = "/direktor/oquvchilar" }: { basePath?:
                         <td className="px-5 py-3">
                           {st.subjects.map((x) => x.name).join(" + ") || "—"}
                         </td>
-                        <td className="px-5 py-3 whitespace-nowrap tabular-nums">
-                          {formatSom(st.monthlyFee)}
-                        </td>
-                        <td className="px-5 py-3">
-                          <PaymentBadge value={st.payment} />
-                        </td>
+                        {showFee && (
+                          <td className="px-5 py-3 whitespace-nowrap tabular-nums">
+                            {st.monthlyFee !== null ? formatSom(st.monthlyFee) : "—"}
+                          </td>
+                        )}
+                        {showPayment && (
+                          <td className="px-5 py-3">
+                            <PaymentBadge value={st.payment} />
+                          </td>
+                        )}
                         <td className="hidden px-5 py-3 lg:table-cell">
                           {s.parentsCount(st.parentsCount)}
                         </td>

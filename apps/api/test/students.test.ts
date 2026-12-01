@@ -126,6 +126,42 @@ describe("O'quvchilar → ro'yxat", () => {
   });
 });
 
+describe("Moliya ko'rinishi: ro'yxat va profilda rolga qarab", () => {
+  const pick = (r: { json: () => { items: { id: string }[] } }, id: string) =>
+    r.json().items.find((s) => s.id === id) as Record<string, unknown>;
+
+  it("direktor va buxgalter — narx va to'lov holati; zavuch — faqat narx; psixolog — hech biri", async () => {
+    for (const role of ["direktor", "admin"] as const) {
+      const a = pick(await as(app, role).get("/api/students"), f.aziza.id);
+      expect(a).toMatchObject({ monthlyFee: 1_800_000, payment: "tolangan" });
+    }
+    const z = pick(await as(app, "zavuch").get("/api/students"), f.aziza.id);
+    expect(z).toMatchObject({ monthlyFee: 1_800_000, payment: null });
+    const p = pick(await as(app, "psixolog").get("/api/students"), f.aziza.id);
+    expect(p).toMatchObject({ monthlyFee: null, payment: null });
+
+    // Profil ham xuddi shunday
+    const zd = (await as(app, "zavuch").get(`/api/students/${f.aziza.id}`)).json();
+    expect(zd).toMatchObject({ monthlyFee: 1_800_000, payment: null });
+    const pd = (await as(app, "psixolog").get(`/api/students/${f.aziza.id}`)).json();
+    expect(pd).toMatchObject({ monthlyFee: null, payment: null });
+    const dd = (await dir().get(`/api/students/${f.aziza.id}`)).json();
+    expect(dd).toMatchObject({ monthlyFee: 1_800_000, payment: "tolangan" });
+  });
+
+  it("to'lov holati filtri: zavuch, psixolog, ustoz → 403; direktor, buxgalter → 200", async () => {
+    for (const role of ["zavuch", "psixolog", "oqituvchi"] as const)
+      expect((await as(app, role).get("/api/students?payment=qarz")).statusCode).toBe(403);
+    for (const role of ["direktor", "admin"] as const)
+      expect((await as(app, role).get("/api/students?payment=qarz")).statusCode).toBe(200);
+  });
+
+  it("moliya tabi: zavuch, psixolog, ustoz → 403", async () => {
+    for (const role of ["zavuch", "psixolog", "oqituvchi"] as const)
+      expect((await as(app, role).get(`/api/students/${f.aziza.id}/finance`)).statusCode).toBe(403);
+  });
+});
+
 describe("Ota-ona faqat o'z farzandini ko'radi", () => {
   it("ro'yxat va farzandlarim — faqat o'zinikilar", async () => {
     const r = await asUser(app, f.userA.id).get("/api/students");

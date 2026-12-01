@@ -1,40 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
-import { AiCenter } from "@/components/ai/ai-center";
+import { AcademicClasses, TeacherQuality } from "@/components/academic/academic-live";
+import { AnalysisOverview } from "@/components/ai/analysis-live";
 import { ScheduleExplorer } from "@/components/schedule/schedule-explorer";
-import { TopicStats } from "@/components/tests/results";
+import { TestsManager } from "@/components/tests/tests-live";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { dashboard, students } from "@/mock/data";
-import { teachers } from "@/mock/people";
 import { attendanceByGrade, timetable } from "@/mock/schedule";
 import { testsSummary } from "@/mock/tests";
 import { CabinetSections } from "./cabinet-shell";
 
-/** O'qituvchilar sifati: jadvaldan haftalik darslar + mock ko'rsatkichlar */
-const quality = teachers.map((tc, i) => ({
-  name: tc.fullName,
-  subject: tc.subject,
-  rating: tc.rating,
-  lessons: timetable.filter((l) => l.teacher === tc.fullName).length,
-  attendanceMarked: [100, 96, 98, 92, 88, 100, 95, 97][i % 8],
-  groupAvg: [82, 71, 78, 80, 69, 77, 74, 76][i % 8],
-}));
-
-const byGrade = [...new Set(students.map((s) => s.grade))]
-  .map((g) => {
-    const list = students.filter((s) => s.grade === g);
-    return {
-      grade: g,
-      count: list.length,
-      avg: Math.round(list.reduce((a, s) => a + s.avgScore, 0) / list.length),
-    };
-  })
-  .sort((a, b) => parseInt(a.grade) - parseInt(b.grade) || a.grade.localeCompare(b.grade));
 const atRisk = students.filter((s) => s.avgScore < 65).sort((a, b) => a.avgScore - b.avgScore);
 
 function Bar({ value, warn }: { value: number; warn: boolean }) {
@@ -170,53 +149,7 @@ export function ZavuchCabinet({ section = "home" }: { section?: ZavuchSection })
             </Card>
           )}
 
-          {active === "quality" && (
-            <Card>
-              <CardHeader
-                title={t.cabinet.teacherQuality}
-                description="Reyting, haftalik darslar, davomat belgilash va guruh natijalari"
-              />
-              <CardContent className="px-0 pb-2">
-                <ul className="divide-y">
-                  {quality.map((q) => (
-                    <li
-                      key={q.name}
-                      className="grid gap-2 px-5 py-3 sm:grid-cols-[1fr_repeat(4,6rem)] sm:items-center"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{q.name}</p>
-                        <p className="text-xs text-muted-foreground">{q.subject}</p>
-                      </div>
-                      {[
-                        ["Reyting", `★ ${q.rating}`, false],
-                        ["Darslar", String(q.lessons), false],
-                        ["Davomat", `${q.attendanceMarked}%`, q.attendanceMarked < 92],
-                        ["Guruh o'rt.", String(q.groupAvg), q.groupAvg < 72],
-                      ].map(([l, v, warn]) => (
-                        <div
-                          key={l as string}
-                          className="flex items-baseline justify-between gap-2 sm:block sm:text-right"
-                        >
-                          <span className="text-xs text-muted-foreground sm:block">{l}</span>
-                          <span
-                            className={cn("text-sm font-bold tabular-nums", warn && "text-warning")}
-                          >
-                            {warn && (
-                              <AlertTriangle
-                                className="mr-1 inline size-3.5"
-                                aria-label="e'tibor"
-                              />
-                            )}
-                            {v}
-                          </span>
-                        </div>
-                      ))}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
+          {active === "quality" && <TeacherQuality />}
 
           {active === "academic" && (
             <div className="space-y-4">
@@ -249,36 +182,11 @@ export function ZavuchCabinet({ section = "home" }: { section?: ZavuchSection })
                   </button>
                 ))}
               </div>
-              {academicTab === "classes" && (
-                <Card>
-                  <CardHeader
-                    title={t.cabinet.academic}
-                    description="Sinflar bo'yicha o'rtacha ball"
-                  />
-                  <CardContent>
-                    <ul className="space-y-3">
-                      {byGrade.map((g) => (
-                        <li key={g.grade}>
-                          <div className="flex justify-between text-sm">
-                            <span className="font-semibold">
-                              {g.grade}{" "}
-                              <span className="text-xs font-normal text-muted-foreground">
-                                · {g.count} o&apos;quvchi
-                              </span>
-                            </span>
-                            <span className="font-bold tabular-nums">{g.avg}</span>
-                          </div>
-                          <div className="mt-1.5">
-                            <Bar value={g.avg} warn={g.avg < 70} />
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-              {academicTab === "tests" && <TopicStats />}
-              {academicTab === "ai" && <AiCenter students={students} hideIq />}
+              {academicTab === "classes" && <AcademicClasses />}
+              {/* Testlar nazorati: ro'yxat va mavzular statistikasi (haqiqiy API) */}
+              {academicTab === "tests" && <TestsManager />}
+              {/* AI Markaz (IQ'siz): IQ va xulq-atvorni server o'zi yashiradi */}
+              {academicTab === "ai" && <AnalysisOverview canAnalyze />}
             </div>
           )}
         </>

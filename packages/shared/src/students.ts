@@ -152,9 +152,12 @@ export type StudentListItem = {
   classId: string | null;
   className: string | null;
   subjects: StudentSubjectRef[];
-  /** Fanlar narxi yig'indisi (so'm) */
-  monthlyFee: number;
-  /** Joriy oy holati; oy uchun reja bo'lmasa null */
+  /** Fanlar narxi yig'indisi (so'm); null — bu rolga ko'rsatilmaydi (ustoz, psixolog va b.) */
+  monthlyFee: number | null;
+  /**
+   * Joriy oy holati; oy uchun reja bo'lmasa yoki rolga moliya ko'rsatilmasa (zavuch, ustoz,
+   * psixolog va b.) — null
+   */
   payment: PaymentStatus | null;
   parentsCount: number;
   dormRoom: string | null;
