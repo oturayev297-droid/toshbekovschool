@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
+import { lastDueMonth } from "../src/modules/finance/plans";
 import { currentMonth } from "../src/lib/scope";
 import { as, asUser, mkStudent, resetDb, type TestApp } from "./helpers";
 
@@ -9,12 +10,21 @@ beforeAll(async () => {
   app = await buildApp({ logger: false });
 });
 afterAll(async () => {
+  vi.useRealTimers();
   await app.close();
   await prisma.$disconnect();
 });
 
 const dir = () => as(app, "direktor");
+// Sana qotiriladi (faqat Date; taymerlar haqiqiy): natija test kuniga bog'liq bo'lmasin.
+// To'lov muddati (oyning 5-sanasi) oldidan va keyin ham tekshirish: TEST_NOW=2026-12-01T07:00:00Z
+vi.useFakeTimers({
+  toFake: ["Date"],
+  now: new Date(process.env.TEST_NOW || "2026-12-15T07:00:00Z"),
+});
 const MONTH = currentMonth();
+/** Joriy oy to'lov muddati o'tganmi (5-sanadan keyin) — qarz shunga qarab hisoblanadi */
+const DUE = lastDueMonth() === MONTH;
 
 /** Ikki oila: A oilasida Aziza (2 fan) va Kamron, B oilasida Bobur. Qo'shimcha fan — Kimyo. */
 async function fixture() {
@@ -156,6 +166,33 @@ describe("Moliya ko'rinishi: ro'yxat va profilda rolga qarab", () => {
       expect((await as(app, role).get("/api/students?payment=qarz")).statusCode).toBe(200);
   });
 
+  it("fan narxlari ham moliya: psixologga ro'yxat va profilda null, zavuchga ko'rinadi", async () => {
+    const p = pick(await as(app, "psixolog").get("/api/students"), f.aziza.id) as {
+      subjects: { price: number | null }[];
+    };
+    expect(p.subjects.map((x) => x.price)).toEqual([null, null]);
+    const pd = (await as(app, "psixolog").get(`/api/students/${f.aziza.id}`)).json();
+    expect(pd.subjects.every((x: { price: unknown }) => x.price === null)).toBe(true);
+    const z = pick(await as(app, "zavuch").get("/api/students"), f.aziza.id) as {
+      subjects: { price: number | null }[];
+    };
+    expect(z.subjects.map((x) => x.price)).toEqual([900_000, 900_000]);
+  });
+
+  it("lookups: psixolog filtrlari uchun oladi (narxsiz); zavuch — narx bilan; boshqalar → 403", async () => {
+    const ps = await as(app, "psixolog").get("/api/students/lookups");
+    expect(ps.statusCode).toBe(200);
+    expect(ps.json().classes.map((c: { name: string }) => c.name)).toEqual(["5-A", "9-A"]);
+    expect(ps.json().subjects.length).toBeGreaterThan(0);
+    expect(ps.json().subjects.every((x: { price: unknown }) => x.price === null)).toBe(true);
+    const z = await as(app, "zavuch").get("/api/students/lookups");
+    expect(z.json().subjects.find((x: { name: string }) => x.name === "English").price).toBe(
+      900_000,
+    );
+    for (const role of ["oqituvchi", "otaona", "oquvchi", "oshpaz", "tarbiyachi"] as const)
+      expect((await as(app, role).get("/api/students/lookups")).statusCode, role).toBe(403);
+  });
+
   it("moliya tabi: zavuch, psixolog, ustoz → 403", async () => {
     for (const role of ["zavuch", "psixolog", "oqituvchi"] as const)
       expect((await as(app, role).get(`/api/students/${f.aziza.id}/finance`)).statusCode).toBe(403);
@@ -219,7 +256,8 @@ describe("O'quvchi profili tablari", () => {
     });
     expect(r.json().subjects.map((s: { name: string }) => s.name)).toEqual(["English", "IT"]);
     const fin = await dir().get(`/api/students/${f.bobur.id}/finance`);
-    expect(fin.json()).toMatchObject({ monthlyFee: 1_650_000, debt: 950_000 });
+    // Bobur: joriy oy 850 000 (muddat o'tgan bo'lsa) + o'tgan oydan 100 000
+    expect(fin.json()).toMatchObject({ monthlyFee: 1_650_000, debt: DUE ? 950_000 : 100_000 });
     expect(fin.json().months).toHaveLength(2);
   });
 
@@ -514,8 +552,9 @@ describe("Direktor dashboard", () => {
       students: 2,
       staff: { teachers: 1, staff: 1, total: 2 },
       revenueMonth: 2_200_000,
-      // Kamron 500 000 + Bobur 850 000 + 100 000 (arxivlangan Aziza hisoblanmaydi)
-      debt: { amount: 1_450_000, students: 2 },
+      // Muddat o'tgan: Kamron 500 000 + Bobur 850 000 + 100 000 (arxivlangan Aziza hisoblanmaydi);
+      // muddatgacha (1–5 sana) faqat o'tgan oy qarzi: Bobur 100 000
+      debt: DUE ? { amount: 1_450_000, students: 2 } : { amount: 100_000, students: 1 },
       attendanceToday: expect.objectContaining({ percent: null, records: 0 }),
     });
   });

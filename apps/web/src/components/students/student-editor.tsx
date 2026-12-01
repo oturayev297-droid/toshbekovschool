@@ -303,9 +303,11 @@ export function StudentForm({
                           {on && <Check className="size-3" />}
                         </span>
                         <span className="min-w-0 flex-1 font-medium">{x.name}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                          {formatSom(x.price)}
-                        </span>
+                        {x.price !== null && (
+                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                            {formatSom(x.price)}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );

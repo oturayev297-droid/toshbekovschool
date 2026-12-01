@@ -77,10 +77,12 @@ export function financeView(role: Role | null): FinanceView {
 }
 
 function toListItem(s: ListRow, view: FinanceView): StudentListItem {
+  const prices = s.subjects.map((x) => x.subject.price);
+  // Fan narxlari ham moliya: ikkalasidan oylik summa chiqadi — "none" ko'rinishida yashiriladi
   const subjects = s.subjects.map((x) => ({
     id: x.subject.id,
     name: x.subject.name,
-    price: x.subject.price,
+    price: view === "none" ? null : x.subject.price,
   }));
   const planned = s.tuitionPlans[0]?.amount ?? null;
   const paid = s.payments.reduce((a, p) => a + p.amount, 0);
@@ -96,7 +98,7 @@ function toListItem(s: ListRow, view: FinanceView): StudentListItem {
     classId: s.classId,
     className: s.class ? `${s.class.grade}-${s.class.letter}` : null,
     subjects,
-    monthlyFee: view === "none" ? null : subjects.reduce((a, x) => a + x.price, 0),
+    monthlyFee: view === "none" ? null : prices.reduce((a, x) => a + x, 0),
     payment: view === "full" ? paymentStatus(planned, paid) : null,
     parentsCount: s._count.parents,
     dormRoom: s.dormRoom?.number ?? null,
@@ -208,33 +210,42 @@ export async function studentsRoutes(app: FastifyInstance) {
   });
 
   // --- Forma uchun tanlovlar: sinflar (daraja bilan), fanlar (guruh bilan), yotoqxona xonalari ---
-  app.get("/lookups", write, async (): Promise<StudentLookups> => {
-    const [classes, subjects, rooms] = await Promise.all([
-      prisma.schoolClass.findMany({ orderBy: [{ grade: "asc" }, { letter: "asc" }] }),
-      prisma.subject.findMany({ orderBy: { name: "asc" } }),
-      prisma.dormRoom.findMany({
-        orderBy: { number: "asc" },
-        include: { _count: { select: { students: { where: { archivedAt: null } } } } },
-      }),
-    ]);
-    return {
-      classes: classes.map((c) => ({ id: c.id, name: `${c.grade}-${c.letter}`, grade: c.grade })),
-      subjects: subjects.map((x) => ({
-        id: x.id,
-        name: x.name,
-        price: x.price,
-        active: x.active,
-        group: x.group,
-      })),
-      dormRooms: rooms.map((r) => ({
-        id: r.id,
-        number: r.number,
-        group: r.group,
-        capacity: r.capacity,
-        occupied: r._count.students,
-      })),
-    };
-  });
+  /**
+   * Forma va ro'yxat filtrlari uchun tanlovlar. Psixolog ham oladi (sinf/fan filtri), lekin
+   * fan narxlari moliya ko'rinishi bo'yicha: psixologga — null.
+   */
+  app.get(
+    "/lookups",
+    { preHandler: requireRole("direktor", "zavuch", "admin", "psixolog") },
+    async (req): Promise<StudentLookups> => {
+      const view = financeView(req.role);
+      const [classes, subjects, rooms] = await Promise.all([
+        prisma.schoolClass.findMany({ orderBy: [{ grade: "asc" }, { letter: "asc" }] }),
+        prisma.subject.findMany({ orderBy: { name: "asc" } }),
+        prisma.dormRoom.findMany({
+          orderBy: { number: "asc" },
+          include: { _count: { select: { students: { where: { archivedAt: null } } } } },
+        }),
+      ]);
+      return {
+        classes: classes.map((c) => ({ id: c.id, name: `${c.grade}-${c.letter}`, grade: c.grade })),
+        subjects: subjects.map((x) => ({
+          id: x.id,
+          name: x.name,
+          price: view === "none" ? null : x.price,
+          active: x.active,
+          group: x.group,
+        })),
+        dormRooms: rooms.map((r) => ({
+          id: r.id,
+          number: r.number,
+          group: r.group,
+          capacity: r.capacity,
+          occupied: r._count.students,
+        })),
+      };
+    },
+  );
 
   // --- Tasdiq navbati: direktor — hammasi; zavuch — o'zi yaratganlar ---
   const reviewWhere = async (req: Parameters<typeof currentUserId>[0]) =>

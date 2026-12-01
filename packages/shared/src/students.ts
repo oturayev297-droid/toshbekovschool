@@ -138,7 +138,8 @@ export const StudentListQuerySchema = z.object({
 });
 export type StudentListQuery = z.input<typeof StudentListQuerySchema>;
 
-export type StudentSubjectRef = { id: string; name: string; price: number };
+/** price — fan narxi; moliyani ko'rmaydigan rolga (ustoz, psixolog va b.) null */
+export type StudentSubjectRef = { id: string; name: string; price: number | null };
 
 export type StudentListItem = {
   id: string;
@@ -230,7 +231,8 @@ export type StudentLookups = {
   subjects: {
     id: string;
     name: string;
-    price: number;
+    /** Oylik narx; moliyani ko'rmaydigan rolga (psixolog) — null */
+    price: number | null;
     active: boolean;
     group: "asosiy" | "boshlangich";
   }[];
