@@ -137,8 +137,11 @@ function ParentsCard({
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState<{ value: TelegramCode; name: string } | null>(null);
   const [cred, setCred] = useState<{ value: TempCredentials; name: string } | null>(null);
+  // Ota-ona qidiruvi faqat bog'lash oynasi ochiq bo'lganda (xodim); ota-ona ko'rganda so'rov yo'q
   const candidates = useApi<Paged<ParentListItem>>(
-    `/api/parents?pageSize=50${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`,
+    manage && linking
+      ? `/api/parents?pageSize=50${search.trim() ? `&q=${encodeURIComponent(search.trim())}` : ""}`
+      : "",
   );
   const full = student.parents.length >= MAX_PARENTS;
 
@@ -489,9 +492,11 @@ function SubjectsTab({
                       )}
                     >
                       {x.name}
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatSom(x.price)}
-                      </span>
+                      {x.price !== null && (
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {formatSom(x.price)}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -534,15 +539,22 @@ function SubjectsTab({
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">{s.subjectSlot(i + 1)}</p>
                   <p className="font-semibold">{x.name}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">{formatSom(x.price)}</p>
+                  {x.price !== null && (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatSom(x.price)}
+                    </p>
+                  )}
                 </div>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-sm">
-          {s.monthlyFee}: <strong className="tabular-nums">{formatSom(student.monthlyFee)}</strong>
-        </p>
+        {student.monthlyFee !== null && (
+          <p className="text-sm">
+            {s.monthlyFee}:{" "}
+            <strong className="tabular-nums">{formatSom(student.monthlyFee)}</strong>
+          </p>
+        )}
       </CardContent>
     </Card>
   );

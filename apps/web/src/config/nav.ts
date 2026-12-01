@@ -86,6 +86,7 @@ export const accountantNav: NavItem[] = [
   { label: n.bFinance, href: "/buxgalter", icon: Banknote },
   { label: n.bTeachers, href: "/buxgalter/oqituvchilar", icon: Users },
   { label: n.bStaff, href: "/buxgalter/xodimlar", icon: BriefcaseBusiness },
+  { label: n.psStudents, href: "/buxgalter/oquvchilar", icon: GraduationCap },
   { label: n.profile, href: "/buxgalter/profil", icon: UserRound },
 ];
 

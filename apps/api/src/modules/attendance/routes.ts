@@ -79,19 +79,19 @@ async function lessonForAttendance(req: FastifyRequest, entryId: string) {
   return entry;
 }
 
-const emptyCounts = (): Record<AttendanceStatus, number> => ({
+export const emptyCounts = (): Record<AttendanceStatus, number> => ({
   keldi: 0,
   kechikdi: 0,
   kelmadi: 0,
   sababli: 0,
 });
-const percentOf = (c: Record<AttendanceStatus, number>) => {
+export const percentOf = (c: Record<AttendanceStatus, number>) => {
   const total = c.keldi + c.kechikdi + c.kelmadi + c.sababli;
   return total ? Math.round(((c.keldi + c.kechikdi) / total) * 1000) / 10 : null;
 };
 
 /** Oraliqdagi (bugungacha) har kun uchun: [sana, jadval kuni] */
-function datesInRange(from: string, to: string) {
+export function datesInRange(from: string, to: string) {
   const out: { date: string; day: number }[] = [];
   const last = to < tashkentToday() ? to : tashkentToday();
   for (let d = from; d <= last; d = addDays(d, 1)) {
@@ -105,7 +105,9 @@ function datesInRange(from: string, to: string) {
  * O'quvchisi bor darslar: sinfda shu fanni tanlagan (arxivlanmagan) o'quvchi bo'lmasa,
  * davomat qilib bo'lmaydi — nazorat hisobida (darslar soni, belgilanmaganlar) sanalmaydi.
  */
-async function lessonsWithStudents<T extends { classId: string; subjectId: string }>(entries: T[]) {
+export async function lessonsWithStudents<T extends { classId: string; subjectId: string }>(
+  entries: T[],
+) {
   const students = await prisma.student.findMany({
     where: { archivedAt: null, status: "faol", classId: { not: null } },
     select: { classId: true, subjects: { select: { subjectId: true } } },

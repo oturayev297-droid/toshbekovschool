@@ -244,3 +244,13 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 - 375×812 da tekshirildi (Playwright): direktor — Bosh sahifa, O'quvchilar, Moliya, Xodimlar, AI Markaz, Sozlamalar; zavuch — bosh sahifa, Jadval, Davomat, O'quvchilar, Sifat, Akademik, Profilim. Sahifa darajasida gorizontal aylantirish yo'q.
 - Tuzatildi: davomat jadvalida sinf nomi bo'linmaydi («10-A»); zavuch «E'tibor kerak» ro'yxatida ism kesilmaydi (sinf/fanlar ikkinchi qatorda); «Davomat belgilanmagan darslar» — mobilda ikki qatorli ko'rinish.
+
+## Bosqich 14 — Audit tuzatishlari (2026-12-01)
+
+- AI mentor sahifasi endi qulamaydi (yangi brauzerlarda `useEffect` Promise qaytargani tuzatildi).
+- Moliya ko'rinishi rolga qarab: oylik narx va to'lov holati — direktor, buxgalter, ota-ona; zavuch — faqat narx; ustoz, psixolog va boshqalar — hech biri. To'lov holati filtri ham faqat moliya huquqli rollarga (aks holda 403).
+- AI tahlil: taxminiy IQ va xulq-atvor faqat direktor va psixologga; zavuch va ustoz — ularsiz (tahlil yaratganda ham).
+- Zavuch: «O'qituvchilar sifati» (darslar, davomat belgilash foizi, testlar va o'rtacha ball), «Akademik holat» (sinflar o'rtachasi va davomati, «e'tibor kerak»), «Testlar nazorati» va «AI Markaz (IQ'siz)» — haqiqiy ma'lumot (`/api/academic/*`, faqat direktor va zavuch); production'da ochiq.
+- Buxgalter: «O'quvchilar» sahifasi (narx va to'lov holati bilan, profil → moliya). 9 ta yangi ruxsat/hisob testi.
+- №13: to'lov muddati testlari sanaga bog'liq emas (sana test ichida qotiriladi, `TEST_NOW` bilan o'zgartiriladi; 2026-12-01 va 2026-12-15 da tekshirildi).
+- №9: psixolog o'quvchilar filtrlari uchun `lookups` oladi (fan narxlarisiz); o'quvchi ro'yxati/profilida fan narxlari ham moliya ko'rinishi bo'yicha yashiriladi. №11: ota-ona bosh sahifasi `/api/parents` ga so'rov yubormaydi (ota-ona qidiruvi faqat bog'lash oynasida). 3 ta yangi ruxsat testi.

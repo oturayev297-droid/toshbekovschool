@@ -4,6 +4,7 @@ import type { Health } from "@toshbekov/shared";
 import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
+import { academicRoutes } from "./modules/academic/routes";
 import { attendanceRoutes } from "./modules/attendance/routes";
 import { authRoutes, type GoogleExchange } from "./modules/auth/routes";
 import { usersRoutes } from "./modules/users/routes";
@@ -109,6 +110,7 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(dashboardRoutes, { prefix: "/api/dashboard" });
   await app.register(timetableRoutes, { prefix: "/api/timetable" });
   await app.register(attendanceRoutes, { prefix: "/api" });
+  await app.register(academicRoutes, { prefix: "/api/academic" });
   await app.register(financeRoutes, { prefix: "/api/finance" });
   await app.register(peopleRoutes, { prefix: "/api" });
   await app.register(dormRoutes, { prefix: "/api/dorm" });

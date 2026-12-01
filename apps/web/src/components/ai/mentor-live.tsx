@@ -106,7 +106,11 @@ function Chat({
   useEffect(() => {
     if (q.data) setItems(q.data.items);
   }, [q.data]);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [items.length, mut.busy]);
+  // Effekt hech narsa qaytarmasin: yangi brauzerlarda scrollIntoView Promise qaytaradi va React
+  // uni tozalash funksiyasi deb chaqirib sahifani qulatardi
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [items.length, mut.busy]);
 
   async function send() {
     const v = text.trim();

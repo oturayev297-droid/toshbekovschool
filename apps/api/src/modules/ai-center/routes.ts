@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import {
   addDays,
   type AnalysisOverviewItem,
+  can,
+  type Role,
   type StudentAnalysis,
   StudentAnalysisSchema,
   type StudentAnalysisReport,
@@ -77,6 +79,18 @@ export async function collectInput(studentId: string): Promise<AnalysisInput> {
         }
       : null,
   };
+}
+
+/**
+ * Xodimga: taxminiy IQ va xulq-atvor tahlili faqat direktor va psixologga (RBAC "iq");
+ * zavuch, ustoz va boshqalar — ularsiz (AI Markaz «IQ'siz»).
+ */
+function forStaff(role: Role, a: StudentAnalysis): StudentAnalysisReport["analysis"] {
+  if (can(role, "iq", "read")) return a;
+  const rest: Partial<StudentAnalysis> = { ...a };
+  delete rest.behavior;
+  delete rest.iqEstimate;
+  return rest as StudentAnalysisReport["analysis"];
 }
 
 /** Ota-ona va o'quvchiga: xulq-atvor va taxminiy IQ ko'rsatilmaydi */
@@ -164,7 +178,7 @@ export async function aiCenterRoutes(app: FastifyInstance, opts: { analyzer: Ana
       studentId: id,
       createdAt: r.createdAt.toISOString(),
       audience: family ? "family" : "staff",
-      analysis: family ? forFamily(a.data) : a.data,
+      analysis: family ? forFamily(a.data) : forStaff(req.role!, a.data),
     };
   });
 
@@ -202,7 +216,7 @@ export async function aiCenterRoutes(app: FastifyInstance, opts: { analyzer: Ana
         studentId: id,
         createdAt: r.createdAt.toISOString(),
         audience: "staff",
-        analysis: result,
+        analysis: forStaff(req.role!, result),
       };
     },
   );

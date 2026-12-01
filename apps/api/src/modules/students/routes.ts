@@ -2,11 +2,13 @@ import type { FastifyInstance } from "fastify";
 import { Prisma } from "@prisma/client";
 import {
   ageFrom,
+  can,
   isPrimaryGrade,
   LinkParentSchema,
   MAX_PARENTS,
   type Paged,
   type PaymentStatus,
+  type Role,
   RejectSchema,
   ReviewQuerySchema,
   SetSubjectsSchema,
@@ -61,11 +63,26 @@ export function paymentStatus(planned: number | null, paid: number): PaymentStat
 
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
-function toListItem(s: ListRow): StudentListItem {
+/**
+ * O'quvchi ro'yxati/profilida moliya ko'rinishi (RBAC: PLAN 2-bo'lim):
+ * - "full" — moliyani o'qiy oladigan rollar (direktor, buxgalter, ota-ona — o'z farzandi);
+ * - "fee"  — zavuch: oylik narx (fanlar tanlovi uchun) ko'rinadi, to'lov holati yo'q;
+ * - "none" — ustoz, psixolog, tarbiyachi va boshqalar: na narx, na to'lov holati.
+ */
+export type FinanceView = "full" | "fee" | "none";
+export function financeView(role: Role | null): FinanceView {
+  if (!role) return "none";
+  if (can(role, "finance", "read")) return "full";
+  return role === "zavuch" ? "fee" : "none";
+}
+
+function toListItem(s: ListRow, view: FinanceView): StudentListItem {
+  const prices = s.subjects.map((x) => x.subject.price);
+  // Fan narxlari ham moliya: ikkalasidan oylik summa chiqadi — "none" ko'rinishida yashiriladi
   const subjects = s.subjects.map((x) => ({
     id: x.subject.id,
     name: x.subject.name,
-    price: x.subject.price,
+    price: view === "none" ? null : x.subject.price,
   }));
   const planned = s.tuitionPlans[0]?.amount ?? null;
   const paid = s.payments.reduce((a, p) => a + p.amount, 0);
@@ -81,8 +98,8 @@ function toListItem(s: ListRow): StudentListItem {
     classId: s.classId,
     className: s.class ? `${s.class.grade}-${s.class.letter}` : null,
     subjects,
-    monthlyFee: subjects.reduce((a, x) => a + x.price, 0),
-    payment: paymentStatus(planned, paid),
+    monthlyFee: view === "none" ? null : prices.reduce((a, x) => a + x, 0),
+    payment: view === "full" ? paymentStatus(planned, paid) : null,
     parentsCount: s._count.parents,
     dormRoom: s.dormRoom?.number ?? null,
     archived: s.archivedAt !== null,
@@ -159,6 +176,10 @@ export async function studentsRoutes(app: FastifyInstance) {
   // --- Ro'yxat: faqat FAOL (tasdiqlangan) o'quvchilar; qidiruv, filtrlar, sahifalash ---
   app.get("/", async (req): Promise<Paged<StudentListItem>> => {
     const q = StudentListQuerySchema.parse(req.query);
+    const view = financeView(req.role);
+    // To'lov holati bo'yicha filtr ham ma'lumot beradi — faqat moliyani ko'radigan rollarga
+    if (q.payment && view !== "full")
+      throw new AppError("FORBIDDEN", "To'lov holati bo'yicha filtr uchun ruxsatingiz yo'q");
     const scope = await studentScope(req, "students");
     const month = currentMonth();
     const where: Prisma.StudentWhereInput = {
@@ -177,7 +198,7 @@ export async function studentsRoutes(app: FastifyInstance) {
       orderBy: { fullName: "asc" },
     });
     // To'lov holati hisoblanadigan qiymat: filtr va sahifalash xotirada (maktab hajmi — yuzlab)
-    let items = rows.map(toListItem);
+    let items = rows.map((r) => toListItem(r, view));
     if (q.payment) items = items.filter((s) => s.payment === q.payment);
     const start = (q.page - 1) * q.pageSize;
     return {
@@ -189,33 +210,42 @@ export async function studentsRoutes(app: FastifyInstance) {
   });
 
   // --- Forma uchun tanlovlar: sinflar (daraja bilan), fanlar (guruh bilan), yotoqxona xonalari ---
-  app.get("/lookups", write, async (): Promise<StudentLookups> => {
-    const [classes, subjects, rooms] = await Promise.all([
-      prisma.schoolClass.findMany({ orderBy: [{ grade: "asc" }, { letter: "asc" }] }),
-      prisma.subject.findMany({ orderBy: { name: "asc" } }),
-      prisma.dormRoom.findMany({
-        orderBy: { number: "asc" },
-        include: { _count: { select: { students: { where: { archivedAt: null } } } } },
-      }),
-    ]);
-    return {
-      classes: classes.map((c) => ({ id: c.id, name: `${c.grade}-${c.letter}`, grade: c.grade })),
-      subjects: subjects.map((x) => ({
-        id: x.id,
-        name: x.name,
-        price: x.price,
-        active: x.active,
-        group: x.group,
-      })),
-      dormRooms: rooms.map((r) => ({
-        id: r.id,
-        number: r.number,
-        group: r.group,
-        capacity: r.capacity,
-        occupied: r._count.students,
-      })),
-    };
-  });
+  /**
+   * Forma va ro'yxat filtrlari uchun tanlovlar. Psixolog ham oladi (sinf/fan filtri), lekin
+   * fan narxlari moliya ko'rinishi bo'yicha: psixologga — null.
+   */
+  app.get(
+    "/lookups",
+    { preHandler: requireRole("direktor", "zavuch", "admin", "psixolog") },
+    async (req): Promise<StudentLookups> => {
+      const view = financeView(req.role);
+      const [classes, subjects, rooms] = await Promise.all([
+        prisma.schoolClass.findMany({ orderBy: [{ grade: "asc" }, { letter: "asc" }] }),
+        prisma.subject.findMany({ orderBy: { name: "asc" } }),
+        prisma.dormRoom.findMany({
+          orderBy: { number: "asc" },
+          include: { _count: { select: { students: { where: { archivedAt: null } } } } },
+        }),
+      ]);
+      return {
+        classes: classes.map((c) => ({ id: c.id, name: `${c.grade}-${c.letter}`, grade: c.grade })),
+        subjects: subjects.map((x) => ({
+          id: x.id,
+          name: x.name,
+          price: view === "none" ? null : x.price,
+          active: x.active,
+          group: x.group,
+        })),
+        dormRooms: rooms.map((r) => ({
+          id: r.id,
+          number: r.number,
+          group: r.group,
+          capacity: r.capacity,
+          occupied: r._count.students,
+        })),
+      };
+    },
+  );
 
   // --- Tasdiq navbati: direktor — hammasi; zavuch — o'zi yaratganlar ---
   const reviewWhere = async (req: Parameters<typeof currentUserId>[0]) =>
@@ -304,7 +334,7 @@ export async function studentsRoutes(app: FastifyInstance) {
       },
     });
     return {
-      ...toListItem(s),
+      ...toListItem(s, financeView(req.role)),
       birthDate: iso(s.birthDate),
       enrolledAt: s.enrolledAt.toISOString().slice(0, 10),
       dormRoomId: s.dormRoomId,

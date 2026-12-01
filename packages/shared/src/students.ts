@@ -138,7 +138,8 @@ export const StudentListQuerySchema = z.object({
 });
 export type StudentListQuery = z.input<typeof StudentListQuerySchema>;
 
-export type StudentSubjectRef = { id: string; name: string; price: number };
+/** price — fan narxi; moliyani ko'rmaydigan rolga (ustoz, psixolog va b.) null */
+export type StudentSubjectRef = { id: string; name: string; price: number | null };
 
 export type StudentListItem = {
   id: string;
@@ -152,9 +153,12 @@ export type StudentListItem = {
   classId: string | null;
   className: string | null;
   subjects: StudentSubjectRef[];
-  /** Fanlar narxi yig'indisi (so'm) */
-  monthlyFee: number;
-  /** Joriy oy holati; oy uchun reja bo'lmasa null */
+  /** Fanlar narxi yig'indisi (so'm); null — bu rolga ko'rsatilmaydi (ustoz, psixolog va b.) */
+  monthlyFee: number | null;
+  /**
+   * Joriy oy holati; oy uchun reja bo'lmasa yoki rolga moliya ko'rsatilmasa (zavuch, ustoz,
+   * psixolog va b.) — null
+   */
   payment: PaymentStatus | null;
   parentsCount: number;
   dormRoom: string | null;
@@ -227,7 +231,8 @@ export type StudentLookups = {
   subjects: {
     id: string;
     name: string;
-    price: number;
+    /** Oylik narx; moliyani ko'rmaydigan rolga (psixolog) — null */
+    price: number | null;
     active: boolean;
     group: "asosiy" | "boshlangich";
   }[];

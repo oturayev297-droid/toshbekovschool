@@ -122,4 +122,33 @@ describe("AI Markaz", () => {
       (await as(app, "direktor").get(`/api/ai-center/students/${f.ali.id}`)).json(),
     ).toBeNull();
   });
+
+  it("IQ va xulq-atvor faqat direktor va psixologga; zavuch — IQ'siz (yaratganda ham); oshpaz 403", async () => {
+    // Zavuch tahlil yaratadi — javobda ham IQ/xulq-atvor yo'q
+    const z = await as(app, "zavuch").post(`/api/ai-center/students/${f.ali.id}/analyze`, {});
+    expect(z.statusCode).toBe(200);
+    expect(z.json().analysis.iqEstimate).toBeUndefined();
+    expect(z.json().analysis.behavior).toBeUndefined();
+    expect(z.json().analysis.summary).toBeTruthy();
+
+    for (const role of ["direktor", "psixolog"] as const) {
+      const r = await as(app, role).get(`/api/ai-center/students/${f.ali.id}`);
+      expect(r.statusCode).toBe(200);
+      expect(r.json().analysis.iqEstimate.value).toBe(105);
+      expect(r.json().analysis.behavior).toBeTruthy();
+    }
+    const zr = await as(app, "zavuch").get(`/api/ai-center/students/${f.ali.id}`);
+    expect(zr.statusCode).toBe(200);
+    expect(zr.json().analysis.iqEstimate).toBeUndefined();
+    expect(zr.json().analysis.behavior).toBeUndefined();
+    expect(zr.json().analysis.weeklyPlan).toHaveLength(1);
+    expect(JSON.stringify(zr.json())).not.toContain("iqEstimate");
+
+    expect((await as(app, "oshpaz").get(`/api/ai-center/students/${f.ali.id}`)).statusCode).toBe(
+      403,
+    );
+    expect((await as(app, "admin").get(`/api/ai-center/students/${f.ali.id}`)).statusCode).toBe(
+      403,
+    );
+  });
 });

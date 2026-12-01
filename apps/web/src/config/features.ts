@@ -23,6 +23,8 @@ export const LIVE_ROUTES = [
   "/zavuch/oquvchilar",
   "/zavuch/jadval",
   "/zavuch/davomat",
+  "/zavuch/sifat",
+  "/zavuch/akademik",
   "/oqituvchi",
   "/oqituvchi/guruhlar",
   "/oqituvchi/davomat",

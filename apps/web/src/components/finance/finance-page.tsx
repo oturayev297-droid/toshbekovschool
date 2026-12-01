@@ -697,13 +697,15 @@ export function PaymentDialog({
                           aria-selected={false}
                           className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
                           onClick={() => {
-                            setPicked({ id: s.id, fullName: s.fullName, monthlyFee: s.monthlyFee });
-                            setAmount(String(s.monthlyFee));
+                            // To'lov oynasi faqat moliya huquqli rollarda — narx doim keladi
+                            const fee = s.monthlyFee ?? 0;
+                            setPicked({ id: s.id, fullName: s.fullName, monthlyFee: fee });
+                            setAmount(String(fee));
                           }}
                         >
                           <span className="font-medium">{s.fullName}</span>
                           <span className="text-xs text-muted-foreground">
-                            {s.className ?? "—"} · {formatSom(s.monthlyFee)}
+                            {s.className ?? "—"} · {formatSom(s.monthlyFee ?? 0)}
                           </span>
                         </button>
                       </li>
