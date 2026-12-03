@@ -94,7 +94,8 @@ export async function testsRoutes(app: FastifyInstance) {
     const { subjectId } = ListQuery.parse(req.query);
     const where: Prisma.TestWhereInput =
       a.kind === "student"
-        ? { published: true, subjectId: { in: a.subjectIds } }
+        ? // Savolsiz test o'quvchiga ko'rsatilmaydi (topshirsa 0% chiqib qolardi)
+          { published: true, subjectId: { in: a.subjectIds }, questions: { some: {} } }
         : a.kind === "teacher"
           ? { subjectId: a.subjectId }
           : subjectId
@@ -353,7 +354,8 @@ export async function testsRoutes(app: FastifyInstance) {
       where: { id },
       include: { subject: true, teacher: true, questions: true },
     });
-    if (!t || !t.published || !a.subjectIds.includes(t.subjectId)) throw notFound("Test");
+    if (!t || !t.published || !a.subjectIds.includes(t.subjectId) || !t.questions.length)
+      throw notFound("Test");
     let attempt = await prisma.testAttempt.findFirst({
       where: { testId: id, studentId: a.studentId },
     });

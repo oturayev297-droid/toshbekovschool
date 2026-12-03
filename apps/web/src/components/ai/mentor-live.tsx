@@ -10,6 +10,7 @@ import { Input, Label } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
+import { RichText } from "@/components/ai/rich-text";
 import { cn } from "@/lib/utils";
 
 const m = t.mentorLive;
@@ -168,7 +169,7 @@ function Chat({
                   <span className="sr-only">
                     {x.sender === "student" ? m.you : m.mentor(subject)}:{" "}
                   </span>
-                  {x.text}
+                  <RichText text={x.text} />
                 </div>
               </li>
             ))}
@@ -395,7 +396,7 @@ function ConversationView({
                     <span className="text-xs font-semibold text-muted-foreground">
                       {x.sender === "student" ? student?.name : m.mentor(c.subject)}:{" "}
                     </span>
-                    {x.text}
+                    <RichText text={x.text} />
                   </li>
                 ))}
               </ul>
@@ -435,7 +436,7 @@ export function StudentMentorConversations({ studentId }: { studentId: string })
                       x.sender === "student" ? "bg-surface-soft/60" : "bg-muted",
                     )}
                   >
-                    {x.text}
+                    <RichText text={x.text} />
                   </li>
                 ))}
               </ul>

@@ -16,7 +16,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import type { MyProfile, SalaryHistoryItem, TeacherGroup } from "@toshbekov/shared";
+import type { MyProfile, SalaryHistoryItem, TelegramCode, TeacherGroup } from "@toshbekov/shared";
 import { FieldError, LoadState, useMutation } from "@/components/api/api-state";
 import { monthLabel } from "@/components/finance/finance-page";
 import { useParent } from "@/components/parent/parent-shell";
@@ -29,6 +29,11 @@ import { api, useApi } from "@/lib/api";
 import { formatSom, initials } from "@/lib/format";
 import { loadSession } from "@/lib/role";
 import { TelegramUnlinkButton } from "@/components/telegram/telegram-unlink-button";
+import {
+  formatUntil,
+  openTelegramWindow,
+  TelegramCodeModal,
+} from "@/components/telegram/telegram-link-modal";
 
 const p = t.profile;
 
@@ -242,14 +247,53 @@ function PersonalCard({ me, reload }: { me: MyProfile; reload: () => void }) {
   );
 }
 
+/** Ota-ona: o'zi Telegram ulash (bir martalik havola + QR, PLAN 3.9 «profildan kod») */
+function SelfTelegramLink({ me, onDone }: { me: MyProfile; onDone: () => void }) {
+  const [code, setCode] = useState<TelegramCode | null>(null);
+  const m = useMutation();
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={m.busy}
+        onClick={async () => {
+          // Telegram oynasi bosish paytida ochiladi (brauzer bloklamasligi uchun)
+          const win = openTelegramWindow();
+          const res = await m.run(
+            () => api<TelegramCode>("/api/auth/telegram/code", { method: "POST", body: {} }),
+            t.telegramLink.ready,
+          );
+          win.go(res.ok && res.data ? res.data.link : null);
+          if (res.ok && res.data) setCode(res.data);
+        }}
+      >
+        <Send /> {t.telegramLink.title}
+      </Button>
+      <TelegramCodeModal
+        code={code}
+        name={me.fullName}
+        hint={code ? t.telegramLink.until(formatUntil(code.expiresAt)) : undefined}
+        onClose={() => {
+          setCode(null);
+          onDone();
+        }}
+      />
+    </>
+  );
+}
+
 /** Parol va Telegram holati */
 function SecurityCard({
   me,
   telegramHint,
+  selfLink,
   reload,
 }: {
   me: MyProfile;
   telegramHint?: string;
+  /** Ota-ona: «Telegram ulash» tugmasi */
+  selfLink?: boolean;
   reload: () => void;
 }) {
   return (
@@ -267,7 +311,10 @@ function SecurityCard({
           </Row>
           <Row icon={Send} label={p.telegram}>
             <span className="flex flex-wrap items-center gap-2">
-              <Badge variant={me.telegramLinked ? "success" : "warning"}>
+              <Badge
+                variant={me.telegramLinked ? "success" : "warning"}
+                className="whitespace-normal"
+              >
                 {me.telegramLinked ? p.telegramYes : p.telegramNo}
               </Badge>
               {me.telegramLinked && (
@@ -277,6 +324,7 @@ function SecurityCard({
                   onDone={reload}
                 />
               )}
+              {!me.telegramLinked && selfLink && <SelfTelegramLink me={me} onDone={reload} />}
             </span>
             {!me.telegramLinked && telegramHint && (
               <span className="mt-1 block text-xs font-normal text-muted-foreground">
@@ -484,7 +532,7 @@ export function ParentProfile() {
               )}
             </CardContent>
           </Card>
-          <SecurityCard me={me} reload={reload} telegramHint={p.telegramHowParent} />
+          <SecurityCard me={me} reload={reload} selfLink telegramHint={p.telegramHowParent} />
           <PersonalCard me={me} reload={reload} />
         </>
       )}

@@ -33,6 +33,31 @@ const CODE_TTL_MS = 24 * 3600 * 1000;
 const newCode = () =>
   Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
+/**
+ * Ota-onaga Telegram ulanish kodi (24 soat, bir marta): yangi kod eskisini bekor qiladi.
+ * Xodim (ota-onalar ro'yxati) va ota-onaning o'zi (Profilim) shu funksiyadan foydalanadi.
+ * Kod logga yozilmaydi.
+ */
+export async function issueParentCode(id: string): Promise<TelegramCode> {
+  const parent = await prisma.parent.findUnique({ where: { id } });
+  if (!parent) throw notFound("Ota-ona");
+  if (parent.telegramLinked) throw conflict(`${parent.fullName} Telegramga allaqachon ulangan`);
+  const expiresAt = new Date(Date.now() + CODE_TTL_MS);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = newCode();
+    try {
+      await prisma.parent.update({
+        where: { id },
+        data: { telegramCode: code, telegramCodeExpiresAt: expiresAt },
+      });
+      return { code, expiresAt: expiresAt.toISOString(), link: botLink(code) };
+    } catch (e) {
+      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
+    }
+  }
+  throw new AppError("INTERNAL", "Kod yaratib bo'lmadi, qayta urinib ko'ring");
+}
+
 const phoneTaken = () => conflict("Bu telefon raqamli ota-ona allaqachon bor");
 
 export async function parentsRoutes(app: FastifyInstance) {
@@ -118,24 +143,9 @@ export async function parentsRoutes(app: FastifyInstance) {
    */
   app.post("/:id/telegram-code", write, async (req, reply): Promise<TelegramCode> => {
     const { id } = IdParams.parse(req.params);
-    const parent = await prisma.parent.findUnique({ where: { id } });
-    if (!parent) throw notFound("Ota-ona");
-    if (parent.telegramLinked) throw conflict(`${parent.fullName} Telegramga allaqachon ulangan`);
-    const expiresAt = new Date(Date.now() + CODE_TTL_MS);
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const code = newCode();
-      try {
-        await prisma.parent.update({
-          where: { id },
-          data: { telegramCode: code, telegramCodeExpiresAt: expiresAt },
-        });
-        reply.code(201);
-        return { code, expiresAt: expiresAt.toISOString(), link: botLink(code) };
-      } catch (e) {
-        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
-      }
-    }
-    throw new AppError("INTERNAL", "Kod yaratib bo'lmadi, qayta urinib ko'ring");
+    const res = await issueParentCode(id);
+    reply.code(201);
+    return res;
   });
 
   /** Ota-ona Telegramini uzish (xodim): navbatdagi xabarlar bekor, kod ham bekor; audit */

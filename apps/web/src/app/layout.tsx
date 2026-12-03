@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Manrope } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
+import { UzValidation } from "@/components/ui/uz-validation";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="uz" className={manrope.variable}>
       <body className="font-sans">
+        <UzValidation />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

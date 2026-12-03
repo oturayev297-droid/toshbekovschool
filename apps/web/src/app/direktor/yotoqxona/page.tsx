@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <>
       <DormBoardView title={t.dormLive.title} />
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid gap-6 xl:grid-cols-2 *:min-w-0">
         <ShiftsView editable />
         <MessagesJournal />
       </div>
