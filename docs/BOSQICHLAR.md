@@ -198,4 +198,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 11 — AI Markaz | `bosqich-11-ai-markaz` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
 | 12 — AI Xodim va hisobotlar | `bosqich-12-hisobotlar` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
 | 13 — Mustahkamlash | `bosqich-13-mustahkamlash` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
-| 15 — Barcha rollar sinovi | `bosqich-15-rollar-sinov` | branch tayyor (2026-12-04), merge qilinmagan — egasi ko'rib chiqadi |
+| 15 — Barcha rollar sinovi | `bosqich-15-rollar-sinov` | main ga merge (2026-12-04, teg `zaxira-bosqich-15`), production'da |
+| 16 — O'quv xonalari | `bosqich-16-oquv-xonalari` | branch tayyor (2026-12-04), merge qilinmagan — egasi ko'rib chiqadi |

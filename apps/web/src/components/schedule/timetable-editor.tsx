@@ -309,6 +309,9 @@ export function TimetableEditor() {
               ))}
             </Select>
             <FieldError msg={fieldErrors.roomId} />
+            {lookups.data && !lookups.data.rooms.length && (
+              <p className="mt-1 text-xs text-muted-foreground">{s.noRooms}</p>
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             {editing &&

@@ -60,6 +60,22 @@ export const SubjectSchema = z.object({
 });
 export type Subject = z.infer<typeof SubjectSchema>;
 
+// --- O'quv xonalari (dars jadvali uchun) ---
+export const ClassroomInputSchema = z.object({
+  name: z
+    .string({ required_error: "Xona nomini kiriting" })
+    .trim()
+    .min(1, "Xona nomini kiriting")
+    .max(40, "Xona nomi 40 belgidan oshmasin"),
+});
+export type ClassroomInput = z.infer<typeof ClassroomInputSchema>;
+export const ClassroomSchema = ClassroomInputSchema.extend({
+  id: z.string(),
+  /** Jadvaldagi darslar soni (bor bo'lsa o'chirib bo'lmaydi) */
+  lessonCount: z.number().int(),
+});
+export type Classroom = z.infer<typeof ClassroomSchema>;
+
 // --- Yotoqxona xonalari ---
 export const DormGroupSchema = z.enum(["qiz", "ogil"]);
 export type DormGroup = z.infer<typeof DormGroupSchema>;
