@@ -54,6 +54,9 @@ export type WeekMenu = {
 
 export type MenuWeekSummary = { weekStart: string; days: number; sentDays: number };
 
+/** Yuborishdan oldingi tasdiq uchun: menyu kimga ketadi (faol farzandi bor ota-onalar) */
+export type MenuRecipients = { linked: number; notLinked: number };
+
 const DAY_NAMES = [
   "Dushanba",
   "Seshanba",

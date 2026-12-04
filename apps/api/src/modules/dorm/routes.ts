@@ -155,17 +155,19 @@ export async function dormRoutes(app: FastifyInstance) {
         create: { ...patch, studentId: student.id, date },
         update: patch,
       });
-      const queued =
+      const morning =
         data.action === "turdi" || data.action === "darsga"
           ? await scheduleMorning(tx, [log.id])
-          : 0;
-      return { log, queued };
+          : { queued: 0, notLinked: 0 };
+      return { log, ...morning };
     });
+    // undoUntil — faqat haqiqatan ketadigan (Telegramga ulangan ota-onaga) xabar bo'lsa
     return {
       studentId: student.id,
       action: data.action,
       time,
       queued: result.queued,
+      notLinked: result.notLinked,
       undoUntil:
         result.queued > 0 ? new Date(Date.now() + settings.undoSeconds * 1000).toISOString() : null,
     };

@@ -50,6 +50,13 @@ export function DormBoardView({ title }: { title: string }) {
   const [undo, setUndo] = useState<{ studentId: string; action: DormAction; until: number } | null>(
     null,
   );
+  // Ota-ona Telegramga ulanmagan: xabar ketmaydi — tarbiyachiga shu aytiladi (bekor qilish oynasisiz)
+  const [notLinkedFor, setNotLinkedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notLinkedFor) return;
+    const id = setTimeout(() => setNotLinkedFor(null), 6000);
+    return () => clearTimeout(id);
+  }, [notLinkedFor]);
   const [, tick] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => {
@@ -67,7 +74,7 @@ export function DormBoardView({ title }: { title: string }) {
   async function mark(s: DormBoardStudent, action: DormAction, extra?: object) {
     const r = await m.run(
       () =>
-        api<{ queued: number; undoUntil: string | null }>("/api/dorm/mark", {
+        api<{ queued: number; notLinked: number; undoUntil: string | null }>("/api/dorm/mark", {
           method: "POST",
           body: { studentId: s.id, action, ...extra },
         }),
@@ -77,7 +84,11 @@ export function DormBoardView({ title }: { title: string }) {
     void q.reload();
     if (r.data?.undoUntil) {
       const until = new Date(r.data.undoUntil).getTime();
+      setNotLinkedFor(null);
       setUndo({ studentId: s.id, action, until });
+    } else if (r.data && r.data.notLinked > 0) {
+      setUndo(null);
+      setNotLinkedFor(s.fullName);
     }
   }
 
@@ -162,6 +173,14 @@ export function DormBoardView({ title }: { title: string }) {
         ))}
       </div>
 
+      {notLinkedFor && (
+        <div
+          role="status"
+          className="sticky top-2 z-10 mb-4 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm font-medium text-warning shadow-sm"
+        >
+          {d.notLinkedNotice(notLinkedFor)}
+        </div>
+      )}
       {undo && secondsLeft > 0 && (
         <div
           role="status"

@@ -115,7 +115,9 @@ describe("Tarbiyachi belgilari va ertalabgi xabar", () => {
       action: "darsga",
       time: "08:00",
     });
-    expect(r2.json().queued).toBe(2);
+    // 2 ota-ona: biri ulangan (ketadi), biri ulanmagan (ketmaydi — UI shuni aytadi)
+    expect(r2.json()).toMatchObject({ queued: 1, notLinked: 1 });
+    expect(r2.json().undoUntil).toBeTruthy();
     const logs = await prisma.notificationLog.findMany({ orderBy: { status: "asc" } });
     expect(logs).toHaveLength(2);
     expect(logs.map((l) => [l.status, l.error])).toEqual([
@@ -128,6 +130,19 @@ describe("Tarbiyachi belgilari va ertalabgi xabar", () => {
     // Qayta belgilash ikkinchi xabar yaratmaydi
     await tutor().post("/api/dorm/mark", { studentId: f.ali.id, action: "darsga", time: "08:05" });
     expect(await prisma.notificationLog.count()).toBe(2);
+  });
+
+  it("ota-onalarning hech biri Telegramga ulanmagan — queued 0, bekor qilish oynasi yo'q", async () => {
+    await prisma.studentParent.deleteMany({ where: { parentId: f.linked.id } });
+    await tutor().post("/api/dorm/mark", { studentId: f.ali.id, action: "turdi", time: "06:30" });
+    const r = await tutor().post("/api/dorm/mark", {
+      studentId: f.ali.id,
+      action: "darsga",
+      time: "08:00",
+    });
+    expect(r.json()).toMatchObject({ queued: 0, notLinked: 1, undoUntil: null });
+    const logs = await prisma.notificationLog.findMany();
+    expect(logs.map((l) => [l.status, l.error])).toEqual([["xato", "Telegram ulanmagan"]]);
   });
 
   it("bekor qilish oynasida bekor qilinsa — xabar ketmaydi, jurnalda 'bekor'", async () => {

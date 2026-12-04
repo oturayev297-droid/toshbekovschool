@@ -267,3 +267,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Production sinovida topildi: dars jadvali har bir darsga o'quv xonasini talab qiladi, lekin xona qo'shish imkoni yo'q edi (xonalar faqat namunaviy ma'lumotda) — production'da birorta dars, demak davomat ham kiritib bo'lmasdi.
 - Sozlamalar → Sinflar: «O'quv xonalari» kartasi — qo'shish (nom, katta-kichik harf farqsiz takror → 409), o'chirish (jadvalda darsi bor xona o'chirilmaydi). API: `GET/POST /api/settings/classrooms`, `DELETE /api/settings/classrooms/:id` (faqat sozlamalar huquqi — direktor), audit yoziladi.
 - Dars jadvali oynasida xona bo'lmasa — qayerdan qo'shish kerakligi yoziladi. 3 ta yangi avtotest (jami 202).
+
+## Bosqich 17 — Ommaviy yuborishdan oldin tasdiq (2026-12-04)
+
+- Umumiy `ConfirmSend` oynasi: nechta kishi xabar oladi, nechtasi Telegramga ulanmagan, «Yuborilgan xabarni qaytarib bo'lmaydi» ogohlantirishi, «Bekor qilish». Oluvchi 0 bo'lsa — yuborish tugmasi o'chiq.
+- Oshxona: «Haftani yuborish» va kunlik «Yuborish» endi tasdiq so'raydi (`GET /api/kitchen/menu/recipients`). AI Xodim: «Hisobotni hozir tuzish» — nechta direktorga ketishi bilan tasdiq (`GET /api/reports/recipients`); ulangan direktor bo'lmasa hisobot baribir tuziladi.
+- Yotoqxona «Turdi/Darsga»: «xabar ketadi · Bekor qilish» faqat Telegramga ulangan ota-ona bo'lsa; aks holda «ota-ona Telegramga ulanmagan — xabar ketmaydi» (API `queued` endi faqat ketadigan xabarlarni sanaydi, `notLinked` qo'shildi).
+- Boshqa ommaviy yuborish UI'da yo'q: haftalik ota-ona xabari va davriy hisobotlar — faqat jadval bo'yicha; qarzdorlik eslatmasi hali yo'q. 2 ta yangi avtotest (jami 204).

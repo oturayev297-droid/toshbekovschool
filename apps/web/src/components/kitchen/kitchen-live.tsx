@@ -7,12 +7,14 @@ import {
   MENU_SEND_TIME,
   type MealKey,
   type MenuDay,
+  type MenuRecipients,
   type MenuWeekSummary,
   type WeekMenu,
 } from "@toshbekov/shared";
 import { LoadState, useMutation } from "@/components/api/api-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmSend } from "@/components/ui/confirm-send";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/form";
@@ -82,6 +84,21 @@ export function MenuEditor() {
   const m = useMutation();
   const { push } = useToast();
   const [sending, setSending] = useState(false);
+  // Tasdiq oynasi: qaysi kun (undefined — butun hafta) va oluvchilar soni
+  const [ask, setAsk] = useState<{ day?: number } | null>(null);
+  const [recipients, setRecipients] = useState<MenuRecipients | null>(null);
+  const [recipientsError, setRecipientsError] = useState<string | null>(null);
+
+  async function openAsk(day?: number) {
+    setAsk({ day });
+    setRecipients(null);
+    setRecipientsError(null);
+    try {
+      setRecipients(await api<MenuRecipients>("/api/kitchen/menu/recipients"));
+    } catch (e) {
+      setRecipientsError(e instanceof ApiRequestError ? e.message : t.api.unknown);
+    }
+  }
 
   useEffect(() => {
     if (!q.data) return;
@@ -122,6 +139,7 @@ export function MenuEditor() {
         body: { weekStart: week, ...(day === undefined ? {} : { day }) },
       });
       push({ kind: "success", title: k.sentResult(r.sent, r.notLinked) });
+      setAsk(null);
       void q.reload();
       void archive.reload();
     } catch (e) {
@@ -138,7 +156,7 @@ export function MenuEditor() {
         description={k.description}
         actions={
           <>
-            <Button variant="outline" disabled={m.busy || sending} onClick={() => void send()}>
+            <Button variant="outline" disabled={m.busy || sending} onClick={() => void openAsk()}>
               <Send /> {k.sendWeek}
             </Button>
             <Button disabled={m.busy} onClick={() => void save()}>
@@ -146,6 +164,23 @@ export function MenuEditor() {
             </Button>
           </>
         }
+      />
+      <ConfirmSend
+        open={!!ask}
+        onOpenChange={(v) => !v && setAsk(null)}
+        title={ask?.day === undefined ? k.confirmWeekTitle : k.confirmDayTitle}
+        summary={
+          ask?.day === undefined
+            ? k.confirmWeek(label(week), label(shift(week, 6)))
+            : k.confirmDay(k.days[ask.day], label(shift(week, ask.day)))
+        }
+        recipients={recipients && { count: recipients.linked, label: k.parentsUnit }}
+        notLinked={recipients?.notLinked}
+        loading={!!ask && !recipients && !recipientsError}
+        error={recipientsError}
+        busy={sending}
+        confirmLabel={k.confirmSend}
+        onConfirm={() => void send(ask?.day)}
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <WeekNav week={week} setWeek={setWeek} />
@@ -176,7 +211,7 @@ export function MenuEditor() {
                         size="sm"
                         variant="outline"
                         disabled={m.busy || sending || !filled(i)}
-                        onClick={() => void send(i)}
+                        onClick={() => void openAsk(i)}
                       >
                         <Send /> {k.sendDay}
                       </Button>

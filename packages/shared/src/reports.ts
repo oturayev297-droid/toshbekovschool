@@ -7,6 +7,9 @@ export const ReportGenerateSchema = z.object({
   kind: z.enum(REPORT_KINDS, { errorMap: () => ({ message: "Hisobot turi noto'g'ri" }) }),
 });
 
+/** Hisobot tuzilgach Telegramga yuboriladigan direktorlar soni (tasdiq oynasi uchun) */
+export type ReportRecipients = { directors: number };
+
 export type AnomalySeverity = "yuqori" | "orta" | "past";
 export type Anomaly = { severity: AnomalySeverity; text: string };
 
