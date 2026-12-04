@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import {
+  type Classroom,
+  ClassroomInputSchema,
   type DormRoom,
   DormRoomInputSchema,
   DormRoomUpdateSchema,
@@ -14,6 +16,7 @@ import {
 } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
+import { audit } from "../../lib/audit";
 import { requirePermission } from "../../lib/auth";
 import { conflict, notFound } from "../../lib/errors";
 
@@ -187,6 +190,44 @@ export async function settingsRoutes(app: FastifyInstance) {
         `«${row.name}» faniga o'qituvchi, dars jadvali yoki testlar bog'langan — o'chirish o'rniga nofaol qiling`,
       );
     await prisma.subject.delete({ where: { id } });
+    return reply.code(204).send();
+  });
+
+  // --- O'quv xonalari (dars jadvali shu xonalardan tanlaydi) ---
+
+  const classroomInclude = { _count: { select: { timetable: true } } } as const;
+  const toClassroom = (r: {
+    id: string;
+    name: string;
+    _count: { timetable: number };
+  }): Classroom => ({ id: r.id, name: r.name, lessonCount: r._count.timetable });
+
+  app.get("/classrooms", read, async (): Promise<ListResponse<Classroom>> => {
+    const rows = await prisma.room.findMany({ orderBy: { name: "asc" }, include: classroomInclude });
+    return { items: rows.map(toClassroom) };
+  });
+
+  app.post("/classrooms", write, async (req, reply) => {
+    const data = ClassroomInputSchema.parse(req.body);
+    const exists = await prisma.room.findFirst({
+      where: { name: { equals: data.name, mode: "insensitive" } },
+    });
+    if (exists) throw conflict(`«${exists.name}» xonasi allaqachon bor`);
+    const row = await prisma.room.create({ data, include: classroomInclude });
+    await audit(req, "classroom.create", "room", row.id, { name: row.name });
+    return reply.code(201).send(toClassroom(row));
+  });
+
+  app.delete("/classrooms/:id", write, async (req, reply) => {
+    const { id } = IdParams.parse(req.params);
+    const row = await prisma.room.findUnique({ where: { id }, include: classroomInclude });
+    if (!row) throw notFound("Xona");
+    if (row._count.timetable)
+      throw conflict(
+        `«${row.name}» xonasida jadvalda ${row._count.timetable} ta dars bor — avval darslarni boshqa xonaga o'tkazing`,
+      );
+    await prisma.room.delete({ where: { id } });
+    await audit(req, "classroom.delete", "room", id, { name: row.name });
     return reply.code(204).send();
   });
 

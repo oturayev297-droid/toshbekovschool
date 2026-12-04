@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import type {
+  Classroom,
   DormGroup,
   DormRoom,
   DormSettings,
@@ -60,7 +61,7 @@ const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(/\s/g, ""))
 
 // --- Sinflar ---
 
-export function ClassesPanel() {
+function ClassesCard() {
   const { data, error, loading, reload } =
     useApi<ListResponse<SchoolClass>>("/api/settings/classes");
   const { run, act, busy, fieldErrors } = useMutation();
@@ -220,6 +221,100 @@ export function ClassesPanel() {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// --- O'quv xonalari (dars jadvali shu xonalardan tanlaydi) ---
+
+function ClassroomsCard() {
+  const { data, error, loading, reload } =
+    useApi<ListResponse<Classroom>>("/api/settings/classrooms");
+  const { run, act, busy, fieldErrors } = useMutation();
+  const [name, setName] = useState("");
+
+  return (
+    <Card>
+      <CardHeader title={s.classroomsTitle} description={s.classroomsHint} />
+      <CardContent className="space-y-4">
+        {!error && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await run(
+                () => api("/api/settings/classrooms", { method: "POST", body: { name } }),
+                t.api.created,
+              );
+              if (r.ok) {
+                setName("");
+                await reload();
+              }
+            }}
+            className="grid gap-3 sm:grid-cols-[16rem_max-content] sm:items-end"
+          >
+            <label className="text-xs font-semibold text-muted-foreground">
+              {s.classroomName}
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={s.classroomPlaceholder}
+                maxLength={40}
+                aria-invalid={!!fieldErrors.name}
+                className="mt-1"
+              />
+              <FieldError msg={fieldErrors.name} />
+            </label>
+            <Button type="submit" disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <Plus />} {s.addClassroom}
+            </Button>
+          </form>
+        )}
+        <div className="-mx-5 border-t">
+          <LoadState
+            loading={loading}
+            error={error}
+            empty={!data?.items.length}
+            emptyTitle={s.noClassrooms}
+            emptyHint={s.noClassroomsHint}
+            onRetry={reload}
+          >
+            <ul className="flex flex-wrap gap-2 px-5 py-3">
+              {data?.items.map((r) => (
+                <li
+                  key={r.id}
+                  className="inline-flex items-center gap-1 rounded-full border bg-card py-0.5 pr-0.5 pl-3 text-sm"
+                >
+                  <span className="font-semibold">{r.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    · {s.lessons(r.lessonCount)}
+                  </span>
+                  <DeleteButton
+                    label={r.name}
+                    onConfirm={async () => {
+                      if (
+                        await act(
+                          () => api(`/api/settings/classrooms/${r.id}`, { method: "DELETE" }),
+                          t.api.deleted,
+                        )
+                      )
+                        await reload();
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </LoadState>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ClassesPanel() {
+  return (
+    <div className="space-y-6">
+      <ClassesCard />
+      <ClassroomsCard />
+    </div>
   );
 }
 

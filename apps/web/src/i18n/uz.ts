@@ -688,6 +688,7 @@ export const uz = {
     view: "Ko'rinish",
     by: { class: "Sinf", teacher: "O'qituvchi", room: "Xona" },
     pick: { class: "Sinfni tanlang", teacher: "O'qituvchini tanlang", room: "Xonani tanlang" },
+    noRooms: "O'quv xonasi yo'q — direktor Sozlamalar → Sinflar bo'limida qo'shadi.",
     lesson: (n: number) => `${n}-dars`,
     free: "Bo'sh",
     addHere: "Dars qo'shish",
@@ -973,6 +974,15 @@ export const uz = {
     addClass: "Sinf qo'shish",
     noClasses: "Hali sinf yo'q",
     noClassesHint: "Birinchi sinfni qo'shing.",
+    classroomsTitle: "O'quv xonalari",
+    classroomsHint:
+      "Dars jadvalida har bir dars xonaga biriktiriladi. Darsi bor xonani o'chirib bo'lmaydi.",
+    classroomName: "Xona nomi",
+    classroomPlaceholder: "Masalan: 101-xona yoki Fizika xonasi",
+    addClassroom: "Xona qo'shish",
+    noClassrooms: "Hali o'quv xonasi yo'q",
+    noClassroomsHint: "Dars jadvalini tuzishdan oldin kamida bitta xona qo'shing.",
+    lessons: (n: number) => `${n} ta dars`,
     students: (n: number) => `${n} o'quvchi`,
     subjectsTitle: "Fanlar va oylik narxlar",
     subjectsHint:

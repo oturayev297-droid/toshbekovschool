@@ -145,6 +145,56 @@ describe("Sozlamalar → Fanlar va narxlar", () => {
   });
 });
 
+describe("Sozlamalar → O'quv xonalari", () => {
+  it("POST: yaratadi va audit yozadi; bo'sh nom → 400; takror (katta-kichik harf farqsiz) → 409", async () => {
+    const r = await dir().post("/api/settings/classrooms", { name: " 101-xona " });
+    expect(r.statusCode).toBe(201);
+    expect(r.json()).toMatchObject({ name: "101-xona", lessonCount: 0 });
+    expect(await prisma.auditLog.count({ where: { action: "classroom.create" } })).toBe(1);
+    expect((await dir().post("/api/settings/classrooms", { name: "  " })).statusCode).toBe(400);
+    expect((await dir().post("/api/settings/classrooms", { name: "101-XONA" })).statusCode).toBe(
+      409,
+    );
+    const list = (await dir().get("/api/settings/classrooms")).json();
+    expect(list.items.map((x: { name: string }) => x.name)).toEqual(["101-xona"]);
+  });
+
+  it("yangi xona dars jadvali tanlovida chiqadi; darsi bor xonani o'chirib bo'lmaydi", async () => {
+    const room = (await dir().post("/api/settings/classrooms", { name: "Fizika xonasi" })).json();
+    const lookups = (await as(app, "zavuch").get("/api/timetable/lookups")).json();
+    expect(lookups.rooms.map((x: { id: string }) => x.id)).toContain(room.id);
+
+    const cls = await prisma.schoolClass.create({ data: { grade: 7, letter: "A" } });
+    const subject = await prisma.subject.create({ data: { name: "Fizika", price: 100 } });
+    const teacher = await prisma.teacher.create({
+      data: { fullName: "Ustoz", salary: 0, subjectId: subject.id },
+    });
+    await prisma.timetableEntry.create({
+      data: {
+        day: 1,
+        lesson: 1,
+        classId: cls.id,
+        subjectId: subject.id,
+        teacherId: teacher.id,
+        roomId: room.id,
+      },
+    });
+    const del = await dir().del(`/api/settings/classrooms/${room.id}`);
+    expect(del.statusCode).toBe(409);
+    expect(del.json().error.message).toContain("1 ta dars");
+    await prisma.timetableEntry.deleteMany();
+    expect((await dir().del(`/api/settings/classrooms/${room.id}`)).statusCode).toBe(204);
+    expect((await dir().del(`/api/settings/classrooms/${room.id}`)).statusCode).toBe(404);
+  });
+
+  it("zavuch va ustoz o'quv xonasi qo'sha olmaydi → 403", async () => {
+    for (const role of ["zavuch", "oqituvchi"] as const)
+      expect(
+        (await as(app, role).post("/api/settings/classrooms", { name: "X" })).statusCode,
+      ).toBe(403);
+  });
+});
+
 describe("Sozlamalar → Yotoqxona xonalari", () => {
   it("POST: qavat raqamdan hisoblanadi; noto'g'ri raqam → 400; takror → 409", async () => {
     const r = await dir().post("/api/settings/dorm-rooms", {

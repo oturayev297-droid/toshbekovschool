@@ -261,3 +261,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Ota-ona Profilimdan Telegramni o'zi ulaydi (havola + QR, `POST /api/auth/telegram/code`, faqat ota-ona; kod logga yozilmaydi). Forma xabarlari brauzer tilidan qat'i nazar o'zbekcha (`components/ui/uz-validation.tsx`).
 - Psixolog (va moliya huquqi yo'q rollar) o'quvchi profilida «Moliya» tabini ko'rmaydi; savolsiz test o'quvchiga ko'rinmaydi va boshlanmaydi.
 - AI mentor va hisobot matnida `**qalin**`/`*kursiv*` belgilari xom chiqmaydi; direktor yotoqxona sahifasi 375 px da gorizontal toshmaydi; ota-ona Profilimidagi Telegram holati ro'yxatdagi belgi bilan bir xil; AI tahlil qidiruvida to'g'ri bo'sh holat; eskirgan «7-bosqichda» matnlari olib tashlandi. 3 ta yangi avtotest (jami 199).
+
+## Bosqich 16 — O'quv xonalari (2026-12-04)
+
+- Production sinovida topildi: dars jadvali har bir darsga o'quv xonasini talab qiladi, lekin xona qo'shish imkoni yo'q edi (xonalar faqat namunaviy ma'lumotda) — production'da birorta dars, demak davomat ham kiritib bo'lmasdi.
+- Sozlamalar → Sinflar: «O'quv xonalari» kartasi — qo'shish (nom, katta-kichik harf farqsiz takror → 409), o'chirish (jadvalda darsi bor xona o'chirilmaydi). API: `GET/POST /api/settings/classrooms`, `DELETE /api/settings/classrooms/:id` (faqat sozlamalar huquqi — direktor), audit yoziladi.
+- Dars jadvali oynasida xona bo'lmasa — qayerdan qo'shish kerakligi yoziladi. 3 ta yangi avtotest (jami 202).
