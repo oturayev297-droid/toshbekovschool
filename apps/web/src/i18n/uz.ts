@@ -1252,6 +1252,8 @@ export const uz = {
     parentsLinked: (n: number) => (n ? `Telegram: ${n} ota-ona` : "Telegram ulanmagan"),
     marked: "Belgilandi",
     queued: (s: number) => `Ota-onaga xabar ${s} soniyadan keyin ketadi`,
+    notLinkedNotice: (name: string) =>
+      `Belgilandi. ${name}: ota-ona Telegramga ulanmagan — xabar ketmaydi.`,
     undo: "Bekor qilish",
     undone: "Belgi bekor qilindi",
     reasonTitle: "Uxlamaganlik sababi",
@@ -1287,6 +1289,14 @@ export const uz = {
       empty: "—",
     },
   },
+  confirmSend: {
+    counting: "Oluvchilar sanalmoqda…",
+    willGet: "Xabar oladi",
+    notLinked: "Telegramga ulanmagan — olmaydi",
+    nobody: "Hech kim xabar olmaydi: Telegramga ulangan oluvchi yo'q.",
+    irreversible: "Yuborilgan xabarni qaytarib bo'lmaydi.",
+    cancel: "Bekor qilish",
+  },
   kitchenLive: {
     title: "Oshxona",
     description: "Haftalik menyu: kun × 4 mahal ovqat, ota-onalarga yuborish",
@@ -1301,6 +1311,14 @@ export const uz = {
     saved: "Menyu saqlandi",
     sendDay: "Yuborish",
     sendWeek: "Haftani yuborish",
+    confirmWeekTitle: "Haftalik menyuni yuborish",
+    confirmDayTitle: "Kunlik menyuni yuborish",
+    confirmWeek: (from: string, to: string) =>
+      `${from} — ${to} haftalik menyusi Telegramga ulangan ota-onalarga yuboriladi.`,
+    confirmDay: (day: string, date: string) =>
+      `${day} (${date}) menyusi Telegramga ulangan ota-onalarga yuboriladi.`,
+    parentsUnit: "ta ota-ona",
+    confirmSend: "Ha, yuborish",
     sentResult: (sent: number, notLinked: number) =>
       `${sent} ta ota-onaga yuborildi${notLinked ? ` · ${notLinked} tasi Telegramga ulanmagan` : ""}`,
     sent: "Yuborilgan",
@@ -1461,6 +1479,13 @@ export const uz = {
     kinds: { kunlik: "Kunlik", haftalik: "Haftalik", oylik: "Oylik", yillik: "Yillik" },
     generate: (k: string) => `${k} hisobotni hozir tuzish`,
     generated: "Hisobot tuzildi",
+    confirmTitle: (k: string) => `${k} hisobotni tuzish`,
+    confirmSummary:
+      "Hisobot hozir tuziladi (AI xulosa bilan) va Telegramga ulangan direktorlarga yuboriladi.",
+    directorsUnit: "ta direktor",
+    confirmGenerate: "Ha, tuzish",
+    confirmNone:
+      "Telegramga ulangan direktor yo'q — hisobot tuziladi va shu sahifada ko'rinadi, Telegramga yuborilmaydi.",
     empty: "Hali hisobot yo'q",
     emptyHint: "Hisobotlar jadval bo'yicha avtomatik tuziladi yoki tugma bilan hozir tuzing.",
     period: (from: string, to: string) => (from === to ? from : `${from} — ${to}`),

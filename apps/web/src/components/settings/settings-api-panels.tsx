@@ -227,8 +227,9 @@ function ClassesCard() {
 // --- O'quv xonalari (dars jadvali shu xonalardan tanlaydi) ---
 
 function ClassroomsCard() {
-  const { data, error, loading, reload } =
-    useApi<ListResponse<Classroom>>("/api/settings/classrooms");
+  const { data, error, loading, reload } = useApi<ListResponse<Classroom>>(
+    "/api/settings/classrooms",
+  );
   const { run, act, busy, fieldErrors } = useMutation();
   const [name, setName] = useState("");
 

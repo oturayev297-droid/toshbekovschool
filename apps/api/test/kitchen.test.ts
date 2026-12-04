@@ -101,6 +101,14 @@ describe("Oshxona menyusi", () => {
     ).toBe(400);
   });
 
+  it("tasdiq oynasi uchun oluvchilar soni: yubormaydi, faqat sanaydi; o'qituvchi → 403", async () => {
+    const r = await cook().get("/api/kitchen/menu/recipients");
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual({ linked: 1, notLinked: 1 });
+    expect(await prisma.notificationLog.count()).toBe(0);
+    expect((await as(app, "oqituvchi").get("/api/kitchen/menu/recipients")).statusCode).toBe(403);
+  });
+
   it("rejali yuborish: ertangi menyu bir marta yuboriladi", async () => {
     const { sendTomorrowMenuIfDue } = await import("../src/modules/kitchen/routes");
     const tomorrow = addDays(tashkentToday(), 1);

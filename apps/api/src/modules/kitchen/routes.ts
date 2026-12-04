@@ -3,6 +3,7 @@ import {
   addDays,
   MEALS,
   menuMessage,
+  type MenuRecipients,
   MenuSendSchema,
   type MenuWeekSummary,
   MenuWeekInputSchema,
@@ -39,6 +40,20 @@ export async function loadWeek(start: string): Promise<WeekMenu> {
   };
 }
 
+/** Menyu oluvchilar: faol farzandi bor ota-onalar (Telegramga ulangan-ulanmaganidan qat'i nazar) */
+const menuParents = () =>
+  prisma.parent.findMany({
+    where: { children: { some: { student: { status: "faol", archivedAt: null } } } },
+    select: { id: true, fullName: true, telegramChatId: true },
+  });
+
+/** Tasdiq oynasi uchun: nechta ota-onaga ketadi va nechtasi ulanmagan */
+export async function menuRecipients(): Promise<MenuRecipients> {
+  const parents = await menuParents();
+  const linked = parents.filter((p) => p.telegramChatId).length;
+  return { linked, notLinked: parents.length - linked };
+}
+
 /**
  * Menyuni ota-onalarga yuborish: Telegramga ulangan har ota-onaga bitta xabar (faol farzandi bor).
  * Ulanmaganlar soni qaytariladi (jurnalga yozilmaydi — xabar ixtiyoriy).
@@ -50,10 +65,7 @@ export async function sendMenu(start: string, day?: number) {
   );
   if (days.length === 0)
     throw new AppError("VALIDATION_ERROR", "Yuborish uchun menyu kiritilmagan");
-  const parents = await prisma.parent.findMany({
-    where: { children: { some: { student: { status: "faol", archivedAt: null } } } },
-    select: { id: true, fullName: true, telegramChatId: true },
-  });
+  const parents = await menuParents();
   const linked = parents.filter((p) => p.telegramChatId);
   const text = menuMessage(days);
   await prisma.$transaction([
@@ -128,6 +140,8 @@ export async function kitchenRoutes(app: FastifyInstance) {
       })),
     };
   });
+
+  app.get("/menu/recipients", full, async (): Promise<MenuRecipients> => menuRecipients());
 
   app.post("/menu/send", full, async (req) => {
     const { weekStart: start, day } = MenuSendSchema.parse(req.body);

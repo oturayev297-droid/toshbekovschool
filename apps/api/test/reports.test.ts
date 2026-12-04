@@ -125,6 +125,10 @@ describe("Hisobotlar", () => {
     expect((await asUser(app, f.uD.id).get("/api/reports/telegram-status")).json()).toEqual({
       linked: true,
     });
+    // Tasdiq oynasi: nechta direktorga ketadi (ulanishdan oldin 0 edi)
+    expect((await asUser(app, f.uD.id).get("/api/reports/recipients")).json()).toEqual({
+      directors: 1,
+    });
     const r = await asUser(app, f.uD.id).post("/api/reports/generate", { kind: "haftalik" });
     expect(r.json().sentTo).toBe(1);
     const msg = await prisma.notificationLog.findFirstOrThrow({ where: { kind: "report" } });
@@ -139,8 +143,13 @@ describe("Hisobotlar", () => {
   });
 
   it("ruxsat: faqat direktor; noto'g'ri tur → 400", async () => {
-    for (const role of ["zavuch", "admin", "oqituvchi", "otaona"] as const)
+    for (const role of ["zavuch", "admin", "oqituvchi", "otaona"] as const) {
       expect((await as(app, role).get("/api/reports")).statusCode).toBe(403);
+      expect((await as(app, role).get("/api/reports/recipients")).statusCode).toBe(403);
+    }
+    expect((await as(app, "direktor").get("/api/reports/recipients")).json()).toEqual({
+      directors: 0,
+    });
     expect(
       (await as(app, "direktor").post("/api/reports/generate", { kind: "soatlik" })).statusCode,
     ).toBe(400);

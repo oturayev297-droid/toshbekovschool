@@ -189,9 +189,9 @@ describe("Sozlamalar → O'quv xonalari", () => {
 
   it("zavuch va ustoz o'quv xonasi qo'sha olmaydi → 403", async () => {
     for (const role of ["zavuch", "oqituvchi"] as const)
-      expect(
-        (await as(app, role).post("/api/settings/classrooms", { name: "X" })).statusCode,
-      ).toBe(403);
+      expect((await as(app, role).post("/api/settings/classrooms", { name: "X" })).statusCode).toBe(
+        403,
+      );
   });
 });
 

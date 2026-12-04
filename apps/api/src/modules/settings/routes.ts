@@ -203,7 +203,10 @@ export async function settingsRoutes(app: FastifyInstance) {
   }): Classroom => ({ id: r.id, name: r.name, lessonCount: r._count.timetable });
 
   app.get("/classrooms", read, async (): Promise<ListResponse<Classroom>> => {
-    const rows = await prisma.room.findMany({ orderBy: { name: "asc" }, include: classroomInclude });
+    const rows = await prisma.room.findMany({
+      orderBy: { name: "asc" },
+      include: classroomInclude,
+    });
     return { items: rows.map(toClassroom) };
   });
 

@@ -5,6 +5,7 @@ import { AlertTriangle, FileBarChart, Send, Sparkles } from "lucide-react";
 import {
   REPORT_KINDS,
   type ReportKind,
+  type ReportRecipients,
   type SchoolReport,
   type TelegramCode,
 } from "@toshbekov/shared";
@@ -17,10 +18,11 @@ import {
 } from "@/components/telegram/telegram-link-modal";
 import { TelegramUnlinkButton } from "@/components/telegram/telegram-unlink-button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmSend } from "@/components/ui/confirm-send";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { t } from "@/i18n";
-import { api, useApi } from "@/lib/api";
+import { api, ApiRequestError, useApi } from "@/lib/api";
 import { formatSom } from "@/lib/format";
 import { RichText } from "@/components/ai/rich-text";
 import { cn } from "@/lib/utils";
@@ -106,6 +108,30 @@ export function ReportsPage() {
   const [code, setCode] = useState<TelegramCode | null>(null);
   const m = useMutation();
   const items = q.data?.items ?? [];
+  // Tasdiq oynasi: hisobot tuzilgach Telegramga ulangan direktorlarga ketadi
+  const [ask, setAsk] = useState(false);
+  const [recipients, setRecipients] = useState<ReportRecipients | null>(null);
+  const [recipientsError, setRecipientsError] = useState<string | null>(null);
+
+  async function openAsk() {
+    setAsk(true);
+    setRecipients(null);
+    setRecipientsError(null);
+    try {
+      setRecipients(await api<ReportRecipients>("/api/reports/recipients"));
+    } catch (e) {
+      setRecipientsError(e instanceof ApiRequestError ? e.message : t.api.unknown);
+    }
+  }
+
+  async function generate() {
+    const ok = await m.act(
+      () => api("/api/reports/generate", { method: "POST", body: { kind } }),
+      r.generated,
+    );
+    setAsk(false);
+    if (ok) void q.reload();
+  }
 
   return (
     <>
@@ -113,21 +139,24 @@ export function ReportsPage() {
         title={r.title}
         description={r.description}
         actions={
-          <Button
-            disabled={m.busy}
-            onClick={async () => {
-              if (
-                await m.act(
-                  () => api("/api/reports/generate", { method: "POST", body: { kind } }),
-                  r.generated,
-                )
-              )
-                void q.reload();
-            }}
-          >
+          <Button disabled={m.busy} onClick={() => void openAsk()}>
             <FileBarChart /> {r.generate(r.kinds[kind])}
           </Button>
         }
+      />
+      <ConfirmSend
+        open={ask}
+        onOpenChange={setAsk}
+        title={r.confirmTitle(r.kinds[kind])}
+        summary={r.confirmSummary}
+        recipients={recipients && { count: recipients.directors, label: r.directorsUnit }}
+        loading={ask && !recipients && !recipientsError}
+        error={recipientsError}
+        busy={m.busy}
+        confirmLabel={r.confirmGenerate}
+        onConfirm={() => void generate()}
+        allowNone
+        noneText={r.confirmNone}
       />
       <Card className="mb-4">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">

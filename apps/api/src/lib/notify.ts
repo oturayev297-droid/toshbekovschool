@@ -17,9 +17,14 @@ export async function dormSettings(tx: Prisma.TransactionClient = prisma) {
  * bitta xabar navbatga qo'yiladi — `undoSeconds` soniyadan keyin yuboriladi (shu oynada bekor qilish
  * mumkin). Bir yozuv uchun faol (bekor qilinmagan) xabar bo'lsa — qayta yaratilmaydi.
  * Telegramga ulanmagan ota-ona uchun yozuv "xato" holatida jurnalga tushadi (qayta urinish mumkin).
+ * Qaytaradi: navbatga qo'yilgan (ulangan) va ulanmagani uchun ketmaydigan xabarlar soni.
  */
-export async function scheduleMorning(tx: Prisma.TransactionClient, logIds: string[]) {
-  if (logIds.length === 0) return 0;
+export async function scheduleMorning(
+  tx: Prisma.TransactionClient,
+  logIds: string[],
+): Promise<{ queued: number; notLinked: number }> {
+  const none = { queued: 0, notLinked: 0 };
+  if (logIds.length === 0) return none;
   const logs = await tx.dormLog.findMany({
     where: {
       id: { in: logIds },
@@ -37,7 +42,7 @@ export async function scheduleMorning(tx: Prisma.TransactionClient, logIds: stri
       },
     },
   });
-  if (logs.length === 0) return 0;
+  if (logs.length === 0) return none;
   const active = await tx.notificationLog.findMany({
     where: { kind: "dorm", refId: { in: logs.map((l) => l.id) }, status: { not: "bekor" } },
     select: { refId: true },
@@ -45,7 +50,8 @@ export async function scheduleMorning(tx: Prisma.TransactionClient, logIds: stri
   const done = new Set(active.map((a) => a.refId));
   const { undoSeconds } = await dormSettings(tx);
   const sendAfter = new Date(Date.now() + undoSeconds * 1000);
-  let created = 0;
+  let queued = 0;
+  let notLinked = 0;
   for (const log of logs) {
     if (done.has(log.id)) continue;
     const text = morningMessage({
@@ -71,10 +77,11 @@ export async function scheduleMorning(tx: Prisma.TransactionClient, logIds: stri
           refId: log.id,
         },
       });
-      created++;
+      if (parent.telegramChatId) queued++;
+      else notLinked++;
     }
   }
-  return created;
+  return { queued, notLinked };
 }
 
 /** Bekor qilish oynasidagi (hali yuborilmagan) xabarlarni bekor qiladi; yuborilgan bo'lsa — false */

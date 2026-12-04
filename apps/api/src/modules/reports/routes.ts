@@ -5,6 +5,7 @@ import {
   REPORT_KINDS,
   type ReportKind,
   type ReportMetrics,
+  type ReportRecipients,
   ReportGenerateSchema,
   type SchoolReport,
   type TelegramCode,
@@ -75,9 +76,7 @@ export async function generateReport(
   } catch {
     summary = null;
   }
-  const links = await prisma.telegramLink.findMany({
-    where: { chatId: { not: null }, user: { role: "direktor", active: true } },
-  });
+  const links = await directorLinks();
   const text = reportText(kind, metrics, anomalies, summary);
   const content: Stored = { metrics, anomalies, summary, sentTo: links.length };
   const existing = await prisma.aiReport.findFirst({ where: { kind, period, studentId: null } });
@@ -100,6 +99,12 @@ export async function generateReport(
   });
   return report;
 }
+
+/** Hisobot oluvchilar: Telegramga ulangan faol direktorlar */
+const directorLinks = () =>
+  prisma.telegramLink.findMany({
+    where: { chatId: { not: null }, user: { role: "direktor", active: true } },
+  });
 
 /**
  * Ota-onalarga haftalik xabar: farzandning hafta ko'rsatkichlari (davomat, test o'rtachasi) va
@@ -220,6 +225,10 @@ export async function reportsRoutes(app: FastifyInstance, opts: { summarize: Sum
     if (!r) throw notFound("Hisobot");
     return toReport(r);
   });
+
+  app.get("/recipients", dir, async (): Promise<ReportRecipients> => ({
+    directors: (await directorLinks()).length,
+  }));
 
   app.post("/generate", dir, async (req): Promise<SchoolReport> => {
     const { kind } = ReportGenerateSchema.parse(req.body);
