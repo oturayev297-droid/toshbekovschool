@@ -205,7 +205,7 @@ export function AnalysisOverview({ canAnalyze }: { canAnalyze: boolean }) {
           loading={q.loading}
           error={q.error}
           empty={items.length === 0}
-          emptyTitle={a.none}
+          emptyTitle={query.trim() ? a.noMatch : a.none}
           onRetry={q.reload}
         >
           <ul className="divide-y">

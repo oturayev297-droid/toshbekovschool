@@ -109,7 +109,8 @@ export const uz = {
     telegram: "Telegram ulanishi",
     telegramYes: "Ulangan — xabarlar Telegramga keladi",
     telegramNo: "Ulanmagan",
-    telegramHowParent: "Ulash uchun maktabdan bir martalik kod oling va uni botga yuboring.",
+    telegramHowParent:
+      "«Telegram ulash» ni bosing — Telegram ochiladi, «Start» ni bosing. Kompyuterda QR kodni telefon bilan skanerlang.",
     telegramHowDirector: "Ulash: «AI Xodim hisobotlari» sahifasida kod oling.",
     devNote: "Profil faqat tizimga kirgan foydalanuvchi uchun (dev «Rol» rejimida ko'rinmaydi).",
   },
@@ -171,6 +172,7 @@ export const uz = {
   },
   telegramLink: {
     title: "Telegram ulash",
+    ready: "Ulanish havolasi tayyor",
     until: (until: string) => `${until} gacha amal qiladi, bir marta ishlaydi.`,
     open: "Telegramda ochish",
     copyLink: "Havolani nusxalash",
@@ -508,6 +510,20 @@ export const uz = {
     mockNote: "Maket: tugmalar mock, haqiqiy API va rol tekshiruvi 2-bosqichdan",
   },
 
+  /** Brauzer forma tekshiruvi xabarlari (components/ui/uz-validation.tsx) */
+  validation: {
+    required: "Bu maydonni to'ldiring",
+    selectRequired: "Ro'yxatdan birini tanlang",
+    email: "Email manzilini to'g'ri kiriting (masalan: ism@gmail.com)",
+    number: "Faqat raqam kiriting",
+    invalid: "Qiymat noto'g'ri",
+    min: (n: string) => `Qiymat ${n} dan kam bo'lmasin`,
+    max: (n: string) => `Qiymat ${n} dan oshmasin`,
+    minLength: (n: number) => `Kamida ${n} ta belgi kiriting`,
+    maxLength: (n: number) => `Ko'pi bilan ${n} ta belgi`,
+    step: "Qiymat qadamga mos emas",
+  },
+
   api: {
     network: "Server bilan aloqa yo'q. API ishga tushganini tekshirib, qayta urinib ko'ring.",
     unknown: "Kutilmagan xato. Qayta urinib ko'ring.",
@@ -840,7 +856,8 @@ export const uz = {
     personal: "Shaxsiy ma'lumotlar",
     enrolled: "Qabul qilingan",
     parents: "Ota-onalar",
-    parentsHint: "1–2 ta ota-ona. Telegram ulanishi 7-bosqichda.",
+    parentsHint:
+      "1–2 ta ota-ona. Telegram — ota-ona o'z Profilimidan yoki shu yerdagi havola orqali ulanadi.",
     noParents: "Ota-ona bog'lanmagan",
     linkParent: "Ota-onani bog'lash",
     linkExisting: "Mavjud ota-ona",
@@ -888,7 +905,7 @@ export const uz = {
     notInDorm: "Yotoqxonada yashamaydi",
     dormLogs: "Oxirgi kechalar",
     noDormLogs: "Hali kechki belgilar yo'q",
-    noDormLogsHint: "Tarbiyachi belgilashi 7-bosqichda.",
+    noDormLogsHint: "Tarbiyachi belgilaganda shu yerda ko'rinadi.",
     dormStatus: { uxladi: "Uxladi", uxlamadi: "Uxlamadi", belgilanmagan: "Belgilanmagan" },
     sleepWake: (s: string, w: string) => `uxladi ${s} · turdi ${w}`,
     // testlar
@@ -1403,6 +1420,7 @@ export const uz = {
     analyzing: "AI tahlil qilmoqda (bir daqiqagacha)...",
     done: "Tahlil tayyor",
     none: "Hali tahlil qilinmagan",
+    noMatch: "Bu nom bo'yicha o'quvchi topilmadi",
     noneHint:
       "«Tahlil qilish» tugmasi bilan test, davomat va yotoqxona ma'lumotlaridan tahlil tuzing.",
     familyNone: "Hali tahlil yo'q",

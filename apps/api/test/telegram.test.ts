@@ -168,6 +168,44 @@ describe("Telegram uzish", () => {
     expect((await link(b.code, "7001")).json().kind).toBe("director");
   });
 
+  it("ota-ona Profilimdan o'zi kod oladi va ulanadi; boshqa rol — 403, ulangan — 409, kirmagan — 401", async () => {
+    const u = await prisma.user.create({ data: { fullName: "Ona Karimova", role: "otaona" } });
+    const child = await mkStudent({ fullName: "Ali Karimov", gender: "ogil" });
+    await prisma.studentParent.create({ data: { studentId: child.id, parentId, relation: "ona" } });
+    await prisma.parent.update({ where: { id: parentId }, data: { userId: u.id } });
+
+    const r = await asUser(app, u.id).post("/api/auth/telegram/code", {});
+    expect(r.statusCode).toBe(201);
+    const { code, link: deepLink } = r.json();
+    expect(code).toMatch(/^[A-Z2-9]{8}$/);
+    expect(deepLink).toBe(`https://t.me/ToshbekovEDUbot?start=${code}`);
+    expect(await prisma.auditLog.count({ where: { action: "telegram.code" } })).toBe(1);
+    // Kod logga/auditga yozilmaydi
+    expect(
+      JSON.stringify(await prisma.auditLog.findMany({ where: { action: "telegram.code" } })),
+    ).not.toContain(code);
+
+    expect((await link(code, "8101")).json().kind).toBe("parent");
+    expect(await prisma.parent.findUniqueOrThrow({ where: { id: parentId } })).toMatchObject({
+      telegramChatId: "8101",
+      telegramLinked: true,
+    });
+    expect((await asUser(app, u.id).post("/api/auth/telegram/code", {})).statusCode).toBe(409);
+
+    // Boshqa rollar bu yo'l bilan ota-ona kodini ololmaydi
+    const teacher = await prisma.user.create({ data: { fullName: "Ustoz", role: "oqituvchi" } });
+    expect((await asUser(app, teacher.id).post("/api/auth/telegram/code", {})).statusCode).toBe(
+      403,
+    );
+    expect((await asUser(app, director.id).post("/api/auth/telegram/code", {})).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await app.inject({ method: "POST", url: "/api/auth/telegram/code", payload: {} }))
+        .statusCode,
+    ).toBe(401);
+  });
+
   it("ota-ona o'zini uzadi (o'z hisobidan)", async () => {
     const u = await prisma.user.create({ data: { fullName: "Ona Karimova", role: "otaona" } });
     // Ota-ona faqat faol farzandi bo'lsa kira oladi

@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
 import { formatSom } from "@/lib/format";
+import { RichText } from "@/components/ai/rich-text";
 import { cn } from "@/lib/utils";
 
 const r = t.reportsLive;
@@ -88,7 +89,9 @@ function ReportCard({ report }: { report: SchoolReport }) {
             <p className="flex items-center gap-1.5 text-xs font-semibold">
               <Sparkles className="size-3.5" aria-hidden /> {r.summary}
             </p>
-            <p className="mt-1 text-sm whitespace-pre-wrap">{report.summary}</p>
+            <p className="mt-1 text-sm whitespace-pre-wrap">
+              <RichText text={report.summary} />
+            </p>
           </div>
         )}
       </CardContent>

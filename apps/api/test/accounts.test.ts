@@ -418,6 +418,30 @@ describe("Production: faqat login", () => {
 });
 
 describe("Profilim: o'z ma'lumotlari va ism-familiya", () => {
+  it("ota-ona: Telegram holati ota-onalar ro'yxatidagi belgi bilan bir xil (409 bilan zid emas)", async () => {
+    const u = await prisma.user.create({
+      data: {
+        fullName: "Ona",
+        role: "otaona",
+        phone: "+998900000019",
+        passwordHash: await hashPassword(PASS),
+      },
+    });
+    const parent = await prisma.parent.create({
+      data: { fullName: "Ona", phone: "+998900000019", userId: u.id, telegramLinked: true },
+    });
+    const child = await mkStudent({ fullName: "Bola Onayeva", gender: "qiz" }, [f.m.id, f.e.id]);
+    await prisma.studentParent.create({ data: { studentId: child.id, parentId: parent.id } });
+    const c = cookieOf(await login("+998900000019"));
+    expect((await withCookie(c).get("/api/auth/profile")).json().telegramLinked).toBe(true);
+    // Profilim «ulangan» desa, kod so'rash ham «allaqachon ulangan» — ikkalasi bir xil
+    expect((await withCookie(c).post("/api/auth/telegram/code")).statusCode).toBe(409);
+    // Uzilgach — ikkalasi ham «ulanmagan», yangi kod beriladi
+    expect((await withCookie(c).post("/api/auth/telegram/unlink")).statusCode).toBe(200);
+    expect((await withCookie(c).get("/api/auth/profile")).json().telegramLinked).toBe(false);
+    expect((await withCookie(c).post("/api/auth/telegram/code")).statusCode).toBe(201);
+  });
+
   it("kirmagan yoki dev rol headeri bilan → 401", async () => {
     expect((await as(app, null).get("/api/auth/profile")).statusCode).toBe(401);
     expect((await as(app, "direktor").get("/api/auth/profile")).statusCode).toBe(401);

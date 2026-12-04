@@ -8,12 +8,14 @@ import {
   type MyProfile,
   normalizePhone,
   ProfileUpdateSchema,
+  type TelegramCode,
 } from "@toshbekov/shared";
 import { prisma } from "../../db";
 import { audit } from "../../lib/audit";
 import { currentUserId, loginBlockReason } from "../../lib/auth";
 import { cancelPendingFor } from "../../lib/telegram";
 import { AppError } from "../../lib/errors";
+import { issueParentCode } from "../parents/routes";
 import { hashPassword, verifyDummy, verifyPassword } from "../../lib/password";
 import { clearFailures, isLimited, recordFailure } from "../../lib/rate-limit";
 import {
@@ -157,7 +159,9 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
       email: u.email,
       login: u.login,
       hasPassword: !!u.passwordHash,
-      telegramLinked: u.telegramLinks.length > 0 || !!u.parent?.telegramChatId,
+      // Ota-onalar ro'yxati bilan bir xil manba: telegramLinked belgisi ham hisobga olinadi
+      telegramLinked:
+        u.telegramLinks.length > 0 || !!u.parent?.telegramChatId || !!u.parent?.telegramLinked,
       lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
       canEditName: u.role !== "oquvchi",
       teacher: u.teacher ? { subject: u.teacher.subject?.name ?? null } : null,
@@ -187,6 +191,22 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
       await audit(req, "user.rename", "user", u.id, { from: u.fullName, to: fullName }, tx);
     });
     return { fullName };
+  });
+
+  /**
+   * Ota-ona: o'z Telegramini ulash uchun bir martalik kod va havola (Profilim, PLAN 3.9).
+   * Faqat o'z ota-ona yozuvi uchun; boshqa rollar — 403 (direktor kodi AI Xodim sahifasida).
+   */
+  app.post("/telegram/code", async (req, reply): Promise<TelegramCode> => {
+    const userId = req.role ? await currentUserId(req) : null;
+    if (!userId) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
+    if (req.role !== "otaona") throw new AppError("FORBIDDEN", "Bu amal uchun ruxsatingiz yo'q");
+    const parent = await prisma.parent.findUnique({ where: { userId } });
+    if (!parent) throw new AppError("NOT_FOUND", "Ota-ona yozuvi topilmadi");
+    const res = await issueParentCode(parent.id);
+    await audit(req, "telegram.code", "parent", parent.id);
+    reply.code(201);
+    return res;
   });
 
   /**

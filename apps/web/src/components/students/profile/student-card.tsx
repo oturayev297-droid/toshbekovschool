@@ -938,11 +938,14 @@ export function StudentProfile({
   const [editing, setEditing] = useState(false);
   const [askArchive, setAskArchive] = useState(false);
   const d = q.data;
+  const role = useRole();
+  // Moliya tabi faqat moliyani ko'radigan rollarga (direktor, buxgalter); psixolog, zavuch — yo'q
+  const showFinance = !!role && PERMISSIONS.finance[role as Role] !== "none";
 
   const tabs = [
     { value: "umumiy", label: s.tabs.general, icon: User },
     { value: "fanlar", label: s.tabs.subjects, icon: BookOpen },
-    { value: "moliya", label: s.tabs.finance, icon: Wallet },
+    ...(showFinance ? [{ value: "moliya", label: s.tabs.finance, icon: Wallet }] : []),
     { value: "yotoqxona", label: s.tabs.dorm, icon: BedDouble },
     { value: "testlar", label: s.tabs.tests, icon: ClipboardList },
     { value: "davomat", label: t.attendanceApi.childAttendance, icon: CalendarCheck },
@@ -1075,9 +1078,11 @@ export function StudentProfile({
               <TabsContent value="fanlar">
                 <SubjectsTab student={d} manage={manage && !d.archived} onChanged={q.reload} />
               </TabsContent>
-              <TabsContent value="moliya">
-                <FinanceTab id={id} fullName={d?.fullName} />
-              </TabsContent>
+              {showFinance && (
+                <TabsContent value="moliya">
+                  <FinanceTab id={id} fullName={d?.fullName} />
+                </TabsContent>
+              )}
               <TabsContent value="yotoqxona">
                 <DormTab id={id} manage={manage} />
               </TabsContent>

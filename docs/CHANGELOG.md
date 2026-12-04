@@ -254,3 +254,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Buxgalter: «O'quvchilar» sahifasi (narx va to'lov holati bilan, profil → moliya). 9 ta yangi ruxsat/hisob testi.
 - №13: to'lov muddati testlari sanaga bog'liq emas (sana test ichida qotiriladi, `TEST_NOW` bilan o'zgartiriladi; 2026-12-01 va 2026-12-15 da tekshirildi).
 - №9: psixolog o'quvchilar filtrlari uchun `lookups` oladi (fan narxlarisiz); o'quvchi ro'yxati/profilida fan narxlari ham moliya ko'rinishi bo'yicha yashiriladi. №11: ota-ona bosh sahifasi `/api/parents` ga so'rov yubormaydi (ota-ona qidiruvi faqat bog'lash oynasida). 3 ta yangi ruxsat testi.
+
+## Bosqich 15 — Barcha rollar bo'yicha sinov (2026-12-04)
+
+- 9 rol lokal production build'da (haqiqiy login, `/api` proxy) Playwright bilan bosib sinaldi: menyu bo'limlari, tablar, qidiruv, filtr, bo'sh/xato formalar, ruxsatsiz sahifalar, 375 px, chiqish.
+- Ota-ona Profilimdan Telegramni o'zi ulaydi (havola + QR, `POST /api/auth/telegram/code`, faqat ota-ona; kod logga yozilmaydi). Forma xabarlari brauzer tilidan qat'i nazar o'zbekcha (`components/ui/uz-validation.tsx`).
+- Psixolog (va moliya huquqi yo'q rollar) o'quvchi profilida «Moliya» tabini ko'rmaydi; savolsiz test o'quvchiga ko'rinmaydi va boshlanmaydi.
+- AI mentor va hisobot matnida `**qalin**`/`*kursiv*` belgilari xom chiqmaydi; direktor yotoqxona sahifasi 375 px da gorizontal toshmaydi; ota-ona Profilimidagi Telegram holati ro'yxatdagi belgi bilan bir xil; AI tahlil qidiruvida to'g'ri bo'sh holat; eskirgan «7-bosqichda» matnlari olib tashlandi. 3 ta yangi avtotest (jami 199).

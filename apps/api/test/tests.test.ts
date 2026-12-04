@@ -94,6 +94,23 @@ describe("Test tuzish", () => {
     const d = await s.get(`/api/tests/${id}`);
     expect(d.json().questions[0].answer).toBeUndefined();
   });
+
+  it("savolsiz (bo'sh) nashr qilingan test o'quvchiga ko'rinmaydi va boshlanmaydi", async () => {
+    const empty = await prisma.test.create({
+      data: {
+        subjectId: f.math.id,
+        topic: "Bo'sh",
+        title: "Savolsiz",
+        minutes: 5,
+        published: true,
+      },
+    });
+    const s = asUser(app, f.uS.id);
+    expect((await s.get("/api/tests")).json().items).toEqual([]);
+    expect((await s.post(`/api/tests/${empty.id}/start`, {})).statusCode).toBe(404);
+    // Xodim ro'yxatida qoladi (tahrirlab savol qo'shish uchun)
+    expect((await as(app, "zavuch").get("/api/tests")).json().items).toHaveLength(1);
+  });
 });
 
 describe("Topshirish va natijalar", () => {
