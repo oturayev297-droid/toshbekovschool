@@ -289,3 +289,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Ota-ona «To'lov qildim»: oy (qoldiq oldindan to'ldiriladi), summa, sana (kelajak va 60 kundan eski — yo'q), izoh, ixtiyoriy chek (JPG/PNG/WEBP, 2 MB; katta rasm brauzerda kichraytiriladi; serverda haqiqiy turi baytlardan tekshiriladi). Bir o'quvchi va oy uchun bitta kutilayotgan ariza (bazada qisman unique indeks). Chek faqat oila, direktor va buxgalterga, keshlanmasdan.
 - Moliya → «Tasdiq kutmoqda»: tasdiqlash (bitta tranzaksiyada to'lov yoziladi, qarz kamayadi; ikki marta bosilsa ham bitta to'lov) yoki sababi bilan rad etish; audit; ota-onaga Telegram (sinov rejimi qoidasi o'zgarmagan).
 - Eslatmalar (09:00): muddatdan 3 kun oldin, muddat kuni, 1 va 7 kun kechikkanda — har tur bir marta (`payment_reminders` unique); to'langan yoki tasdiq kutayotgan oy uchun yuborilmaydi. 18 ta yangi avtotest (jami 228); Chrome'da 21 holat. Kvitansiya (PDF/QR) va Click/Payme — keyingi bosqich.
+
+## Bosqich 20 — Birlashtirish (2026-12-06)
+
+- 17 (main'da allaqachon), 18 va 19 bitta branch'da main ustiga; to'qnashuv yo'q. `migration_lock.toml` main holatiga qaytarildi (Prisma faqat izohni o'zgartirgan edi).
+- Tasdiqlangan arizadan yozilgan to'lov o'chirilsa — ariza «Bekor qilindi» (sabab va audit `payment.claim.cancel`); buxgalter ro'yxatida «Bekor qilingan» filtri; ota-ona tarixida ko'rinadi. Migratsiya `20261206180939_claim_cancel` (faqat enum qiymati qo'shiladi).
+- Eslatma vaqti 09:00 — Toshkent (UTC+5, server vaqt zonasidan qat'i nazar); chegaraviy test (08:59 — yo'q, 09:00 — bor). Jami 230 avtotest; lokal Chrome'da umumiy oqim 11/11.

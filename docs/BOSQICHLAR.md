@@ -203,3 +203,4 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 17 — Tasdiq oynalari | `bosqich-17-tasdiq-oynalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-17`), production'da |
 | 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
 | 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
+| 20 — Birlashtirish (17+18+19) | `bosqich-20-birlashtirish` | branch tayyor (2026-12-06), merge qilinmagan — egasi «merge qil» deydi |
