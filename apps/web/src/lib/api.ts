@@ -70,6 +70,26 @@ export async function api<T>(
   return json as T;
 }
 
+/** Fayl (masalan chek rasmi) — sessiya bilan; xato bo'lsa ApiRequestError */
+export async function apiBlob(path: string): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  const role = getDevRole();
+  if (role) headers[DEV_ROLE_HEADER] = role;
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { credentials: "include", headers });
+  } catch {
+    throw new ApiRequestError("NETWORK", t.api.network, 0);
+  }
+  if (!res.ok) {
+    const parsed = ApiErrorSchema.safeParse(await res.json().catch(() => null));
+    throw parsed.success
+      ? new ApiRequestError(parsed.data.error.code, parsed.data.error.message, res.status)
+      : new ApiRequestError("INTERNAL", t.api.unknown, res.status);
+  }
+  return res.blob();
+}
+
 /**
  * Ma'lumot yuklash: loading / error / data + reload. Dev rol o'zgarsa qayta yuklanadi.
  * path bo'sh bo'lsa — so'rov yuborilmaydi (shartli yuklash).

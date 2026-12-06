@@ -22,13 +22,14 @@ import {
   type StudentReviewItem,
   type StudentTests,
   StudentUpdateSchema,
+  isDue,
+  PAYMENT_DUE_DAY,
   tashkentToday,
   type TempCredentials,
 } from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { audit } from "../../lib/audit";
-import { lastDueMonth } from "../finance/plans";
 import { currentUserId, requireFull, requireRole } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
 import { hashPassword, tempPassword } from "../../lib/password";
@@ -384,10 +385,12 @@ export async function studentsRoutes(app: FastifyInstance) {
         method: p.method,
         paidAt: p.paidAt.toISOString(),
       })),
-      // Qarz — faqat muddati o'tgan oylar (moliya va dashboard bilan bir xil)
+      // Qarz — faqat muddati o'tgan oylar, o'quvchining o'z to'lov kuni bo'yicha (moliya bilan bir xil)
       debt: months
-        .filter((m) => m.month <= lastDueMonth())
+        .filter((m) => isDue(m.month, tashkentToday(), s.paymentDueDay))
         .reduce((a, m) => a + Math.max(0, m.planned - m.paid), 0),
+      dueDay: s.paymentDueDay,
+      effectiveDueDay: s.paymentDueDay ?? PAYMENT_DUE_DAY,
     };
   });
 

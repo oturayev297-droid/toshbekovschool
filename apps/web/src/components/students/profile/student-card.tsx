@@ -599,6 +599,87 @@ function LoginCard({ student, onChanged }: { student: StudentDetail; onChanged: 
 
 // --- Moliya / Yotoqxona / Testlar tablari (haqiqiy ma'lumot, o'qish) ---
 
+/** O'quvchining oylik to'lov kuni: hamma ko'radi, buxgalter va direktor o'zgartiradi */
+function DueDayRow({
+  studentId,
+  dueDay,
+  effective,
+  canEdit,
+  onSaved,
+}: {
+  studentId: string;
+  dueDay: number | null;
+  effective: number;
+  canEdit: boolean;
+  onSaved: () => void;
+}) {
+  const pf = t.payFlow;
+  const m = useMutation();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(dueDay === null ? "" : String(dueDay));
+  return (
+    <Card className="flex flex-wrap items-center gap-3 p-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted-foreground">{pf.dueDay}</p>
+        <p className="font-semibold">{pf.dueDayValue(effective, dueDay !== null)}</p>
+      </div>
+      {canEdit &&
+        (editing ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label={pf.dueDay}
+              className="w-40"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            >
+              <option value="">{pf.dueDayDefault}</option>
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {pf.dueDayOption(n)}
+                </option>
+              ))}
+            </Select>
+            <Button
+              size="sm"
+              disabled={m.busy}
+              onClick={async () => {
+                if (
+                  await m.act(
+                    () =>
+                      api(`/api/students/${studentId}/payment-due-day`, {
+                        method: "PUT",
+                        body: { day: value === "" ? null : Number(value) },
+                      }),
+                    pf.dueDaySaved,
+                  )
+                ) {
+                  setEditing(false);
+                  onSaved();
+                }
+              }}
+            >
+              {t.studentsApi.save}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              {t.studentsApi.cancel}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setValue(dueDay === null ? "" : String(dueDay));
+              setEditing(true);
+            }}
+          >
+            <Pencil /> {pf.dueDayEdit}
+          </Button>
+        ))}
+    </Card>
+  );
+}
+
 export function FinanceTab({ id, fullName }: { id: string; fullName?: string }) {
   const q = useApi<StudentFinance>(`/api/students/${id}/finance`);
   const role = useRole();
@@ -634,6 +715,13 @@ export function FinanceTab({ id, fullName }: { id: string; fullName?: string }) 
               </p>
             </Card>
           </div>
+          <DueDayRow
+            studentId={id}
+            dueDay={d.dueDay}
+            effective={d.effectiveDueDay}
+            canEdit={canPay}
+            onSaved={q.reload}
+          />
           {canPay && (
             <Button onClick={() => setPaying(true)}>
               <Plus /> {t.financeApi.addPayment}

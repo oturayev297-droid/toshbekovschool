@@ -202,3 +202,4 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 16 — O'quv xonalari | `bosqich-16-oquv-xonalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-16`), production'da |
 | 17 — Tasdiq oynalari | `bosqich-17-tasdiq-oynalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-17`), production'da |
 | 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
+| 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |

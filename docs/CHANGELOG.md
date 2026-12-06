@@ -281,3 +281,11 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - «Ota-ona qo'shish»: F.I.Sh., telefon (login), kimligi (ona/ota/vasiy), ixtiyoriy Gmail, farzand(lar)ni ism bo'yicha qidirib tanlash (faqat tasdiqlangan o'quvchilar, 2 ta ota-ona chegarasi ko'rinadi). Saqlanganda bir martalik parol chiqadi va kimga bog'langani yoziladi.
 - API `POST /api/users/parent` (faqat direktor): hisob + ota-ona yozuvi + bog'lanish bitta tranzaksiyada; band telefon/email, 2 ota-onali yoki arxivdagi o'quvchi — rad etiladi va hech narsa yaratilmaydi; hisobsiz ota-ona yozuvi bo'lsa — o'shanga hisob ochiladi. Audit — parol va telefonsiz. `GET /api/users?role=otaona` farzandlar bilan.
 - 6 ta yangi avtotest (jami 210).
+
+## Bosqich 19 — To'lov oqimi: rekvizitlar, «To'lov qildim», tasdiqlash, eslatmalar (2026-12-06)
+
+- Moliya → «To'lov rekvizitlari» (direktor, buxgalter): karta (16 raqam, Luhn tekshiruvi), egasi, bank, ixtiyoriy hisob raqami va izoh; auditda faqat oxirgi 4 raqam. Ota-ona «To'lov» sahifasida nusxa olish tugmalari bilan ko'radi. Ota-onaning karta ma'lumoti hech qayerda so'ralmaydi va saqlanmaydi.
+- O'quvchining oylik to'lov kuni (1–28) — buxgalter profil → Moliya'da kiritadi; qarz, oy holati va eslatmalar shu kun bo'yicha (kiritilmasa — maktab standarti 5-sana).
+- Ota-ona «To'lov qildim»: oy (qoldiq oldindan to'ldiriladi), summa, sana (kelajak va 60 kundan eski — yo'q), izoh, ixtiyoriy chek (JPG/PNG/WEBP, 2 MB; katta rasm brauzerda kichraytiriladi; serverda haqiqiy turi baytlardan tekshiriladi). Bir o'quvchi va oy uchun bitta kutilayotgan ariza (bazada qisman unique indeks). Chek faqat oila, direktor va buxgalterga, keshlanmasdan.
+- Moliya → «Tasdiq kutmoqda»: tasdiqlash (bitta tranzaksiyada to'lov yoziladi, qarz kamayadi; ikki marta bosilsa ham bitta to'lov) yoki sababi bilan rad etish; audit; ota-onaga Telegram (sinov rejimi qoidasi o'zgarmagan).
+- Eslatmalar (09:00): muddatdan 3 kun oldin, muddat kuni, 1 va 7 kun kechikkanda — har tur bir marta (`payment_reminders` unique); to'langan yoki tasdiq kutayotgan oy uchun yuborilmaydi. 18 ta yangi avtotest (jami 228); Chrome'da 21 holat. Kvitansiya (PDF/QR) va Click/Payme — keyingi bosqich.

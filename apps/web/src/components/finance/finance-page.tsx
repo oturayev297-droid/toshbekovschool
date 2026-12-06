@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  type PaymentClaimItem,
   type DebtorItem,
   type FinanceSummary,
   type MonthStatus,
@@ -31,6 +32,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { type Column, DataTable, MobileRow } from "@/components/ui/data-table";
 import { Input, Label, SearchInput, Select } from "@/components/ui/form";
 import { HashTabs } from "@/components/ui/hash-tabs";
+import { ClaimsReview } from "@/components/payments/claims-review";
+import { PaymentDetailsEditor } from "@/components/payments/payment-details";
 import { Modal } from "@/components/ui/modal";
 import { StatCard } from "@/components/ui/stat-card";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -64,6 +67,8 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
   const studentHref = (id: string) => `${studentBase}/${id}`;
   const summary = useApi<FinanceSummary>("/api/finance/summary");
   const debtors = useApi<{ items: DebtorItem[]; total: number }>("/api/finance/debtors");
+  // Ota-onalar yuborgan, tasdiq kutayotgan to'lovlar soni (tab nishoni)
+  const pending = useApi<{ items: PaymentClaimItem[] }>("/api/payment-claims?status=kutilmoqda");
   const [open, setOpen] = useState(false);
   const [version, setVersion] = useState(0);
   const s = summary.data;
@@ -71,6 +76,7 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
   const refresh = () => {
     void summary.reload();
     void debtors.reload();
+    void pending.reload();
     setVersion((v) => v + 1);
   };
 
@@ -145,6 +151,13 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
           </TabsTrigger>
           <TabsTrigger value="jadval">{f.tabs.schedule}</TabsTrigger>
           <TabsTrigger value="tolovlar">{f.tabs.payments}</TabsTrigger>
+          <TabsTrigger value="tasdiq">
+            {t.payFlow.reviewTab}
+            {pending.data && pending.data.items.length > 0 && (
+              <Badge variant="warning">{pending.data.items.length}</Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="rekvizit">{t.payFlow.detailsTitle}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="tushum">
@@ -261,6 +274,14 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
             onChanged={refresh}
             studentHref={studentHref}
           />
+        </TabsContent>
+
+        <TabsContent value="tasdiq">
+          <ClaimsReview onChanged={refresh} />
+        </TabsContent>
+
+        <TabsContent value="rekvizit">
+          <PaymentDetailsEditor />
         </TabsContent>
       </HashTabs>
 

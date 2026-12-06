@@ -181,28 +181,30 @@ model SchoolSetting {
 // --- Odamlar ---
 
 model Student {
-  id           String        @id @default(uuid())
-  firstName    String
-  lastName     String
+  id            String        @id @default(uuid())
+  firstName     String
+  lastName      String
   /// "Ism Familiya" (firstName + lastName)
-  fullName     String
+  fullName      String
   /// kutilmoqda → faol | rad_etilgan (direktor tasdiqlaydi)
-  status       StudentStatus @default(kutilmoqda)
-  rejectReason String?
+  status        StudentStatus @default(kutilmoqda)
+  rejectReason  String?
   /// Kim yaratdi (zavuch) va kim ko'rib chiqdi (direktor) — foydalanuvchi id
-  createdById  String?
-  reviewedById String?
-  reviewedAt   DateTime?
-  gender       Gender
-  birthDate    DateTime?
-  enrolledAt   DateTime      @default(now())
-  classId      String?
-  dormRoomId   String?
-  userId       String?       @unique
+  createdById   String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  gender        Gender
+  birthDate     DateTime?
+  enrolledAt    DateTime      @default(now())
+  classId       String?
+  dormRoomId    String?
+  userId        String?       @unique
   /// Arxivlangan (o'qishdan ketgan) o'quvchi: ro'yxatda ko'rinmaydi, ma'lumoti saqlanadi
-  archivedAt   DateTime?
-  isSample     Boolean       @default(false)
-  createdAt    DateTime      @default(now())
+  archivedAt    DateTime?
+  /// Oylik to'lov kuni (1–28; buxgalter kiritadi). null — maktab standarti (PAYMENT_DUE_DAY)
+  paymentDueDay Int?
+  isSample      Boolean       @default(false)
+  createdAt     DateTime      @default(now())
 
   class         SchoolClass?     @relation(fields: [classId], references: [id], onDelete: Restrict)
   dormRoom      DormRoom?        @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
@@ -216,6 +218,7 @@ model Student {
   attendance    Attendance[]
   conversations AiConversation[]
   aiReports     AiReport[]
+  paymentClaims PaymentClaim[]
 
   @@map("students")
 }
@@ -235,8 +238,9 @@ model Parent {
   isSample              Boolean   @default(false)
   createdAt             DateTime  @default(now())
 
-  user     User?           @relation(fields: [userId], references: [id])
-  children StudentParent[]
+  user          User?           @relation(fields: [userId], references: [id])
+  children      StudentParent[]
+  paymentClaims PaymentClaim[]
 
   @@map("parents")
 }
@@ -336,7 +340,8 @@ model Payment {
   isSample    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
-  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  claim   PaymentClaim?
 
   @@index([studentId, month])
   @@index([month])
@@ -656,4 +661,66 @@ model AiUsage {
 
   @@index([month])
   @@map("ai_usage")
+}
+
+enum PaymentClaimStatus {
+  kutilmoqda
+  tasdiqlandi
+  rad_etildi
+}
+
+/// Ota-onaning "To'lov qildim" arizasi: buxgalter/direktor tasdiqlasa — Payment yoziladi.
+/// Bitta o'quvchi va oy uchun bir vaqtda faqat bitta "kutilmoqda" ariza (qisman unique indeks, migratsiyada).
+/// Ota-onaning karta ma'lumoti saqlanmaydi.
+model PaymentClaim {
+  id           String             @id @default(uuid())
+  studentId    String
+  parentId     String
+  month        String
+  amount       Int
+  /// Ota-ona aytgan to'lov sanasi
+  paidOn       DateTime           @db.Date
+  note         String?
+  status       PaymentClaimStatus @default(kutilmoqda)
+  rejectReason String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  paymentId    String?            @unique
+  receiptId    String?            @unique
+  createdAt    DateTime           @default(now())
+
+  student Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent  Parent          @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  payment Payment?        @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  receipt PaymentReceipt? @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([studentId, month])
+  @@map("payment_claims")
+}
+
+/// Chek rasmi (JPG/PNG/WEBP, 2 MB gacha; bazada 3 MB yuqori chegara). Faqat ariza egasi, direktor va buxgalter ko'radi.
+model PaymentReceipt {
+  id        String        @id @default(uuid())
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime      @default(now())
+  claim     PaymentClaim?
+
+  @@map("payment_receipts")
+}
+
+/// Yuborilgan to'lov eslatmasi — takror yubormaslik uchun (o'quvchi × ota-ona × oy × tur — bitta)
+model PaymentReminder {
+  id        String   @id @default(uuid())
+  studentId String
+  parentId  String
+  month     String
+  /// oldin3 | kuni | kechikdi | kechikdi7
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, parentId, month, kind])
+  @@map("payment_reminders")
 }

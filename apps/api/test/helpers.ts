@@ -34,6 +34,7 @@ export async function resetDb() {
     TRUNCATE TABLE "student_subjects", "student_parent", "attendance", "timetable", "students",
       "parents", "teachers", "staff", "subjects", "classes", "rooms", "dorm_rooms",
       "school_settings", "sessions", "audit_logs", "tuition_plans", "payments", "tests", "test_attempts", "dorm_logs",
+      "payment_claims", "payment_receipts", "payment_reminders",
       "users" RESTART IDENTITY CASCADE;
   `);
 }
