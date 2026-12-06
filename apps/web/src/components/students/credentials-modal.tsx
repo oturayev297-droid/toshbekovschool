@@ -17,10 +17,13 @@ export function CredentialsModal({
   value,
   name,
   onClose,
+  notes,
 }: {
   value: TempCredentials | null;
   name: string;
   onClose: () => void;
+  /** Qo'shimcha izohlar (masalan bog'langan farzandlar) */
+  notes?: string[];
 }) {
   const { push } = useToast();
   const copy = async (text: string) => {
@@ -63,6 +66,15 @@ export function CredentialsModal({
           ))}
         </dl>
       )}
+      {value && notes?.length ? (
+        <div className="mt-3 space-y-1.5">
+          {notes.map((n) => (
+            <p key={n} className="text-sm text-muted-foreground">
+              {n}
+            </p>
+          ))}
+        </div>
+      ) : null}
     </Modal>
   );
 }

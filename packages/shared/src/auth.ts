@@ -114,6 +114,8 @@ export type UserListItem = {
   hasPassword: boolean;
   mustChangePassword: boolean;
   lastLoginAt: string | null;
+  /** Faqat ota-ona hisoblari: bog'langan farzandlar (arxivdagilarsiz) */
+  children?: string[];
 };
 
 /** Bir martalik kirish ma'lumoti — faqat yaratilganda bir marta ko'rsatiladi */

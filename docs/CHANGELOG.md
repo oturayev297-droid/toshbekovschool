@@ -274,3 +274,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Oshxona: «Haftani yuborish» va kunlik «Yuborish» endi tasdiq so'raydi (`GET /api/kitchen/menu/recipients`). AI Xodim: «Hisobotni hozir tuzish» — nechta direktorga ketishi bilan tasdiq (`GET /api/reports/recipients`); ulangan direktor bo'lmasa hisobot baribir tuziladi.
 - Yotoqxona «Turdi/Darsga»: «xabar ketadi · Bekor qilish» faqat Telegramga ulangan ota-ona bo'lsa; aks holda «ota-ona Telegramga ulanmagan — xabar ketmaydi» (API `queued` endi faqat ketadigan xabarlarni sanaydi, `notLinked` qo'shildi).
 - Boshqa ommaviy yuborish UI'da yo'q: haftalik ota-ona xabari va davriy hisobotlar — faqat jadval bo'yicha; qarzdorlik eslatmasi hali yo'q. 2 ta yangi avtotest (jami 204).
+
+## Bosqich 18 — Direktor ota-ona hisobini ochadi (2026-12-06)
+
+- Sozlamalar → «Foydalanuvchilar va rollar»: «Xodimlar va ustozlar» / «Ota-onalar» tablari; ota-onalar ro'yxati farzandlari bilan, parol berish va o'chirish shu yerda.
+- «Ota-ona qo'shish»: F.I.Sh., telefon (login), kimligi (ona/ota/vasiy), ixtiyoriy Gmail, farzand(lar)ni ism bo'yicha qidirib tanlash (faqat tasdiqlangan o'quvchilar, 2 ta ota-ona chegarasi ko'rinadi). Saqlanganda bir martalik parol chiqadi va kimga bog'langani yoziladi.
+- API `POST /api/users/parent` (faqat direktor): hisob + ota-ona yozuvi + bog'lanish bitta tranzaksiyada; band telefon/email, 2 ota-onali yoki arxivdagi o'quvchi — rad etiladi va hech narsa yaratilmaydi; hisobsiz ota-ona yozuvi bo'lsa — o'shanga hisob ochiladi. Audit — parol va telefonsiz. `GET /api/users?role=otaona` farzandlar bilan.
+- 6 ta yangi avtotest (jami 210).
