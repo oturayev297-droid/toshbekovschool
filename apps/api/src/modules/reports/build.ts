@@ -8,7 +8,7 @@ import {
   weekStart,
 } from "@toshbekov/shared";
 import { prisma } from "../../db";
-import { debtByStudent, lastDueMonth } from "../finance/plans";
+import { debtByStudent } from "../finance/plans";
 
 /** Hisobot davri: kunlik — bugun; haftalik — o'tgan hafta; oylik — o'tgan oy; yillik — o'tgan yil */
 export function periodFor(kind: ReportKind, today = tashkentToday()) {
@@ -55,7 +55,7 @@ export async function buildMetrics(from: string, to: string): Promise<ReportMetr
         where: { status: "tolandi", month: { in: ms } },
         _sum: { amount: true },
       }),
-      debtByStudent(lastDueMonth()),
+      debtByStudent(),
       prisma.testAttempt.aggregate({
         where: { status: "topshirildi", submittedAt: { gte: tz(from), lt: tz(to, true) } },
         _count: { _all: true },
@@ -123,7 +123,7 @@ export async function findAnomalies(
       severity: "orta",
       text: `${absentees.length} ta o'quvchi 3 va undan ko'p dars qoldirgan`,
     });
-  const debts = await debtByStudent(lastDueMonth());
+  const debts = await debtByStudent();
   const longDebt = [...debts.values()].filter((x) => x.months >= 2).length;
   if (longDebt)
     out.push({
