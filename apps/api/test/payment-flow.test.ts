@@ -134,6 +134,20 @@ describe("Maktab rekvizitlari", () => {
     expect(bad.json().error.details.cardNumber).toContain("noto'g'ri");
   });
 
+  it("bo'sh forma: har maydon uchun «kiriting» xabari", async () => {
+    const r = await admin().put("/api/finance/payment-details", {
+      cardNumber: "",
+      cardHolder: " ",
+      bank: "",
+    });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().error.details).toMatchObject({
+      cardNumber: "Karta raqamini kiriting",
+      cardHolder: "Karta egasini kiriting",
+      bank: "Bank nomini kiriting",
+    });
+  });
+
   it("ruxsat: tahrirlash faqat direktor va buxgalter; ko'rish — ular va ota-ona", async () => {
     for (const role of ["otaona", "zavuch", "oqituvchi", "oquvchi", "tarbiyachi"] as const)
       expect((await as(app, role).put("/api/finance/payment-details", DETAILS)).statusCode).toBe(

@@ -24,22 +24,28 @@ export function luhnValid(num: string): boolean {
 /** Maktab rekvizitlari (direktor va buxgalter tahrirlaydi; ota-ona ko'radi) */
 export const PaymentDetailsSchema = z.object({
   cardNumber: z.preprocess(
-    digits,
+    (v) => blankToUndef(digits(v)),
     z
       .string({ required_error: "Karta raqamini kiriting" })
       .regex(/^\d{16}$/, "Karta raqami 16 ta raqamdan iborat bo'lishi kerak")
       .refine(luhnValid, "Karta raqami noto'g'ri — tekshirib qayta kiriting"),
   ),
-  cardHolder: z
-    .string({ required_error: "Karta egasini kiriting" })
-    .trim()
-    .min(3, "Karta egasi kamida 3 harf")
-    .max(80, "Karta egasi juda uzun"),
-  bank: z
-    .string({ required_error: "Bank nomini kiriting" })
-    .trim()
-    .min(2, "Bank nomini kiriting")
-    .max(80, "Bank nomi juda uzun"),
+  cardHolder: z.preprocess(
+    blankToUndef,
+    z
+      .string({ required_error: "Karta egasini kiriting" })
+      .trim()
+      .min(3, "Karta egasi kamida 3 harf")
+      .max(80, "Karta egasi juda uzun"),
+  ),
+  bank: z.preprocess(
+    blankToUndef,
+    z
+      .string({ required_error: "Bank nomini kiriting" })
+      .trim()
+      .min(2, "Bank nomini kiriting")
+      .max(80, "Bank nomi juda uzun"),
+  ),
   accountNumber: z.preprocess(
     (v) => blankToUndef(digits(v)),
     z
