@@ -177,7 +177,8 @@ export function reminderKindFor(
   return null;
 }
 
-const som = (n: number) => `${n.toLocaleString("ru-RU").replace(/ /g, " ")} so'm`;
+/** 2400000 → "2 400 000 so'm" (oddiy bo'shliq bilan; Telegram va testlar uchun barqaror) */
+const som = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} so'm`;
 const dmy = (iso: string) => iso.split("-").reverse().join(".");
 
 export function reminderText(
