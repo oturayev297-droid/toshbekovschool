@@ -22,7 +22,7 @@ import { audit } from "../../lib/audit";
 import { currentUserId, requireFull } from "../../lib/auth";
 import { AppError, notFound } from "../../lib/errors";
 import { currentMonth } from "../../lib/scope";
-import { debtByStudent, ensurePlans, lastDueMonth } from "./plans";
+import { debtByStudent, ensurePlans } from "./plans";
 
 const IdParams = z.object({ id: z.string().uuid("To'lov topilmadi") });
 
@@ -58,7 +58,7 @@ export async function financeRoutes(app: FastifyInstance) {
         _sum: { amount: true },
       }),
       prisma.student.count({ where: { status: "faol", archivedAt: null } }),
-      debtByStudent(lastDueMonth()),
+      debtByStudent(),
       prisma.salary.groupBy({
         by: ["month"],
         where: { month: { in: months }, status: "tolandi" },
@@ -95,7 +95,7 @@ export async function financeRoutes(app: FastifyInstance) {
 
   app.get("/debtors", full, async (): Promise<{ items: DebtorItem[]; total: number }> => {
     await ensurePlans(currentMonth());
-    const debts = await debtByStudent(lastDueMonth());
+    const debts = await debtByStudent();
     const rows = await prisma.student.findMany({
       where: { id: { in: [...debts.keys()] } },
       include: {
@@ -153,7 +153,9 @@ export async function financeRoutes(app: FastifyInstance) {
             planned,
             paid,
             status:
-              planned === 0 && paid === 0 ? "kutilmoqda" : monthStatus(planned, paid, m, today),
+              planned === 0 && paid === 0
+                ? "kutilmoqda"
+                : monthStatus(planned, paid, m, today, s.paymentDueDay),
           };
         }),
       })),
@@ -263,6 +265,28 @@ export async function financeRoutes(app: FastifyInstance) {
     });
     if (!p) throw notFound("To'lov");
     await prisma.$transaction(async (tx) => {
+      // Ota-ona arizasidan yozilgan to'lov: ariza "bekor qilindi" bo'ladi (audit bilan) —
+      // aks holda ariza "tasdiqlandi" bo'lib qolardi, lekin to'lov yo'q bo'lardi
+      const claim = await tx.paymentClaim.findUnique({ where: { paymentId: id } });
+      if (claim) {
+        await tx.paymentClaim.update({
+          where: { id: claim.id },
+          data: {
+            status: "bekor_qilindi",
+            rejectReason: "To'lov buxgalteriyada o'chirildi",
+            reviewedById: await currentUserId(req),
+            reviewedAt: new Date(),
+          },
+        });
+        await audit(
+          req,
+          "payment.claim.cancel",
+          "payment_claim",
+          claim.id,
+          { paymentId: id, month: claim.month, amount: claim.amount },
+          tx,
+        );
+      }
       await tx.payment.delete({ where: { id } });
       await audit(
         req,

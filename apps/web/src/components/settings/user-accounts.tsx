@@ -1,9 +1,10 @@
 "use client";
 
 import { type FormEvent, useEffect, useState } from "react";
-import { KeyRound, Power, UserPlus } from "lucide-react";
+import { KeyRound, Power, UserPlus, Users } from "lucide-react";
 import {
   type ListResponse,
+  type ParentAccountCreated,
   STAFF_ROLES,
   type Subject,
   type TempCredentials,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
+import { ParentAccountModal } from "./parent-account-form";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -32,14 +34,39 @@ const when = (iso: string) => {
 type Form = { fullName: string; role: string; phone: string; email: string; subjectId: string };
 const empty: Form = { fullName: "", role: "", phone: "", email: "", subjectId: "" };
 
-/** Sozlamalar → Foydalanuvchilar: ustoz va xodim hisoblarini faqat direktor ochadi (haqiqiy API) */
+/**
+ * Sozlamalar → Foydalanuvchilar va rollar: xodim, ustoz va ota-ona hisoblarini faqat direktor ochadi
+ * (bir martalik parol bilan). Ota-ona — farzand(lar)iga bog'lanib ochiladi.
+ */
 export function UserAccountsCard() {
-  const q = useApi<ListResponse<UserListItem>>("/api/users");
+  const [view, setView] = useState<"staff" | "parents">("staff");
+  const q = useApi<ListResponse<UserListItem>>(
+    view === "parents" ? "/api/users?role=otaona" : "/api/users",
+  );
+  const [parentOpen, setParentOpen] = useState(false);
   const subjects = useApi<ListResponse<Subject>>("/api/settings/subjects");
   const { run, act, busy, fieldErrors, setFieldErrors } = useMutation();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState<Form>(empty);
-  const [cred, setCred] = useState<{ value: TempCredentials; name: string } | null>(null);
+  const [cred, setCred] = useState<{
+    value: TempCredentials;
+    name: string;
+    notes?: string[];
+  } | null>(null);
+
+  const parentCreated = (r: ParentAccountCreated) => {
+    setParentOpen(false);
+    setView("parents");
+    setCred({
+      value: r.credentials,
+      name: r.fullName,
+      notes: [
+        ac.parentLinked(r.children.map((c) => c.fullName).join(", ")),
+        ...(r.canLogin ? [] : [ac.parentNoLogin]),
+      ],
+    });
+    void q.reload();
+  };
   /** Parolni tiklashdan oldin tasdiqlash (eski parol va sessiyalar bekor bo'ladi) */
   const [resetting, setResetting] = useState<UserListItem | null>(null);
 
@@ -95,17 +122,52 @@ export function UserAccountsCard() {
         title={ac.usersTitle}
         description={ac.usersDesc}
         action={
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <UserPlus /> {ac.addUser}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setParentOpen(true)}>
+              <Users /> {ac.addParent}
+            </Button>
+            <Button size="sm" onClick={() => setOpen(true)}>
+              <UserPlus /> {ac.addUser}
+            </Button>
+          </div>
         }
       />
+      <div className="px-5 pb-3">
+        <div
+          role="radiogroup"
+          aria-label={ac.usersTitle}
+          className="inline-flex gap-1 rounded-md bg-muted p-1"
+        >
+          {(
+            [
+              ["staff", ac.tabStaff],
+              ["parents", ac.tabParents],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={view === v}
+              onClick={() => setView(v)}
+              className={
+                view === v
+                  ? "rounded bg-card px-3 py-1.5 text-sm font-semibold shadow-sm"
+                  : "rounded px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <CardContent className="px-0 pb-2">
         <LoadState
           loading={q.loading && !q.data}
           error={q.error}
           empty={q.data?.items.length === 0}
-          emptyTitle={ac.noUsers}
+          emptyTitle={view === "parents" ? ac.noParents : ac.noUsers}
+          emptyHint={view === "parents" ? ac.noParentsHint : undefined}
           onRetry={q.reload}
         >
           <ul className="divide-y">
@@ -124,6 +186,11 @@ export function UserAccountsCard() {
                     {[u.phone, u.email, u.login].filter(Boolean).join(" · ") || "—"} ·{" "}
                     {u.lastLoginAt ? ac.lastLogin(when(u.lastLoginAt)) : ac.neverLogged}
                   </p>
+                  {u.children && (
+                    <p className="text-xs text-muted-foreground">
+                      {u.children.length ? ac.childrenOf(u.children.join(", ")) : ac.noChildren}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="info">{roleName(u.role)}</Badge>
@@ -284,9 +351,15 @@ export function UserAccountsCard() {
           </Button>
         </div>
       </Modal>
+      <ParentAccountModal
+        open={parentOpen}
+        onOpenChange={setParentOpen}
+        onCreated={parentCreated}
+      />
       <CredentialsModal
         value={cred?.value ?? null}
         name={cred?.name ?? ""}
+        notes={cred?.notes}
         onClose={() => setCred(null)}
       />
     </Card>

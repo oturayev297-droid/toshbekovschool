@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PhoneSchema } from "./auth";
+import { EmailSchema, PhoneSchema, type TempCredentials } from "./auth";
 
 // O'quvchilar va ota-onalar (3a-bosqich). Xabarlar o'zbekcha — UI'da toast va maydon ostida.
 
@@ -193,8 +193,11 @@ export type StudentFinance = {
   monthlyFee: number;
   months: { month: string; planned: number; paid: number; status: PaymentStatus }[];
   payments: { id: string; month: string; amount: number; method: string; paidAt: string }[];
-  /** Barcha oylar bo'yicha qarz */
+  /** Barcha oylar bo'yicha qarz (faqat muddati o'tgan oylar) */
   debt: number;
+  /** O'quvchining to'lov kuni: null — maktab standarti; effective — amaldagi kun */
+  dueDay: number | null;
+  effectiveDueDay: number;
 };
 
 export type StudentDorm = {
@@ -277,6 +280,38 @@ export const ParentUpdateSchema = ParentInputSchema.partial().refine(
   (v) => Object.keys(v).length > 0,
   "O'zgartirish uchun kamida bitta maydon kerak",
 );
+
+/**
+ * Direktor ota-ona hisobini qo'lda ochadi (Sozlamalar → Foydalanuvchilar): hisob + ota-ona yozuvi +
+ * farzand(lar)ga bog'lash + bir martalik parol — bitta amalda.
+ */
+export const MAX_CHILDREN_PER_FORM = 5;
+export const ParentAccountCreateSchema = z.object({
+  fullName: fullNameSchema,
+  phone: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string({ required_error: "Telefon kiriting" }).pipe(PhoneSchema),
+  ),
+  email: z.preprocess((v) => (v === "" ? undefined : v), EmailSchema.optional()),
+  relation: RelationSchema,
+  studentIds: z
+    .array(z.string().uuid("O'quvchi noto'g'ri tanlangan"), {
+      required_error: "Kamida bitta farzandni tanlang",
+    })
+    .min(1, "Kamida bitta farzandni tanlang")
+    .max(MAX_CHILDREN_PER_FORM, `Bir martada ko'pi bilan ${MAX_CHILDREN_PER_FORM} ta farzand`)
+    .refine((v) => new Set(v).size === v.length, "Bir farzand ikki marta tanlangan"),
+});
+export type ParentAccountCreate = z.input<typeof ParentAccountCreateSchema>;
+export type ParentAccountCreated = {
+  userId: string;
+  parentId: string;
+  fullName: string;
+  children: { id: string; fullName: string; active: boolean }[];
+  /** Farzandlardan kamida biri tasdiqlangan (faol) bo'lsagina ota-ona kira oladi */
+  canLogin: boolean;
+  credentials: TempCredentials;
+};
 
 export const LinkParentSchema = z.object({
   parentId: id("Ota-ona noto'g'ri tanlangan"),

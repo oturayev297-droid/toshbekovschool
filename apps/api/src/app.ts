@@ -10,6 +10,7 @@ import { authRoutes, type GoogleExchange } from "./modules/auth/routes";
 import { usersRoutes } from "./modules/users/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
 import { financeRoutes } from "./modules/finance/routes";
+import { paymentFlowRoutes } from "./modules/payment-flow/routes";
 import { peopleRoutes } from "./modules/people/routes";
 import { dormRoutes } from "./modules/dorm/routes";
 import { internalRoutes } from "./modules/internal/routes";
@@ -112,6 +113,7 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(attendanceRoutes, { prefix: "/api" });
   await app.register(academicRoutes, { prefix: "/api/academic" });
   await app.register(financeRoutes, { prefix: "/api/finance" });
+  await app.register(paymentFlowRoutes, { prefix: "/api" });
   await app.register(peopleRoutes, { prefix: "/api" });
   await app.register(dormRoutes, { prefix: "/api/dorm" });
   await app.register(internalRoutes, { prefix: "/api/internal" });

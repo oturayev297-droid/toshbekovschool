@@ -3,7 +3,7 @@ import { type DashboardSummary, dayIndex, tashkentToday } from "@toshbekov/share
 import { prisma } from "../../db";
 import { requirePermission } from "../../lib/auth";
 import { currentMonth } from "../../lib/scope";
-import { debtByStudent, ensurePlans, lastDueMonth } from "../finance/plans";
+import { debtByStudent, ensurePlans } from "../finance/plans";
 
 /**
  * Direktor bosh sahifasi: haqiqiy hisoblanadigan kartalar.
@@ -28,7 +28,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
           prisma.teacher.count(),
           prisma.staff.count(),
           prisma.payment.aggregate({ where: { month }, _sum: { amount: true } }),
-          debtByStudent(lastDueMonth()),
+          debtByStudent(),
           prisma.attendance.findMany({
             where: { date: todayDate },
             select: { entryId: true, status: true },

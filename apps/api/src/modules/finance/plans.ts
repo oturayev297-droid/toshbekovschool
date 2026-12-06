@@ -1,8 +1,11 @@
 import type { Prisma } from "@prisma/client";
-import { PAYMENT_DUE_DAY, shiftMonth, tashkentToday } from "@toshbekov/shared";
+import { isDue, PAYMENT_DUE_DAY, shiftMonth, tashkentToday } from "@toshbekov/shared";
 import { prisma } from "../../db";
 
-/** Qarz hisoblanadigan oxirgi oy: joriy oy muddati (5-sana) o'tgan bo'lsa — joriy, aks holda o'tgan */
+/**
+ * Maktab standarti bo'yicha qarz hisoblanadigan oxirgi oy (to'lov kuni kiritilmagan o'quvchilar uchun):
+ * joriy oy muddati o'tgan bo'lsa — joriy, aks holda o'tgan oy. O'quvchi kesimida — debtByStudent.
+ */
 export function lastDueMonth(today = tashkentToday()) {
   const month = today.slice(0, 7);
   return Number(today.slice(8, 10)) > PAYMENT_DUE_DAY ? month : shiftMonth(month, -1);
@@ -38,17 +41,25 @@ export async function ensurePlans(month: string, tx: Prisma.TransactionClient = 
   return count;
 }
 
-/** Har o'quvchi bo'yicha qarz: barcha oylar (≤ month) reja − shu oy to'lovi, manfiy emas */
-export async function debtByStudent(upToMonth: string, studentIds?: string[]) {
+/**
+ * Har o'quvchi bo'yicha qarz: muddati o'tgan barcha oylar reja − shu oy to'lovi, manfiy emas.
+ * Muddat — o'quvchining o'z to'lov kuni (buxgalter kiritadi), bo'lmasa maktab standarti.
+ */
+export async function debtByStudent(today = tashkentToday(), studentIds?: string[]) {
   const where = {
-    month: { lte: upToMonth },
+    month: { lte: today.slice(0, 7) },
     student: { archivedAt: null, status: "faol" as const },
     ...(studentIds ? { studentId: { in: studentIds } } : {}),
   };
-  const [plans, paid] = await Promise.all([
+  const [allPlans, paid] = await Promise.all([
     prisma.tuitionPlan.findMany({
       where,
-      select: { studentId: true, month: true, amount: true },
+      select: {
+        studentId: true,
+        month: true,
+        amount: true,
+        student: { select: { paymentDueDay: true } },
+      },
     }),
     prisma.payment.groupBy({
       by: ["studentId", "month"],
@@ -56,6 +67,7 @@ export async function debtByStudent(upToMonth: string, studentIds?: string[]) {
       _sum: { amount: true },
     }),
   ]);
+  const plans = allPlans.filter((p) => isDue(p.month, today, p.student.paymentDueDay));
   const paidBy = new Map(paid.map((p) => [`${p.studentId}|${p.month}`, p._sum.amount ?? 0]));
   const out = new Map<string, { debt: number; months: number; since: string }>();
   for (const p of plans) {

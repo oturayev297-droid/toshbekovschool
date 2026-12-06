@@ -200,4 +200,7 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 13 — Mustahkamlash | `bosqich-13-mustahkamlash` | main ga merge (2026-11-30, teg `zaxira-bosqich-13`), production'da — sinov kutilmoqda; AI — Gemini |
 | 15 — Barcha rollar sinovi | `bosqich-15-rollar-sinov` | main ga merge (2026-12-04, teg `zaxira-bosqich-15`), production'da |
 | 16 — O'quv xonalari | `bosqich-16-oquv-xonalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-16`), production'da |
-| 17 — Tasdiq oynalari | `bosqich-17-tasdiq-oynalari` | branch tayyor (2026-12-04), merge qilinmagan — egasi ko'rib chiqadi |
+| 17 — Tasdiq oynalari | `bosqich-17-tasdiq-oynalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-17`), production'da |
+| 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
+| 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
+| 20 — Birlashtirish (17+18+19) | `bosqich-20-birlashtirish` | branch tayyor (2026-12-06), merge qilinmagan — egasi «merge qil» deydi |

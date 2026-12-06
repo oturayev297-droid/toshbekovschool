@@ -107,17 +107,26 @@ export type ScheduleRow = {
 };
 export type PaymentSchedule = { months: string[]; rows: ScheduleRow[] };
 
-/** Oy holati: reja va to'lov, muddat (har oyning PAYMENT_DUE_DAY-sanasi) bo'yicha */
+/**
+ * Oy holati: reja va to'lov, muddat bo'yicha. Muddat — o'quvchining to'lov kuni (buxgalter kiritadi),
+ * berilmasa maktab standarti PAYMENT_DUE_DAY.
+ */
 export function monthStatus(
   planned: number,
   paid: number,
   month: string,
   today: string,
+  dueDay?: number | null,
 ): MonthStatus {
   if (paid >= planned) return "tolangan";
   if (paid > 0) return "qisman";
-  const due = `${month}-${String(PAYMENT_DUE_DAY).padStart(2, "0")}`;
+  const due = `${month}-${String(dueDay ?? PAYMENT_DUE_DAY).padStart(2, "0")}`;
   return today > due ? "qarz" : "kutilmoqda";
+}
+
+/** Muddati o'tgan oymi (shu o'quvchining to'lov kuni bo'yicha) — qarz hisobiga kiradimi */
+export function isDue(month: string, today: string, dueDay?: number | null): boolean {
+  return today > `${month}-${String(dueDay ?? PAYMENT_DUE_DAY).padStart(2, "0")}`;
 }
 
 /** "2026-11" dan n oy oldin/keyin */

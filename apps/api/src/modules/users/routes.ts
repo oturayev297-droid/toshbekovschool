@@ -1,6 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import {
   type ListResponse,
+  MAX_PARENTS,
+  ParentAccountCreateSchema,
+  type ParentAccountCreated,
   type Role,
   STAFF_ROLES,
   type TempCredentials,
@@ -53,7 +56,10 @@ const toItem = (u: {
 export async function usersRoutes(app: FastifyInstance) {
   const director = { preHandler: requireRole("direktor") };
 
-  /** Xodimlar va ustozlar hisoblari (o'quvchi va ota-ona — o'quvchi bo'limida) */
+  /**
+   * Hisoblar ro'yxati. Standart — xodimlar va ustozlar; `role=otaona` — ota-ona hisoblari
+   * (har biriga bog'langan farzandlari bilan). O'quvchi hisoblari — o'quvchi profilida.
+   */
   app.get("/", director, async (req): Promise<ListResponse<UserListItem>> => {
     const q = UserListQuerySchema.parse(req.query);
     const rows = await prisma.user.findMany({
@@ -62,8 +68,134 @@ export async function usersRoutes(app: FastifyInstance) {
         fullName: q.q ? { contains: q.q, mode: "insensitive" } : undefined,
       },
       orderBy: [{ role: "asc" }, { fullName: "asc" }],
+      include: {
+        parent: {
+          include: {
+            children: {
+              where: { student: { archivedAt: null } },
+              orderBy: { student: { fullName: "asc" } },
+              include: { student: { select: { fullName: true } } },
+            },
+          },
+        },
+      },
     });
-    return { items: rows.map(toItem) };
+    return {
+      items: rows.map((u) => ({
+        ...toItem(u),
+        ...(u.role === "otaona"
+          ? { children: u.parent?.children.map((c) => c.student.fullName) ?? [] }
+          : {}),
+      })),
+    };
+  });
+
+  /**
+   * Ota-ona hisobini direktor ochadi: hisob (bir martalik parol) + ota-ona yozuvi + farzand(lar)ga
+   * bog'lash — bitta tranzaksiyada. Telefon allaqachon ota-ona hisobida bo'lsa — yangisi ochilmaydi
+   * (farzandni o'quvchi profilidan bog'lash yoki parol berish kerak). Parol faqat shu javobda.
+   */
+  app.post("/parent", director, async (req, reply): Promise<ParentAccountCreated> => {
+    const data = ParentAccountCreateSchema.parse(req.body);
+    const byPhone = await prisma.user.findUnique({ where: { phone: data.phone } });
+    if (byPhone)
+      throw conflict(
+        byPhone.role === "otaona"
+          ? "Bu telefon bilan ota-ona hisobi allaqachon bor — farzandni o'quvchi profilidagi «Ota-onalar» kartasidan bog'lang"
+          : "Bu telefon maktab xodimi hisobiga tegishli — ota-onaning boshqa raqamini kiriting",
+      );
+    if (data.email && (await prisma.user.findUnique({ where: { email: data.email } })))
+      throw new AppError("CONFLICT", "Bu email boshqa hisobga bog'langan", {
+        email: "Bu email boshqa hisobga bog'langan",
+      });
+    const existingParent = await prisma.parent.findFirst({ where: { phone: data.phone } });
+    if (existingParent?.userId)
+      throw conflict(
+        "Bu telefon bilan ota-ona allaqachon bor — farzandni o'quvchi profilidan bog'lang",
+      );
+
+    const students = await prisma.student.findMany({
+      where: { id: { in: data.studentIds } },
+      include: { parents: true },
+    });
+    const missing = data.studentIds.filter((id) => !students.some((s) => s.id === id));
+    if (missing.length) throw notFound("O'quvchi");
+    for (const s of students) {
+      if (s.archivedAt) throw conflict(`${s.fullName} arxivda — bog'lab bo'lmaydi`);
+      if (existingParent && s.parents.some((x) => x.parentId === existingParent.id))
+        throw conflict(`${s.fullName} bu ota-onaga allaqachon bog'langan`);
+      if (s.parents.length >= MAX_PARENTS)
+        throw conflict(
+          `${s.fullName} ga ${MAX_PARENTS} ta ota-ona bog'langan — avval birini profilidan uzing`,
+        );
+    }
+
+    const password = tempPassword();
+    const passwordHash = await hashPassword(password);
+    const r = await prisma
+      .$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            fullName: data.fullName,
+            role: "otaona",
+            phone: data.phone,
+            email: data.email,
+            passwordHash,
+            mustChangePassword: true,
+          },
+        });
+        const parent = existingParent
+          ? await tx.parent.update({
+              where: { id: existingParent.id },
+              data: {
+                fullName: data.fullName,
+                email: data.email ?? existingParent.email,
+                userId: user.id,
+              },
+            })
+          : await tx.parent.create({
+              data: {
+                fullName: data.fullName,
+                phone: data.phone,
+                email: data.email,
+                userId: user.id,
+              },
+            });
+        await tx.studentParent.createMany({
+          data: students.map((s) => ({
+            studentId: s.id,
+            parentId: parent.id,
+            relation: data.relation,
+          })),
+        });
+        await audit(
+          req,
+          "parent.account.create",
+          "user",
+          user.id,
+          { role: "otaona", children: students.length },
+          tx,
+        );
+        return { user, parent };
+      })
+      .catch((e) => {
+        if (String((e as Error).message).includes("student_parent_max2"))
+          throw conflict(`Bitta o'quvchiga ko'pi bilan ${MAX_PARENTS} ta ota-ona bog'lanadi`);
+        throw e;
+      });
+
+    const children = students
+      .map((s) => ({ id: s.id, fullName: s.fullName, active: s.status === "faol" }))
+      .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    reply.code(201);
+    return {
+      userId: r.user.id,
+      parentId: r.parent.id,
+      fullName: r.user.fullName,
+      children,
+      canLogin: children.some((c) => c.active),
+      credentials: { login: data.phone, password },
+    };
   });
 
   /** Ustoz va xodim hisobini faqat direktor yaratadi. Bir martalik parol — faqat shu javobda */
