@@ -21,6 +21,7 @@ export const claimVariant = {
   kutilmoqda: "warning",
   tasdiqlandi: "success",
   rad_etildi: "danger",
+  bekor_qilindi: "default",
 } as const;
 
 /** Direktor/buxgalter: ota-onalar yuborgan to'lovlarni tasdiqlash yoki sababi bilan rad etish */
@@ -67,7 +68,7 @@ export function ClaimsReview({ onChanged }: { onChanged?: () => void }) {
           aria-label={p.reviewTitle}
           className="inline-flex flex-wrap gap-1 rounded-md bg-muted p-1"
         >
-          {(["kutilmoqda", "tasdiqlandi", "rad_etildi"] as const).map((v) => (
+          {(["kutilmoqda", "tasdiqlandi", "rad_etildi", "bekor_qilindi"] as const).map((v) => (
             <button
               key={v}
               type="button"

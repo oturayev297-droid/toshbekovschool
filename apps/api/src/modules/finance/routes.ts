@@ -265,6 +265,28 @@ export async function financeRoutes(app: FastifyInstance) {
     });
     if (!p) throw notFound("To'lov");
     await prisma.$transaction(async (tx) => {
+      // Ota-ona arizasidan yozilgan to'lov: ariza "bekor qilindi" bo'ladi (audit bilan) —
+      // aks holda ariza "tasdiqlandi" bo'lib qolardi, lekin to'lov yo'q bo'lardi
+      const claim = await tx.paymentClaim.findUnique({ where: { paymentId: id } });
+      if (claim) {
+        await tx.paymentClaim.update({
+          where: { id: claim.id },
+          data: {
+            status: "bekor_qilindi",
+            rejectReason: "To'lov buxgalteriyada o'chirildi",
+            reviewedById: await currentUserId(req),
+            reviewedAt: new Date(),
+          },
+        });
+        await audit(
+          req,
+          "payment.claim.cancel",
+          "payment_claim",
+          claim.id,
+          { paymentId: id, month: claim.month, amount: claim.amount },
+          tx,
+        );
+      }
       await tx.payment.delete({ where: { id } });
       await audit(
         req,

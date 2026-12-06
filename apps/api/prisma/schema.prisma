@@ -667,6 +667,8 @@ enum PaymentClaimStatus {
   kutilmoqda
   tasdiqlandi
   rad_etildi
+  /// Tasdiqlangandan keyin to'lov buxgalteriyada o'chirilgan
+  bekor_qilindi
 }
 
 /// Ota-onaning "To'lov qildim" arizasi: buxgalter/direktor tasdiqlasa — Payment yoziladi.

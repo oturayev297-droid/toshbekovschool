@@ -127,7 +127,7 @@ export const PaymentClaimRejectSchema = z.object({
     .max(300, "Sabab 300 belgidan oshmasin"),
 });
 
-export const CLAIM_STATUSES = ["kutilmoqda", "tasdiqlandi", "rad_etildi"] as const;
+export const CLAIM_STATUSES = ["kutilmoqda", "tasdiqlandi", "rad_etildi", "bekor_qilindi"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 export const ClaimListQuerySchema = z.object({
   status: z.enum(CLAIM_STATUSES).default("kutilmoqda"),

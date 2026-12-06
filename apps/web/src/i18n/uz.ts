@@ -1373,6 +1373,7 @@ export const uz = {
       kutilmoqda: "Tasdiq kutilmoqda",
       tasdiqlandi: "Tasdiqlandi",
       rad_etildi: "Rad etildi",
+      bekor_qilindi: "Bekor qilindi",
     },
     rejectedBecause: (r: string) => `Sabab: ${r}`,
     viewReceipt: "Chekni ko'rish",
@@ -1383,7 +1384,12 @@ export const uz = {
     reviewTitle: "Ota-onalar yuborgan to'lovlar",
     reviewHint:
       "Chek va bank tushumini tekshiring. Tasdiqlansa to'lov yoziladi va qarz kamayadi; ota-onaga Telegram xabari ketadi.",
-    filter: { kutilmoqda: "Kutilmoqda", tasdiqlandi: "Tasdiqlangan", rad_etildi: "Rad etilgan" },
+    filter: {
+      kutilmoqda: "Kutilmoqda",
+      tasdiqlandi: "Tasdiqlangan",
+      rad_etildi: "Rad etilgan",
+      bekor_qilindi: "Bekor qilingan",
+    },
     noPending: "Tasdiq kutayotgan to'lov yo'q",
     noDone: "Bu ro'yxat bo'sh",
     from: (p: string) => `Yubordi: ${p}`,

@@ -321,6 +321,35 @@ describe("Buxgalter: tasdiqlash va rad etish", () => {
     expect(await prisma.payment.count()).toBe(1);
   });
 
+  it("tasdiqlangan arizadan yozilgan to'lov o'chirilsa — ariza «bekor qilindi», audit, qarz qaytadi", async () => {
+    const c = (await claim(f)).json();
+    await admin().post(`/api/payment-claims/${c.id}/approve`, {});
+    const pay = await prisma.payment.findFirstOrThrow({ where: { studentId: f.ali.id } });
+    expect((await admin().del(`/api/finance/payments/${pay.id}`)).statusCode).toBe(204);
+    const after = await prisma.paymentClaim.findUniqueOrThrow({ where: { id: c.id } });
+    expect(after).toMatchObject({
+      status: "bekor_qilindi",
+      paymentId: null,
+      rejectReason: "To'lov buxgalteriyada o'chirildi",
+    });
+    const log = await prisma.auditLog.findFirstOrThrow({
+      where: { action: "payment.claim.cancel" },
+    });
+    expect(log.details).toMatchObject({ paymentId: pay.id, month: MONTH, amount: 1_200_000 });
+    expect(await prisma.auditLog.count({ where: { action: "payment.delete" } })).toBe(1);
+    const fin = (await asUser(app, f.ota.user.id).get(`/api/students/${f.ali.id}/finance`)).json();
+    expect(fin.months[0]).toMatchObject({ planned: 2_400_000, paid: 0 });
+    // Ota-ona ro'yxatida «Bekor qilindi»; shu oy uchun yangi ariza yuborsa bo'ladi
+    const mine = (
+      await asUser(app, f.ota.user.id).get(`/api/payment-claims?studentId=${f.ali.id}`)
+    ).json();
+    expect(mine.items[0].status).toBe("bekor_qilindi");
+    expect((await claim(f)).statusCode).toBe(201);
+    expect(
+      (await admin().get("/api/payment-claims?status=bekor_qilindi")).json().items,
+    ).toHaveLength(1);
+  });
+
   it("bir vaqtda ikki marta bosilsa ham — bitta to'lov", async () => {
     const c = (await claim(f)).json();
     const res = await Promise.all([
@@ -386,6 +415,17 @@ describe("To'lov eslatmalari", () => {
     expect(m.recipient).toBe("7001");
     expect((m.payload as { text: string }).text).toContain("To'lov muddati — 10.03.2027");
     expect((m.payload as { text: string }).text).toContain("2 400 000 so'm");
+  });
+
+  it("09:00 — Toshkent vaqti bo'yicha (server UTC'da bo'lsa ham): 08:59 da yo'q, 09:00 da bor", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    try {
+      expect(await runPaymentReminders(new Date("2027-03-07T03:59:00Z"))).toBe(0); // 08:59 Toshkent
+      expect(await runPaymentReminders(new Date("2027-03-07T04:00:00Z"))).toBe(1); // 09:00 Toshkent
+    } finally {
+      process.env.TZ = tz;
+    }
   });
 
   it("muddat kuni va kechikish — har biri bir marta; qarz qolgan summa bo'yicha", async () => {
