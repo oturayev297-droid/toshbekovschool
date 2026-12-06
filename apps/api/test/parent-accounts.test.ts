@@ -142,10 +142,13 @@ describe("Direktor ota-ona hisobini ochadi (Sozlamalar → Foydalanuvchilar)", (
       { ...ok, studentIds: [s.id, s.id] },
       { ...ok, phone: "12345" },
       { ...ok, relation: undefined },
+      { ...ok, phone: "" },
     ]) {
       const r = await dir().post("/api/users/parent", bad);
       expect(r.statusCode).toBe(400);
     }
+    const empty = await dir().post("/api/users/parent", { ...ok, phone: "" });
+    expect(empty.json().error.details.phone).toBe("Telefon kiriting");
   });
 
   it("faqat direktor: zavuch, buxgalter, ota-ona → 403; ro'yxatda farzandlari bilan ko'rinadi", async () => {

@@ -285,7 +285,10 @@ export const ParentUpdateSchema = ParentInputSchema.partial().refine(
 export const MAX_CHILDREN_PER_FORM = 5;
 export const ParentAccountCreateSchema = z.object({
   fullName: fullNameSchema,
-  phone: z.string({ required_error: "Telefon kiriting" }).pipe(PhoneSchema),
+  phone: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string({ required_error: "Telefon kiriting" }).pipe(PhoneSchema),
+  ),
   email: z.preprocess((v) => (v === "" ? undefined : v), EmailSchema.optional()),
   relation: RelationSchema,
   studentIds: z
