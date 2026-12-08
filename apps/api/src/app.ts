@@ -4,6 +4,7 @@ import type { Health } from "@toshbekov/shared";
 import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
+import { clientIp, PROXY_AUTH_HEADER, trustProxyFromEnv } from "./lib/client-ip";
 import { academicRoutes } from "./modules/academic/routes";
 import { attendanceRoutes } from "./modules/attendance/routes";
 import { authRoutes, type GoogleExchange } from "./modules/auth/routes";
@@ -39,6 +40,8 @@ export type AppOptions = {
   analyzer?: Analyzer;
   /** Testlar uchun: hisobot AI xulosasini soxtalashtirish */
   summarizer?: Summarizer;
+  /** Testlar uchun: Fastify trustProxy (standart — TRUST_PROXY env / productionda Railway edge) */
+  trustProxy?: string | false;
 };
 
 /** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
@@ -58,6 +61,8 @@ function corsOrigin(isProd: boolean) {
 export async function buildApp(opts: AppOptions = {}) {
   const isProd = process.env.NODE_ENV === "production";
   const app = Fastify({
+    // Faqat Railway edge'ning X-Forwarded-For'iga ishoniladi (lib/client-ip.ts)
+    trustProxy: opts.trustProxy ?? trustProxyFromEnv(),
     logger:
       (opts.logger ?? process.env.NODE_ENV !== "test")
         ? {
@@ -66,6 +71,7 @@ export async function buildApp(opts: AppOptions = {}) {
               "req.headers.authorization",
               "req.headers.cookie",
               'req.headers["x-backup-secret"]',
+              `req.headers["${PROXY_AUTH_HEADER}"]`,
               "req.body",
             ],
           }
@@ -109,6 +115,9 @@ export async function buildApp(opts: AppOptions = {}) {
   });
 
   app.get("/", async () => ({ message: "Salom! ToshbekovSchool API" }));
+
+  // Proksi zanjirini tekshirish: API qaysi IP'ni ko'rmoqda (faqat so'rovchining o'z IP'si qaytadi)
+  app.get("/api/meta/client-ip", async (req) => clientIp(req));
 
   await app.register(settingsRoutes, { prefix: "/api/settings" });
   await app.register(studentsRoutes, { prefix: "/api/students" });

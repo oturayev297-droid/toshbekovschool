@@ -17,6 +17,7 @@ import { cancelPendingFor } from "../../lib/telegram";
 import { AppError } from "../../lib/errors";
 import { issueParentCode } from "../parents/routes";
 import { hashPassword, verifyDummy, verifyPassword } from "../../lib/password";
+import { clientIp } from "../../lib/client-ip";
 import { clearFailures, isLimited, recordFailure } from "../../lib/rate-limit";
 import {
   clearCookie,
@@ -103,7 +104,8 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
       : body.login.startsWith("+") || /^\d/.test(body.login)
         ? normalizePhone(body.login)
         : body.login.toLowerCase();
-    if (isLimited(req.ip, login))
+    const { ip } = clientIp(req);
+    if (isLimited(ip, login))
       throw new AppError(
         "TOO_MANY_REQUESTS",
         "Juda ko'p urinish. 15 daqiqadan keyin qayta urinib ko'ring",
@@ -115,12 +117,12 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
       ? await verifyPassword(body.password, user.passwordHash)
       : await verifyDummy(body.password);
     if (!user || !ok) {
-      recordFailure(req.ip, login);
+      recordFailure(ip, login);
       throw new AppError("UNAUTHORIZED", "Telefon/login yoki parol noto'g'ri");
     }
     const blocked = await loginBlockReason(user);
     if (blocked) throw new AppError("FORBIDDEN", blocked);
-    clearFailures(req.ip, login);
+    clearFailures(ip, login);
     await createSession(reply, user.id, req.headers["user-agent"], o.cookie);
     return { user: toAuthUser(user) };
   });

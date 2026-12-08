@@ -5,27 +5,36 @@
 
 ## 1. Muhit o'zgaruvchilari (qiymatsiz)
 
-| O'zgaruvchi            | Qayerda            | Nima                                                                                       |
-| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`         | API (Railway)      | PostgreSQL ulanishi (Railway Postgres beradi)                                              |
-| `REDIS_URL`            | API, bot (Railway) | Redis (BullMQ, 7-bosqich)                                                                  |
-| `SECRET_KEY`           | API                | Tasodifiy uzun qator (kelajakdagi imzolar uchun)                                           |
-| `PORT`                 | API                | Railway o'zi beradi                                                                        |
-| `NODE_ENV`             | API, web           | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                                 |
-| `WEB_ORIGIN`           | API                | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)         |
-| `API_PUBLIC_URL`       | API                | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                    |
-| `COOKIE_SAMESITE`      | API                | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang)   |
-| `GOOGLE_CLIENT_ID`     | API                | Google OAuth Web client ID                                                                 |
-| `GOOGLE_CLIENT_SECRET` | API                | Google OAuth Web client secret                                                             |
-| `API_PROXY_TARGET`     | web (Vercel)       | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                      |
-| `NEXT_PUBLIC_API_URL`  | web (dev)          | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                     |
-| `DIRECTOR_EMAIL/PHONE` | API (bir marta)    | Birinchi direktor hisobi (3-bo'lim)                                                        |
-| `GEMINI_API_KEY`       | API                | Google Gemini (AI mentor, tahlil, hisobot xulosasi)                                        |
-| `TELEGRAM_BOT_TOKEN`   | bot                | Telegram bot tokeni (@BotFather) — 4b-bo'lim                                               |
-| `BOT_API_SECRET`       | API va bot         | Bir xil tasodifiy qator (kamida 32 belgi) — bot ichki API'ga shu kalit bilan kiradi        |
-| `API_INTERNAL_URL`     | bot                | API manzili: Railway ichki `http://api.railway.internal:<PORT>` yoki `https://<api-domen>` |
+| O'zgaruvchi            | Qayerda             | Nima                                                                                                                                                            |
+| ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | API (Railway)       | PostgreSQL ulanishi (Railway Postgres beradi)                                                                                                                   |
+| `REDIS_URL`            | API, bot (Railway)  | Redis (BullMQ, 7-bosqich)                                                                                                                                       |
+| `SECRET_KEY`           | API                 | Tasodifiy uzun qator (kelajakdagi imzolar uchun)                                                                                                                |
+| `PORT`                 | API                 | Railway o'zi beradi                                                                                                                                             |
+| `NODE_ENV`             | API, web            | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                                                                                                      |
+| `WEB_ORIGIN`           | API                 | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)                                                                              |
+| `API_PUBLIC_URL`       | API                 | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                                                                                         |
+| `COOKIE_SAMESITE`      | API                 | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang)                                                                        |
+| `GOOGLE_CLIENT_ID`     | API                 | Google OAuth Web client ID                                                                                                                                      |
+| `GOOGLE_CLIENT_SECRET` | API                 | Google OAuth Web client secret                                                                                                                                  |
+| `API_PROXY_TARGET`     | web (Vercel)        | API manzili `https://<api-domen>` — web `/api/*` ni shu yerga uzatadi                                                                                           |
+| `NEXT_PUBLIC_API_URL`  | web (dev)           | Mahalliy: `http://localhost:4000` (proxy ishlatilmasa)                                                                                                          |
+| `DIRECTOR_EMAIL/PHONE` | API (bir marta)     | Birinchi direktor hisobi (3-bo'lim)                                                                                                                             |
+| `GEMINI_API_KEY`       | API                 | Google Gemini (AI mentor, tahlil, hisobot xulosasi)                                                                                                             |
+| `TELEGRAM_BOT_TOKEN`   | bot                 | Telegram bot tokeni (@BotFather) — 4b-bo'lim                                                                                                                    |
+| `BOT_API_SECRET`       | API va bot          | Bir xil tasodifiy qator (kamida 32 belgi) — bot ichki API'ga shu kalit bilan kiradi                                                                             |
+| `API_INTERNAL_URL`     | bot                 | API manzili: Railway ichki `http://api.railway.internal:<PORT>` yoki `https://<api-domen>`                                                                      |
+| `WEB_PROXY_SECRET`     | API va web (Vercel) | Bir xil tasodifiy qator (kamida 32 belgi). Web proksi mijozning haqiqiy IP'sini shu sir bilan uzatadi (login cheklovi). Bo'sh bo'lsa API Vercel IP'sini ko'radi |
+| `TRUST_PROXY`          | API                 | Odatda BO'SH: productionda Railway edge (`loopback,100.64.0.0/10`). `true`/son qabul qilinmaydi. Favqulodda: `false`                                            |
 
 Mahalliy ishlash: ildizdagi `.env` (namunasi `.env.example`). `GOOGLE_CLIENT_ID/SECRET` bo'lmasa — kirish sahifasida Google tugmasi o'chiq turadi va "hali sozlanmagan" yozuvi chiqadi; telefon/parol bilan kirish ishlaydi.
+
+**Login cheklovi va mijoz IP'si (bosqich 22).** Zanjir: brauzer → Vercel → Railway edge → API.
+
+- API faqat Railway edge'ning `X-Forwarded-For`iga ishonadi. Mijoz yozgan qismlar e'tiborga olinmaydi.
+- Vercel orqali kelgan so'rovda haqiqiy IP `x-ts-client-ip` sarlavhasida keladi. Unga faqat `WEB_PROXY_SECRET` to'g'ri bo'lsa ishoniladi.
+- Deploy'dan keyin tekshirish: `curl https://<web-domen>/api/meta/client-ip` → `source: "web-proxy"` va sizning IP'ingiz.
+  `curl -H "X-Forwarded-For: 1.2.3.4" https://<api-domen>/api/meta/client-ip` → `1.2.3.4` EMAS, sizning IP'ingiz.
 
 ## 2. Google OAuth sozlash (Google Cloud Console)
 
