@@ -310,3 +310,4 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Chegaralar: login+IP 5 / 15 daq (bitta login hamma uchun bloklanmaydi), IP 100 / 15 daq (oldin 30). IPv6 — /64 bo'yicha. Xotira o'smasligi uchun tozalash. `GET /api/meta/client-ip` — zanjirni tekshirish.
 - Zaxira manifestidagi `serverVersion` endi to'ldiriladi (`SHOW` o'rniga `current_setting`).
 - Avtotestlar: API +15 (jami 257), backup +1 (haqiqiy baza bilan, ixtiyoriy). Lokal zanjir (web proksi → API) va Chrome'da 429 tekshirildi.
+- 2026-12-08: main ga merge (teg `zaxira-bosqich-22`). Migratsiya yo'q. Railway api'ga `WEB_PROXY_SECRET`. Prod'da soxta `X-Forwarded-For` o'tmadi. Web yo'li Vercel'ga sir qo'yilgach `web-proxy` bo'ladi.

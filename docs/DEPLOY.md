@@ -34,7 +34,8 @@ Mahalliy ishlash: ildizdagi `.env` (namunasi `.env.example`). `GOOGLE_CLIENT_ID/
 - API faqat Railway edge'ning `X-Forwarded-For`iga ishonadi. Mijoz yozgan qismlar e'tiborga olinmaydi.
 - Vercel orqali kelgan so'rovda haqiqiy IP `x-ts-client-ip` sarlavhasida keladi. Unga faqat `WEB_PROXY_SECRET` to'g'ri bo'lsa ishoniladi.
 - Deploy'dan keyin tekshirish: `curl https://<web-domen>/api/meta/client-ip` → `source: "web-proxy"` va sizning IP'ingiz.
-  `curl -H "X-Forwarded-For: 1.2.3.4" https://<api-domen>/api/meta/client-ip` → `1.2.3.4` EMAS, sizning IP'ingiz.
+  `curl -H "X-Forwarded-For: 1.2.3.4" https://<api-domen>/api/meta/client-ip` → `1.2.3.4` EMAS.
+- 2026-12-08 kuzatuvi: to'g'ridan-to'g'ri so'rovda API Railway edge'ning ichki bo'g'ini IP'sini (`79.127.x`) ko'radi, mijozniki emas. Soxtalab bo'lmaydi, lekin to'g'ridan-to'g'ri keluvchilar umumiy chelakka tushadi (ular uchun cheklov qattiqroq). Oddiy foydalanuvchilar web orqali keladi va haqiqiy IP sir bilan uzatiladi.
 
 ## 2. Google OAuth sozlash (Google Cloud Console)
 
