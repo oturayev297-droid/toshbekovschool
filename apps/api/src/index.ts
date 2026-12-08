@@ -1,5 +1,6 @@
 import { MENU_SEND_TIME, REMINDER_TIME, tashkentTime, tashkentToday } from "@toshbekov/shared";
 import { buildApp } from "./app";
+import { checkBackupFreshness } from "./modules/backup/routes";
 import { sendTomorrowMenuIfDue } from "./modules/kitchen/routes";
 import { runPaymentReminders } from "./modules/payment-flow/routes";
 import { runScheduledReports } from "./modules/reports/schedule";
@@ -28,3 +29,8 @@ setInterval(() => {
     sendTomorrowMenuIfDue().catch(() => app.log.warn("menyu rejali yuborilmadi"));
   runScheduledReports().catch(() => app.log.warn("rejali hisobot tuzilmadi"));
 }, 60_000);
+
+// Zaxira kuzatuvchisi: har soat — 36 soatdan beri muvaffaqiyatli zaxira bo'lmasa direktorga ogohlantirish
+setInterval(() => {
+  checkBackupFreshness().catch(() => app.log.warn("zaxira kuzatuvchisi ishlamadi"));
+}, 3_600_000);

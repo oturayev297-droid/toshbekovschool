@@ -726,3 +726,31 @@ model PaymentReminder {
   @@unique([studentId, parentId, month, kind])
   @@map("payment_reminders")
 }
+
+enum BackupStatus {
+  ok
+  xato
+}
+
+/// Kunlik avtomatik zaxira natijalari (apps/backup cron servisi yuboradi; 21-bosqich)
+model BackupRun {
+  id              String       @id @default(uuid())
+  status          BackupStatus
+  startedAt       DateTime
+  finishedAt      DateTime
+  /// Shifrlangan fayl hajmi (bayt)
+  sizeBytes       BigInt?
+  tableCount      Int?
+  rowCount        Int?
+  /// Vaqtinchalik bazaga tiklab sonlar solishtirilgan
+  restoreVerified Boolean      @default(false)
+  /// Tashqi xotiradagi fayl kaliti (qiymat maxfiy emas — faqat nom)
+  objectKey       String?
+  deletedOld      Int          @default(0)
+  stage           String?
+  error           String?
+  createdAt       DateTime     @default(now())
+
+  @@index([status, finishedAt])
+  @@map("backup_runs")
+}

@@ -201,6 +201,7 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 15 — Barcha rollar sinovi | `bosqich-15-rollar-sinov` | main ga merge (2026-12-04, teg `zaxira-bosqich-15`), production'da |
 | 16 — O'quv xonalari | `bosqich-16-oquv-xonalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-16`), production'da |
 | 17 — Tasdiq oynalari | `bosqich-17-tasdiq-oynalari` | main ga merge (2026-12-04, teg `zaxira-bosqich-17`), production'da |
-| 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
-| 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | branch tayyor (2026-12-06), merge qilinmagan — egasi ko'rib chiqadi |
-| 20 — Birlashtirish (17+18+19) | `bosqich-20-birlashtirish` | branch tayyor (2026-12-06), merge qilinmagan — egasi «merge qil» deydi |
+| 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | 20 orqali main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
+| 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | 20 orqali main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
+| 20 — Birlashtirish (17+18+19) | `bosqich-20-birlashtirish` | main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
+| 21 — Avtomatik kunlik zaxira | `bosqich-21-zaxira` | branch tayyor (2026-12-08), merge qilinmagan — egasi «merge qil» deydi; merge'da Railway `backup` servisi va B2 kerak (`docs/TIKLASH.md` 6-bo'lim) |

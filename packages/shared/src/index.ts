@@ -15,3 +15,4 @@ export * from "./reports";
 export * from "./telegram";
 export * from "./academic";
 export * from "./payments";
+export * from "./backup";
