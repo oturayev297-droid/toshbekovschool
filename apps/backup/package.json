@@ -10,6 +10,7 @@
     "keygen": "tsx src/keygen.ts",
     "verify": "tsx --env-file-if-exists=../../.env src/verify.ts",
     "decrypt": "tsx src/decrypt.ts",
+    "smoke": "tsx --env-file-if-exists=../../.env src/smoke.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

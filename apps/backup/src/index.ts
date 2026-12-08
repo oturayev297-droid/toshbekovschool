@@ -19,7 +19,7 @@ import {
   selectExpired,
   totalRows,
 } from "./plan";
-import { dirStorage, s3Storage, type Storage } from "./storage";
+import { dirStorage, s3ConfigFromEnv, s3Storage, type Storage } from "./storage";
 
 /**
  * Kunlik zaxira (Railway cron, 03:00 Toshkent):
@@ -41,13 +41,7 @@ function env(name: string): string {
 
 function storageFromEnv(): Storage {
   if (process.env.BACKUP_STORAGE === "dir") return dirStorage(env("BACKUP_DIR"));
-  return s3Storage({
-    endpoint: env("BACKUP_S3_ENDPOINT"),
-    region: process.env.BACKUP_S3_REGION?.trim() || "auto",
-    bucket: env("BACKUP_S3_BUCKET"),
-    accessKeyId: env("BACKUP_S3_ACCESS_KEY_ID"),
-    secretAccessKey: env("BACKUP_S3_SECRET_ACCESS_KEY"),
-  });
+  return s3Storage(s3ConfigFromEnv());
 }
 
 const sha256 = (file: string) =>

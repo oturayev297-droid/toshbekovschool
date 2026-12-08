@@ -12,7 +12,7 @@ import {
   sanitizeError,
   selectExpired,
 } from "../src/plan";
-import { dirStorage } from "../src/storage";
+import { dirStorage, s3ConfigFromEnv } from "../src/storage";
 
 const day = (iso: string) => new Date(`${iso}T22:00:00Z`);
 const key = (iso: string, ext = "dump.age") => `${objectBase("zaxira/", day(iso))}.${ext}`;
@@ -126,5 +126,40 @@ describe("shifrlash va lokal xotira", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("xotira sozlamasi", () => {
+  const r2 = {
+    R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    R2_ACCESS_KEY_ID: "a".repeat(32),
+    R2_SECRET_ACCESS_KEY: "b".repeat(64),
+    R2_BUCKET: "toshbekov-zaxira",
+  };
+  it("R2: endpoint hisob ID'dan, region auto", () => {
+    expect(s3ConfigFromEnv(r2)).toEqual({
+      endpoint: "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com",
+      region: "auto",
+      bucket: "toshbekov-zaxira",
+      accessKeyId: "a".repeat(32),
+      secretAccessKey: "b".repeat(64),
+    });
+  });
+  it("R2: hisob ID noto'g'ri yoki qiymat yo'q bo'lsa — aniq xato (qiymat chiqmaydi)", () => {
+    expect(() => s3ConfigFromEnv({ ...r2, R2_ACCOUNT_ID: "cf_Token_Like_Value_123" })).toThrow(
+      /R2_ACCOUNT_ID noto'g'ri/,
+    );
+    expect(() => s3ConfigFromEnv({ ...r2, R2_BUCKET: "" })).toThrow(/R2_BUCKET berilmagan/);
+  });
+  it("boshqa S3-mos xotira (B2) BACKUP_S3_* orqali", () => {
+    expect(
+      s3ConfigFromEnv({
+        BACKUP_S3_ENDPOINT: "https://s3.eu-central-003.backblazeb2.com",
+        BACKUP_S3_REGION: "eu-central-003",
+        BACKUP_S3_BUCKET: "b",
+        BACKUP_S3_ACCESS_KEY_ID: "k",
+        BACKUP_S3_SECRET_ACCESS_KEY: "s",
+      }).region,
+    ).toBe("eu-central-003");
   });
 });

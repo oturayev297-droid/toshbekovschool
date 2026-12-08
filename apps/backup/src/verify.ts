@@ -4,12 +4,12 @@ import path from "node:path";
 import { decryptFile } from "./crypto";
 import { restoreAndCount, withTempCluster } from "./pg";
 import { compareCounts, totalRows, type Counts } from "./plan";
-import { s3Storage } from "./storage";
+import { s3ConfigFromEnv, s3Storage } from "./storage";
 
 /**
  * QO'LDA tiklash tekshiruvi (egasining kompyuterida, maxfiy kalit bilan):
  *   pnpm --filter @toshbekov/backup verify -- --key <maxfiy kalit fayli> --file <x.dump.age> [--manifest <x.manifest.json>]
- *   pnpm --filter @toshbekov/backup verify -- --key <fayl> --s3 <zaxira/2026/12/toshbekov-....dump.age>   (BACKUP_S3_* env bilan)
+ *   pnpm --filter @toshbekov/backup verify -- --key <fayl> --s3 <zaxira/2026/12/toshbekov-....dump.age>   (R2_* yoki BACKUP_S3_* env bilan)
  * Shifrlangan fayl ochiladi, vaqtinchalik bo'sh bazaga tiklanadi va jadval/qator sonlari manifest bilan
  * solishtiriladi. Ochilgan dump va vaqtinchalik baza oxirida o'chiriladi. Ma'lumotning o'zi chiqarilmaydi.
  */
@@ -40,18 +40,7 @@ try {
   let manifestPath = opt("manifest");
   const s3Key = opt("s3");
   if (s3Key) {
-    const e = (n: string) => {
-      const v = process.env[n]?.trim();
-      if (!v) throw new Error(`${n} berilmagan`);
-      return v;
-    };
-    const st = s3Storage({
-      endpoint: e("BACKUP_S3_ENDPOINT"),
-      region: process.env.BACKUP_S3_REGION?.trim() || "auto",
-      bucket: e("BACKUP_S3_BUCKET"),
-      accessKeyId: e("BACKUP_S3_ACCESS_KEY_ID"),
-      secretAccessKey: e("BACKUP_S3_SECRET_ACCESS_KEY"),
-    });
+    const st = s3Storage(s3ConfigFromEnv());
     enc = path.join(work, "db.dump.age");
     await st.get(s3Key, enc);
     manifestPath = path.join(work, "manifest.json");

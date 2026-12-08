@@ -116,3 +116,35 @@ export function dirStorage(root: string): Storage {
     },
   };
 }
+
+/**
+ * Xotira sozlamasi env'dan. Asosiy — Cloudflare R2: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+ * R2_SECRET_ACCESS_KEY, R2_BUCKET (endpoint https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com, region "auto").
+ * Boshqa S3-mos xotira (masalan Backblaze B2) uchun: BACKUP_S3_ENDPOINT, BACKUP_S3_REGION,
+ * BACKUP_S3_BUCKET, BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY.
+ */
+export function s3ConfigFromEnv(e: NodeJS.ProcessEnv = process.env): S3Config {
+  const v = (n: string) => {
+    const x = e[n]?.trim();
+    if (!x) throw new Error(`${n} berilmagan`);
+    return x;
+  };
+  if (e.R2_ACCOUNT_ID?.trim()) {
+    const account = v("R2_ACCOUNT_ID");
+    if (!/^[a-f0-9]{32}$/i.test(account)) throw new Error("R2_ACCOUNT_ID noto'g'ri formatda");
+    return {
+      endpoint: `https://${account}.r2.cloudflarestorage.com`,
+      region: "auto",
+      bucket: v("R2_BUCKET"),
+      accessKeyId: v("R2_ACCESS_KEY_ID"),
+      secretAccessKey: v("R2_SECRET_ACCESS_KEY"),
+    };
+  }
+  return {
+    endpoint: v("BACKUP_S3_ENDPOINT"),
+    region: e.BACKUP_S3_REGION?.trim() || "auto",
+    bucket: v("BACKUP_S3_BUCKET"),
+    accessKeyId: v("BACKUP_S3_ACCESS_KEY_ID"),
+    secretAccessKey: v("BACKUP_S3_SECRET_ACCESS_KEY"),
+  };
+}
