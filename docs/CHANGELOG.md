@@ -295,3 +295,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - 17 (main'da allaqachon), 18 va 19 bitta branch'da main ustiga; to'qnashuv yo'q. `migration_lock.toml` main holatiga qaytarildi (Prisma faqat izohni o'zgartirgan edi).
 - Tasdiqlangan arizadan yozilgan to'lov o'chirilsa — ariza «Bekor qilindi» (sabab va audit `payment.claim.cancel`); buxgalter ro'yxatida «Bekor qilingan» filtri; ota-ona tarixida ko'rinadi. Migratsiya `20261206180939_claim_cancel` (faqat enum qiymati qo'shiladi).
 - Eslatma vaqti 09:00 — Toshkent (UTC+5, server vaqt zonasidan qat'i nazar); chegaraviy test (08:59 — yo'q, 09:00 — bor). Jami 230 avtotest; lokal Chrome'da umumiy oqim 11/11.
+
+## Bosqich 21 — Avtomatik kunlik zaxira (2026-12-08, `bosqich-21-zaxira`)
+
+- Yangi `apps/backup` (Railway cron, 03:00 Toshkent): `pg_dump -Fc` izchil snapshot bilan → vaqtinchalik bo'sh bazaga TIKLASH SINOVI (jadval/qator sonlari) → faqat o'tsa age (ochiq kalit, X25519) bilan shifrlab S3-mos xotiraga (Backblaze B2 / Cloudflare R2) yuklash; shifrlanmagan fayl konteynerdan chiqmaydi.
+- 30 kunlik saqlash (eng yangi 3 tasi har doim qoladi), manifest (sonlar, sha256), `verify`/`decrypt`/`keygen` vositalari.
+- API: `backup_runs` jadvali (migratsiya `20261208143847_backup_runs`, faqat qo'shimcha), `POST /api/internal/backup/report` (alohida `BACKUP_API_SECRET`), direktorga Telegram holat xabari (sinov rejimiga bo'ysunadi), 36 soat kuzatuvchisi (12 soatda bir marta).
+- `docs/TIKLASH.md` — qadamma-qadam tiklash, kalitlar qayerda. Avtotestlar: API +12, backup 9.

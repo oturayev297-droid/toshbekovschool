@@ -14,6 +14,7 @@ import { paymentFlowRoutes } from "./modules/payment-flow/routes";
 import { peopleRoutes } from "./modules/people/routes";
 import { dormRoutes } from "./modules/dorm/routes";
 import { internalRoutes } from "./modules/internal/routes";
+import { backupRoutes } from "./modules/backup/routes";
 import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
 import { mentorsRoutes } from "./modules/mentors/routes";
@@ -61,7 +62,12 @@ export async function buildApp(opts: AppOptions = {}) {
       (opts.logger ?? process.env.NODE_ENV !== "test")
         ? {
             // Sezgir ma'lumot logga tushmasligi uchun: auth headerlar va so'rov tanasi yozilmaydi
-            redact: ["req.headers.authorization", "req.headers.cookie", "req.body"],
+            redact: [
+              "req.headers.authorization",
+              "req.headers.cookie",
+              'req.headers["x-backup-secret"]',
+              "req.body",
+            ],
           }
         : false,
   });
@@ -117,6 +123,7 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(peopleRoutes, { prefix: "/api" });
   await app.register(dormRoutes, { prefix: "/api/dorm" });
   await app.register(internalRoutes, { prefix: "/api/internal" });
+  await app.register(backupRoutes, { prefix: "/api/internal/backup" });
   await app.register(kitchenRoutes, { prefix: "/api/kitchen" });
   await app.register(testsRoutes, { prefix: "/api/tests" });
   await app.register(mentorsRoutes, {
