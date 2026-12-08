@@ -204,4 +204,4 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | 20 orqali main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
 | 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | 20 orqali main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
 | 20 — Birlashtirish (17+18+19) | `bosqich-20-birlashtirish` | main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
-| 21 — Avtomatik kunlik zaxira | `bosqich-21-zaxira` | branch tayyor (2026-12-08), merge qilinmagan — egasi «merge qil» deydi; merge'da Railway `backup` servisi va B2 kerak (`docs/TIKLASH.md` 6-bo'lim) |
+| 21 — Avtomatik kunlik zaxira | `bosqich-21-zaxira` | main ga merge (2026-12-08, teg `zaxira-bosqich-21`), production'da: Railway `backup` cron (03:00 Toshkent), xotira Cloudflare R2; birinchi zaxira va lokal tiklash sinovi o'tdi |

@@ -302,3 +302,4 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - 30 kunlik saqlash (eng yangi 3 tasi har doim qoladi), manifest (sonlar, sha256), `verify`/`decrypt`/`keygen` vositalari.
 - API: `backup_runs` jadvali (migratsiya `20261208143847_backup_runs`, faqat qo'shimcha), `POST /api/internal/backup/report` (alohida `BACKUP_API_SECRET`), direktorga Telegram holat xabari (sinov rejimiga bo'ysunadi), 36 soat kuzatuvchisi (12 soatda bir marta).
 - `docs/TIKLASH.md` — qadamma-qadam tiklash, kalitlar qayerda. Avtotestlar: API +12, backup 9.
+- 2026-12-08: main ga merge (teg `zaxira-bosqich-21`). Railway `backup` servisi ochildi (Dockerfile, cron `0 22 * * *`), xotira Cloudflare R2 (`R2_*`). Birinchi zaxira 87 KB, 37 jadval/89 qator; `backup_runs` da «ok». R2 dan yuklab, maxfiy kalit bilan ochib tiklash — sonlar va sha256 mos.

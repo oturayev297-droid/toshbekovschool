@@ -50,7 +50,7 @@ Fayl nomidagi vaqt UTC'da: `T220000Z` = Toshkent vaqti bilan ertasi kuni 03:00.
 
 Bu tekshiruv bazani o'zgartirmaydi: vaqtinchalik bazaga tiklaydi, sonlarni solishtiradi va hammasini o'chiradi.
 
-Kerak bo'ladi: Node 22, pnpm, PostgreSQL 18 dasturlari (`pg_restore`, `initdb`, `pg_ctl`).
+Kerak bo'ladi: Node 22, pnpm, PostgreSQL dasturlari (`pg_restore`, `initdb`, `pg_ctl`). Production bazasi 18; 2026-12-08 da PostgreSQL 17 dasturlari bilan ham tiklash sinovi o'tdi. Ishlamasa, 18-versiyani o'rnating.
 
 - Windows'da PostgreSQL o'rnatilgan papkasini `PG_BIN` ga bering, masalan `C:/Program Files/PostgreSQL/18/bin`.
 
@@ -135,12 +135,18 @@ pg_restore --no-owner --no-acl --exit-on-error --dbname "postgresql://…YANGI_B
 
 ## 6. Sozlash: bir martalik, merge paytida
 
+> **Holat:** 2026-12-08 da o'rnatildi (main `d87f68e`, teg `zaxira-bosqich-21`). Birinchi zaxira: `zaxira/2026/12/toshbekov-2026-12-08T162022Z.dump.age` — 87 KB, 37 jadval, 89 qator. Tiklash sinovi o'tdi; lokalda maxfiy kalit bilan ochib tiklandi, sonlar va sha256 mos.
+
 **Railway `backup` servisi:**
 
 - **Manba va sozlama:**
   - Source: shu repo, `main` branch.
-  - Settings → Config-as-code: `apps/backup/railway.json`.
-  - Natijada builder Dockerfile bo'ladi va cron `0 22 * * *`.
+  - Railway yangi servislarga Config-as-code (`railway.json`) ni qo'llamaydi. Shuning uchun sozlamalar servisning o'zida qo'lda beriladi (`apps/backup/railway.json` dagi qiymatlar):
+    - Builder: Dockerfile, yo'li `apps/backup/Dockerfile` (Root Directory bo'sh — kontekst repo ildizi).
+    - Cron Schedule `0 22 * * *`, Restart Policy `Never`.
+    - Watch paths: `apps/backup/**`, `packages/shared/**`, `pnpm-lock.yaml`.
+  - Ildizdagi `railway.json` — `api` niki; `backup` servisiga ta'sir qilmaydi.
+  - Diqqat: cron servisi har deploy'da bir marta darhol ishlaydi (yangi kod bilan qo'shimcha zaxira — zararsiz).
 - **O'zgaruvchilar:**
   - `DATABASE_URL=${{Postgres.DATABASE_URL}}` (ichki tarmoq).
   - `BACKUP_AGE_RECIPIENT=age1…` (faqat ochiq kalit).
