@@ -67,7 +67,8 @@ export async function dumpWithCounts(
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const snap = await client.query<{ s: string }>("SELECT pg_export_snapshot() AS s");
-    const ver = await client.query<{ v: string }>("SHOW server_version");
+    // SHOW natijasining ustuni "server_version" deb ataladi (alias berib bo'lmaydi) — current_setting bilan
+    const ver = await client.query<{ v: string }>("SELECT current_setting('server_version') AS v");
     await run(
       "pg_dump",
       [
