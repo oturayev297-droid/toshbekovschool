@@ -349,3 +349,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Production sinov ma'lumotlari tozalandi (11:37 Toshkent, egasi buyrug'i bilan; oldin shifrlangan zaxira olindi): sinov fanlari, sinf va AI hisobotlari o'chirildi. Direktor, to'lov rekvizitlari, audit va `ai_usage` saqlandi.
 - `matn-tuzatish`: «Fanlar va narxlar» bo'sh holatida «Birinchi fanni qo'shing.» (`noSubjectsHint`), «Yotoqxona» xonalari bo'sh holatida «Birinchi xonani qo'shing.» (`noRoomsHint`). Avval ikkalasida ham «Birinchi sinfni qo'shing.» chiqardi.
 - Merge qilindi (12:43 Toshkent, teg `zaxira-matn-tuzatish`). Vercel deploy'i o'tdi: `/login` 200, yangi matn production bundle'da bor. Railway api, bot va backup deploy'lari SKIPPED, chunki faqat web o'zgargan.
+
+## Domen ulash (2026-12-09, `domen-ulash`)
+
+- `toshbekovschool.uz` (Vercel, egasi ulagan). Railway api: `WEB_URL=https://toshbekovschool.uz`, `WEB_ORIGIN` da eski vercel.app, yangi domen va www. Merge'gacha birinchisi vercel.app bo'lib turadi, shunda Google kirish buzilmaydi.
+- Google kirish endi so'rov kelgan domenning o'zida boradi va qaytadi. Web middleware domenni `x-ts-web-host` da beradi; API unga faqat proksi siri to'g'ri bo'lsa va domen `WEB_ORIGIN` da bo'lsa ishonadi. 4 ta yangi test (api jami 277).
+- Eskirgan bo'sh holat matnlari tuzatildi: o'quvchi profilidagi `noFinanceHint` va `noTestsHint`.

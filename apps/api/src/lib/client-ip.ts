@@ -32,7 +32,7 @@ export function trustProxyFromEnv(env: NodeJS.ProcessEnv = process.env): string 
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
-function proxyAuthOk(header: unknown, secret: string | undefined): boolean {
+export function proxyAuthOk(header: unknown, secret: string | undefined): boolean {
   if (!secret || secret.length < MIN_SECRET || typeof header !== "string") return false;
   return timingSafeEqual(digest(header), digest(secret));
 }

@@ -124,7 +124,7 @@ Gemini xavfsizlik filtri to'xtatgan so'rovga mentor muloyim rad javobini beradi;
 - **Zaxira (DB backup):** Railway → Postgres → Backups: kunlik avtomatik zaxirani yoqing. Qo'lda: `pg_dump "$DATABASE_URL" > zaxira.sql`.
 - **Xatolar:** API Fastify logida (Railway → api → Logs; sezgir maydonlar `redact` bilan yashirilgan); `/health` 503 bo'lsa — DB.
 - **Rejali ishlar API ichida (har daqiqa):** 18:00 — ertangi menyu; 20:00 — kunlik hisobot; dushanba 08:00 — haftalik hisobot + ota-onalarga haftalik xabar; 1-sana — oylik; 1-yanvar — yillik. API bitta nusxada ishlashi kerak (replika 1).
-- **Domen:** Vercel → Domains (web); Google OAuth redirect URI va `WEB_ORIGIN`/`API_PUBLIC_URL` ni yangi domenga almashtiring.
+- **Domen:** Vercel → Domains (web). `WEB_ORIGIN` ga barcha web domenlari vergul bilan yoziladi (birinchisi asosiy), `WEB_URL` ga asosiy domen. Proksi orqali kelgan Google kirish so'rov kelgan domenda qoladi: web middleware domenni `x-ts-web-host` da beradi, API unga faqat `WEB_PROXY_SECRET` to'g'ri bo'lsa va domen `WEB_ORIGIN` da bo'lsa ishonadi. Shuning uchun Google Console'da har bir domen uchun `https://<domen>/api/auth/google/callback` redirect URI bo'lishi kerak. Yoki www'ni Vercel'da asosiy domenga yo'naltiring. `API_PUBLIC_URL` faqat proksisiz so'rovlar uchun standart. Sessiya cookie'si domenga bog'langan, shuning uchun yangi domenda qayta kirish kerak.
 
 ## 4e. Railway: Config as Code → IaC (`.railway/railway.ts`)
 

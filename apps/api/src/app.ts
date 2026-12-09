@@ -5,6 +5,7 @@ import { prisma } from "./db";
 import { registerAuth } from "./lib/auth";
 import { registerErrorHandler } from "./lib/errors";
 import { clientIp, PROXY_AUTH_HEADER, trustProxyFromEnv } from "./lib/client-ip";
+import { webOriginList } from "./lib/web-origin";
 import { academicRoutes } from "./modules/academic/routes";
 import { attendanceRoutes } from "./modules/attendance/routes";
 import { authRoutes, type GoogleExchange } from "./modules/auth/routes";
@@ -47,10 +48,7 @@ export type AppOptions = {
 
 /** Ruxsat etilgan web manzillar (WEB_ORIGIN, vergul bilan); dev'da istalgan localhost porti ham */
 function corsOrigin(isProd: boolean) {
-  const list = (process.env.WEB_ORIGIN ?? "http://localhost:3000")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const list = webOriginList();
   return (origin: string | undefined, cb: (err: Error | null, allow: boolean) => void) => {
     if (!origin) return cb(null, true);
     if (list.includes(origin)) return cb(null, true);
@@ -96,7 +94,8 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(authRoutes, {
     prefix: "/api/auth",
     cookie: { secure: isProd, sameSite },
-    webOrigin: (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",")[0].trim(),
+    webOrigin: webOriginList()[0] ?? "http://localhost:3000",
+    webOrigins: webOriginList(),
     apiUrl: process.env.API_PUBLIC_URL ?? `http://localhost:${process.env.PORT ?? 4000}`,
     devRoleSwitch,
     google: googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : null,
