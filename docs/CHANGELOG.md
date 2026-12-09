@@ -334,3 +334,4 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - `railway config migrate --variables=unmanaged` dry-run: 4 ta o'zgarish. Ildizdagi `railway.json` bot va backup'ga ham yozilgan — bot api'ni ishga tushirardi, backup buzilardi. Qoida bo'yicha o'tkazilmadi.
 - Fayldagi bot va backup bloklari jonli sozlamalarga qo'lda moslandi → `railway config plan`: 0 o'zgarish. Production'da hech narsa o'zgarmadi (cutover, apply, fork yo'q).
 - `docs/DEPLOY.md` 4e: o'tkazish qadamlari va `railway config migrate undo` bilan orqaga qaytarish.
+- Fork sinovi: `railway.json`larsiz api `/health` 200, bot o'z build'i bilan ishladi, backup DOCKERFILE/cron/NEVER saqlandi. `cutover`/`undo` bu loyihada no-op (Config File yo'li yo'q). `railway` SDK repodan olib tashlandi.
