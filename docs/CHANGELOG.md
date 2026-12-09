@@ -342,3 +342,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Bot SIGTERM/SIGINT da `bot.stop()` ni kutib toza chiqadi (10 s qattiq chegara).
 - Ishga tushishda Telegram 409 bo'lsa 5 s kutib qayta urinadi (eng ko'pi 12 marta), boshqa xatolar avvalgidek darrov yiqiladi.
 - `apps/bot/test/lifecycle.test.ts` — 7 ta unit test (soxta bot, Telegram'ga ulanmaydi).
+- Merge qilindi (11:12 Toshkent, teg `zaxira-bot-409`). Yangi bot 409 siz ishga tushdi.
+
+## Production tozalash va matn tuzatishlari (2026-12-09)
+
+- Production sinov ma'lumotlari tozalandi (11:37 Toshkent, egasi buyrug'i bilan; oldin shifrlangan zaxira olindi): sinov fanlari, sinf va AI hisobotlari o'chirildi. Direktor, to'lov rekvizitlari, audit va `ai_usage` saqlandi.
+- `matn-tuzatish`: «Fanlar va narxlar» bo'sh holatida «Birinchi fanni qo'shing.» (`noSubjectsHint`), «Yotoqxona» xonalari bo'sh holatida «Birinchi xonani qo'shing.» (`noRoomsHint`). Avval ikkalasida ham «Birinchi sinfni qo'shing.» chiqardi.
+- Merge qilindi (12:43 Toshkent, teg `zaxira-matn-tuzatish`). Vercel deploy'i o'tdi: `/login` 200, yangi matn production bundle'da bor. Railway api, bot va backup deploy'lari SKIPPED, chunki faqat web o'zgargan.
