@@ -205,6 +205,109 @@ describe("Google bilan kirish: hisob yaratilmaydi", () => {
   });
 });
 
+describe("Google kirish: bir nechta web domeni (yangi domen, www, eski vercel.app)", () => {
+  const SECRET = "s".repeat(40);
+  const ORIGINS =
+    "https://toshbekovschool.uz,https://www.toshbekovschool.uz,https://eski.vercel.app";
+  const keys = [
+    "WEB_ORIGIN",
+    "WEB_PROXY_SECRET",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "API_PUBLIC_URL",
+  ] as const;
+  const prev: Record<string, string | undefined> = {};
+  let multi: TestApp;
+  const used: string[] = [];
+
+  beforeAll(async () => {
+    for (const k of keys) prev[k] = process.env[k];
+    Object.assign(process.env, {
+      WEB_ORIGIN: ORIGINS,
+      WEB_PROXY_SECRET: SECRET,
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "sir",
+      API_PUBLIC_URL: "https://eski.vercel.app",
+    });
+    multi = await buildApp({
+      logger: false,
+      googleExchange: async (code, redirectUri) => {
+        used.push(redirectUri);
+        return { email: code, emailVerified: true };
+      },
+    });
+  });
+  afterAll(async () => {
+    await multi.close();
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  });
+
+  const viaProxy = (host: string, secret = SECRET) => ({
+    "x-ts-web-host": host,
+    "x-ts-proxy-auth": secret,
+  });
+  const startUri = async (headers: Record<string, string>) => {
+    const r = await multi.inject({ method: "GET", url: "/api/auth/google/start", headers });
+    expect(r.statusCode).toBe(302);
+    return new URL(String(r.headers.location)).searchParams.get("redirect_uri");
+  };
+
+  it("start: redirect_uri so'rov kelgan domenda (yangi, www, eski)", async () => {
+    expect(await startUri(viaProxy("toshbekovschool.uz"))).toBe(
+      "https://toshbekovschool.uz/api/auth/google/callback",
+    );
+    expect(await startUri(viaProxy("www.toshbekovschool.uz"))).toBe(
+      "https://www.toshbekovschool.uz/api/auth/google/callback",
+    );
+    expect(await startUri(viaProxy("eski.vercel.app"))).toBe(
+      "https://eski.vercel.app/api/auth/google/callback",
+    );
+  });
+
+  it("soxta yoki ro'yxatda yo'q domen, sirsiz sarlavha — standart API_PUBLIC_URL", async () => {
+    const def = "https://eski.vercel.app/api/auth/google/callback";
+    expect(await startUri(viaProxy("yovuz.example.com"))).toBe(def);
+    expect(await startUri(viaProxy("toshbekovschool.uz", "noto'g'ri-sir-".repeat(4)))).toBe(def);
+    expect(await startUri({ "x-ts-web-host": "toshbekovschool.uz" })).toBe(def);
+    expect(await startUri(viaProxy("toshbekovschool.uz/../x"))).toBe(def);
+  });
+
+  it("callback: token almashinuvi va qaytish o'sha domenda, sessiya cookie'si beriladi", async () => {
+    used.length = 0;
+    const r = await multi.inject({
+      method: "GET",
+      url: "/api/auth/google/callback?code=zavuch%40maktab.uz&state=S9",
+      headers: { ...viaProxy("toshbekovschool.uz"), cookie: "ts_oauth_state=S9" },
+    });
+    expect(r.statusCode).toBe(302);
+    expect(r.headers.location).toBe("https://toshbekovschool.uz/");
+    expect(cookieOf(r)).toMatch(/^ts_session=/);
+    expect(used).toEqual(["https://toshbekovschool.uz/api/auth/google/callback"]);
+    const nf = await multi.inject({
+      method: "GET",
+      url: "/api/auth/google/callback?code=begona%40gmail.com&state=S9",
+      headers: { ...viaProxy("www.toshbekovschool.uz"), cookie: "ts_oauth_state=S9" },
+    });
+    expect(nf.headers.location).toBe("https://www.toshbekovschool.uz/login?error=not_found");
+  });
+
+  it("CORS: ro'yxatdagi uchala domen ruxsat etiladi, begonasi yo'q", async () => {
+    for (const origin of ORIGINS.split(",")) {
+      const r = await multi.inject({ method: "GET", url: "/health", headers: { origin } });
+      expect(r.headers["access-control-allow-origin"]).toBe(origin);
+    }
+    const bad = await multi.inject({
+      method: "GET",
+      url: "/health",
+      headers: { origin: "https://yovuz.example.com" },
+    });
+    expect(bad.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+});
+
 describe("O'quvchi: zavuch yaratadi → direktor tasdiqlaydi/rad etadi (audit)", () => {
   it("tasdiqlanmagan o'quvchi va ota-ona kira olmaydi; tasdiqdan keyin kiradi", async () => {
     const id = await createStudent();

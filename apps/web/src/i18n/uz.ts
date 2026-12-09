@@ -928,7 +928,7 @@ export const uz = {
     status: "Holat",
     payments: "To'lovlar tarixi",
     noFinance: "Hali to'lov rejasi yo'q",
-    noFinanceHint: "To'lov rejasi va to'lov kiritish 5-bosqichda.",
+    noFinanceHint: "To'lov rejasi tuzilgach va to'lovlar kiritilgach shu yerda ko'rinadi.",
     // yotoqxona
     room: "Xona",
     floor: (n: number) => `${n}-qavat`,
@@ -942,7 +942,7 @@ export const uz = {
     // testlar
     average: "O'rtacha ball",
     noTests: "Hali test topshirmagan",
-    noTestsHint: "Testlar moduli 9-bosqichda.",
+    noTestsHint: "O'quvchi test topshirgach natijalar shu yerda ko'rinadi.",
     score: (n: number) => `${n} ball`,
     correct: (c: number, t: number) => `${c}/${t} to'g'ri`,
     // tez orada

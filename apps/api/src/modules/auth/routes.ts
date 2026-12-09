@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import {
   type AuthConfig,
   type AuthUser,
@@ -18,6 +18,7 @@ import { AppError } from "../../lib/errors";
 import { issueParentCode } from "../parents/routes";
 import { hashPassword, verifyDummy, verifyPassword } from "../../lib/password";
 import { clientIp } from "../../lib/client-ip";
+import { requestWebOrigin } from "../../lib/web-origin";
 import { clearFailures, isLimited, recordFailure } from "../../lib/rate-limit";
 import {
   clearCookie,
@@ -35,8 +36,10 @@ export type GoogleExchange = (code: string, redirectUri: string) => Promise<Goog
 
 export type AuthRoutesOptions = {
   cookie: CookieOptions;
-  /** Web manzili (Google'dan keyin qaytish uchun) */
+  /** Standart web manzili (Google'dan keyin qaytish uchun, proksisiz so'rovlarda) */
   webOrigin: string;
+  /** Ruxsat etilgan web manzillar (WEB_ORIGIN): proksi orqali kelgan so'rov shu domenda qoladi */
+  webOrigins?: readonly string[];
   /** API'ning tashqi manzili (redirect URI: <apiUrl>/api/auth/google/callback) */
   apiUrl: string;
   devRoleSwitch: boolean;
@@ -89,7 +92,17 @@ const realExchange =
 export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
   const exchange =
     o.googleExchange ?? (o.google ? realExchange(o.google.clientId, o.google.clientSecret) : null);
-  const redirectUri = `${o.apiUrl}/api/auth/google/callback`;
+  /**
+   * Proksi (web domeni) orqali kelgan so'rov: Google'ga ketish va qaytish shu domenning o'zida
+   * bo'ladi (cookie'lar domenga bog'langan). Proksisiz: API_PUBLIC_URL va standart WEB_ORIGIN.
+   */
+  const target = (req: FastifyRequest) => {
+    const origin = requestWebOrigin(req, o.webOrigins ?? [o.webOrigin]);
+    return {
+      web: origin ?? o.webOrigin,
+      redirectUri: `${origin ?? o.apiUrl}/api/auth/google/callback`,
+    };
+  };
 
   app.get("/config", async (): Promise<AuthConfig> => ({
     google: !!(o.google || o.googleExchange),
@@ -279,7 +292,7 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
   });
 
   // --- Google bilan kirish: HISOB YARATILMAYDI, faqat mavjud email bo'yicha topiladi ---
-  app.get("/google/start", async (_req, reply) => {
+  app.get("/google/start", async (req, reply) => {
     if (!o.google)
       throw new AppError(
         "CONFLICT",
@@ -290,7 +303,7 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     url.search = new URLSearchParams({
       client_id: o.google.clientId,
-      redirect_uri: redirectUri,
+      redirect_uri: target(req).redirectUri,
       response_type: "code",
       scope: "openid email",
       state,
@@ -301,8 +314,9 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
 
   app.get("/google/callback", async (req, reply) => {
     const q = req.query as { code?: string; state?: string; error?: string };
+    const { web, redirectUri } = target(req);
     const back = (error?: string) =>
-      reply.redirect(`${o.webOrigin}/login${error ? `?error=${error}` : ""}`);
+      reply.redirect(`${web}/login${error ? `?error=${error}` : ""}`);
     const state = readCookie(req, STATE_COOKIE);
     clearCookie(reply, STATE_COOKIE, o.cookie);
     if (!exchange) return back("google_off");
@@ -318,6 +332,6 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
     if (!user) return back("not_found");
     if (await loginBlockReason(user)) return back("not_approved");
     await createSession(reply, user.id, req.headers["user-agent"], o.cookie);
-    return reply.redirect(`${o.webOrigin}/`);
+    return reply.redirect(`${web}/`);
   });
 }
