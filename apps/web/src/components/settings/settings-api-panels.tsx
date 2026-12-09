@@ -507,7 +507,7 @@ export function SubjectsPanel() {
             error={error}
             empty={!data?.items.length}
             emptyTitle={s.noSubjects}
-            emptyHint={s.noClassesHint}
+            emptyHint={s.noSubjectsHint}
             onRetry={reload}
           >
             <ul className="divide-y">

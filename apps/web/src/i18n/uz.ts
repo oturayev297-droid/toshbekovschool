@@ -1031,6 +1031,7 @@ export const uz = {
     active: "Faol",
     addSubject: "Fan qo'shish",
     noSubjects: "Hali fan yo'q",
+    noSubjectsHint: "Birinchi fanni qo'shing.",
     roomsTitle: "Yotoqxona xonalari",
     roomsHint: "Qizlar va o'g'il bolalar alohida. Birinchi raqam — qavat (201 → 2-qavat).",
     roomNumber: "Xona raqami",
