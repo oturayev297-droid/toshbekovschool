@@ -61,6 +61,8 @@ export type PaymentItem = {
   paidAt: string;
   note: string | null;
   createdBy: string | null;
+  /** Kvitansiya (23-bosqich) */
+  receiptId: string | null;
 };
 
 export type FinanceSummary = {

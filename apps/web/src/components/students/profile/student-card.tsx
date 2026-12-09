@@ -63,6 +63,7 @@ import { PaymentDialog } from "@/components/finance/finance-page";
 import { StudentAnalysisCard } from "@/components/ai/analysis-live";
 import { StudentMentorConversations } from "@/components/ai/mentor-live";
 import { useRole } from "@/lib/role";
+import { ReceiptLink, receiptHref } from "@/components/receipts/receipt-view";
 
 const s = t.studentsApi;
 const at = t.attendanceApi;
@@ -761,7 +762,13 @@ export function FinanceTab({ id, fullName }: { id: string; fullName?: string }) 
                         {monthLabel(p.month)} ·{" "}
                         {t.financeApi.methods[p.method as PaymentMethod] ?? p.method}
                       </span>
-                      <span className="font-semibold tabular-nums">{formatSom(p.amount)}</span>
+                      <span className="flex items-center gap-1">
+                        <span className="font-semibold tabular-nums">{formatSom(p.amount)}</span>
+                        <ReceiptLink
+                          href={p.receiptId ? receiptHref(role, p.receiptId) : null}
+                          label={dateLabel(p.paidAt)}
+                        />
+                      </span>
                     </li>
                   ))}
                 </ul>

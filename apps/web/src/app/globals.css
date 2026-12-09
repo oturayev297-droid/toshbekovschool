@@ -60,3 +60,19 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* Kvitansiya chop etilganda — faqat hujjatning o'zi (menyu, sarlavha, tugmalarsiz) */
+@media print {
+  body:has(.receipt-print) * {
+    visibility: hidden;
+  }
+  body:has(.receipt-print) .receipt-print,
+  body:has(.receipt-print) .receipt-print * {
+    visibility: visible;
+  }
+  body:has(.receipt-print) .receipt-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}

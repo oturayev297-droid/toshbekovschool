@@ -13,6 +13,7 @@
 | `PORT`                 | API                 | Railway o'zi beradi                                                                                                                                             |
 | `NODE_ENV`             | API, web            | `production` — dev "Rol" va `x-dev-*` sarlavhalari o'chadi                                                                                                      |
 | `WEB_ORIGIN`           | API                 | Web manzili(lari), vergul bilan: `https://<web-domen>` (CORS + Google'dan qaytish)                                                                              |
+| `WEB_URL`              | API                 | Kvitansiya QR (`/k/<token>`) va Telegram havolasi uchun asosiy web manzil. Bo'sh — `WEB_ORIGIN` dagi birinchisi. Domen almashsa faqat shu o'zgaradi             |
 | `API_PUBLIC_URL`       | API                 | Google redirect URI asosi: proxy bilan `https://<web-domen>` (4-bo'lim)                                                                                         |
 | `COOKIE_SAMESITE`      | API                 | `lax` (web va API bitta sayt ostida) yoki `none` (boshqa domenlarda — 4-bo'limga qarang)                                                                        |
 | `GOOGLE_CLIENT_ID`     | API                 | Google OAuth Web client ID                                                                                                                                      |

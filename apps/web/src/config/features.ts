@@ -38,6 +38,8 @@ export const LIVE_ROUTES = [
   "/buxgalter/oqituvchilar",
   "/buxgalter/xodimlar",
   "/buxgalter/oquvchilar",
+  "/buxgalter/kvitansiya",
+  "/ota-ona/kvitansiya",
   "/tarbiyachi",
   "/tarbiyachi/xabarlar",
   "/tarbiyachi/jadval",

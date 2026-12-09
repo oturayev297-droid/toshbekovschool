@@ -34,6 +34,7 @@ import { currentUserId, requireFull, requireRole } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
 import { hashPassword, tempPassword } from "../../lib/password";
 import { assertStudentAccess, currentMonth, studentScope } from "../../lib/scope";
+import { receiptIdsFor } from "../receipts/service";
 
 const IdParams = z.object({ id: z.string().uuid("O'quvchi topilmadi") });
 const ParentParams = IdParams.extend({ parentId: z.string().uuid("Ota-ona topilmadi") });
@@ -365,6 +366,7 @@ export async function studentsRoutes(app: FastifyInstance) {
         payments: { orderBy: { paidAt: "desc" } },
       },
     });
+    const receipts = await receiptIdsFor(s.payments.map((p) => p.id));
     const months = s.tuitionPlans.map((p) => {
       const paid = s.payments.filter((x) => x.month === p.month).reduce((a, x) => a + x.amount, 0);
       return {
@@ -384,6 +386,7 @@ export async function studentsRoutes(app: FastifyInstance) {
         amount: p.amount,
         method: p.method,
         paidAt: p.paidAt.toISOString(),
+        receiptId: receipts.get(p.id) ?? null,
       })),
       // Qarz — faqat muddati o'tgan oylar, o'quvchining o'z to'lov kuni bo'yicha (moliya bilan bir xil)
       debt: months

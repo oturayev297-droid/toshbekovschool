@@ -206,19 +206,20 @@ model Student {
   isSample      Boolean       @default(false)
   createdAt     DateTime      @default(now())
 
-  class         SchoolClass?     @relation(fields: [classId], references: [id], onDelete: Restrict)
-  dormRoom      DormRoom?        @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
-  user          User?            @relation(fields: [userId], references: [id])
-  parents       StudentParent[]
-  subjects      StudentSubject[]
-  payments      Payment[]
-  tuitionPlans  TuitionPlan[]
-  dormLogs      DormLog[]
-  attempts      TestAttempt[]
-  attendance    Attendance[]
-  conversations AiConversation[]
-  aiReports     AiReport[]
-  paymentClaims PaymentClaim[]
+  class          SchoolClass?     @relation(fields: [classId], references: [id], onDelete: Restrict)
+  dormRoom       DormRoom?        @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
+  user           User?            @relation(fields: [userId], references: [id])
+  parents        StudentParent[]
+  subjects       StudentSubject[]
+  payments       Payment[]
+  tuitionPlans   TuitionPlan[]
+  dormLogs       DormLog[]
+  attempts       TestAttempt[]
+  attendance     Attendance[]
+  conversations  AiConversation[]
+  aiReports      AiReport[]
+  paymentClaims  PaymentClaim[]
+  issuedReceipts IssuedReceipt[]
 
   @@map("students")
 }
@@ -340,8 +341,9 @@ model Payment {
   isSample    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
-  student Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
   claim   PaymentClaim?
+  receipt IssuedReceipt?
 
   @@index([studentId, month])
   @@index([month])
@@ -753,4 +755,35 @@ model BackupRun {
 
   @@index([status, finishedAt])
   @@map("backup_runs")
+}
+
+/// To'lov kvitansiyasi (23-bosqich): to'lov qabul qilinganini tasdiqlovchi hujjat (fiskal chek emas).
+/// Ma'lumot to'lov paytidagi holatda saqlanadi; to'lov o'chirilsa kvitansiya qoladi — "bekor qilingan".
+model IssuedReceipt {
+  id           String    @id @default(uuid())
+  /// Ketma-ket takrorlanmas raqam (DB ketma-ketligi)
+  number       Int       @unique @default(autoincrement())
+  /// QR tekshirish tokeni: tasodifiy (256 bit), taxmin qilib bo'lmaydi
+  token        String    @unique
+  paymentId    String?   @unique
+  studentId    String?
+  studentName  String
+  className    String?
+  month        String
+  /// Fanlar (to'lov paytidagi)
+  subjects     String
+  amount       Int
+  method       String
+  paidAt       DateTime
+  /// Qabul qilgan (tasdiqlagan) xodim
+  receivedBy   String?
+  issuedAt     DateTime  @default(now())
+  cancelledAt  DateTime?
+  cancelReason String?
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  student Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@map("issued_receipts")
 }

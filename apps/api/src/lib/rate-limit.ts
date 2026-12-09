@@ -56,9 +56,39 @@ export function clearFailures(ip: string, login: string) {
 /** Testlar uchun */
 export function resetRateLimit() {
   hits.clear();
+  generic.clear();
   lastSweep = 0;
 }
 
 export function rateLimitSize() {
   return hits.size;
+}
+
+/**
+ * Umumiy oddiy cheklov (masalan, ommaviy QR sahifasi): kalit bo'yicha oynada `max` ta so'rov.
+ * true — chegaradan oshdi (so'rov rad etiladi). IP — clientIp() dan, IPv6 /64 bo'yicha.
+ */
+const generic = new Map<string, number[]>();
+export function overLimit(
+  bucket: string,
+  ip: string,
+  max: number,
+  windowMs: number,
+  now = Date.now(),
+): boolean {
+  const key = `${bucket}|${ipBucket(ip)}`;
+  const list = (generic.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (list.length >= max) {
+    generic.set(key, list);
+    return true;
+  }
+  list.push(now);
+  generic.set(key, list);
+  if (generic.size > SWEEP_AT)
+    for (const [k, v] of generic) if (!v.some((t) => now - t < windowMs)) generic.delete(k);
+  return false;
+}
+
+export function resetGenericLimits() {
+  generic.clear();
 }
