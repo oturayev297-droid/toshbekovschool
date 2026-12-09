@@ -355,3 +355,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - `toshbekovschool.uz` (Vercel, egasi ulagan). Railway api: `WEB_URL=https://toshbekovschool.uz`, `WEB_ORIGIN` da eski vercel.app, yangi domen va www. Merge'gacha birinchisi vercel.app bo'lib turadi, shunda Google kirish buzilmaydi.
 - Google kirish endi so'rov kelgan domenning o'zida boradi va qaytadi. Web middleware domenni `x-ts-web-host` da beradi; API unga faqat proksi siri to'g'ri bo'lsa va domen `WEB_ORIGIN` da bo'lsa ishonadi. 4 ta yangi test (api jami 277).
 - Eskirgan bo'sh holat matnlari tuzatildi: o'quvchi profilidagi `noFinanceHint` va `noTestsHint`.
+
+## Bosh sahifa — "Aurora Glass" (2026-12-09, `bosh-sahifa-aurora`)
+
+- `/` server komponent: to'q ko'k fon ustida 3 ta sekin suzuvchi gradient dog', shaffof glass navbar, gradient sarlavha, 4 ta suzuvchi glass mini-karta (Davomat/Baholar/To'lovlar/AI mentor), 4 ta yupqa chiziqli kitob/daftar SVG.
+- Motivatsion gaplar (4 ta, `uz.ts`): bitta grid katakda, eski gap yo'qolgach yangisi chiqadi; funksiya kartalari ikonkalari ekranga kirganda bir marta chiziladi (IntersectionObserver).
+- Uslublar faqat `components/landing/landing.module.css` da (global CSS va layout'ga tegilmadi); reduced-motion'da animatsiya yo'q, tab yashirin bo'lsa pauza, mobilda 2 dog'/2 kitob/2 mini-karta.
+- `apps/web` ga vitest qo'shildi (15 test: i18n kalitlari, render, gap almashinuvi, reduced-motion, CSS qoidalari).
