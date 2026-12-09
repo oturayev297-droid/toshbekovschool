@@ -210,14 +210,14 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 24 — Railway: Config as Code → `.railway/railway.ts` | `bosqich-24-railway-ts` | ✅ Merge qilindi 2026-12-09 (zaxira tegi `zaxira-bosqich-24`). `railway.json` lar o'chirildi, prod plan 0 o'zgarish, api/bot/backup sozlamalari merge'dan oldingisi bilan aynan bir xil |
 | Bot 409 tuzatish | `bot-409-tuzatish` | main ga merge (2026-12-09, teg `zaxira-bot-409`), production'da. 409 da qayta urinadi, SIGTERM da toza to'xtaydi |
 | Matn tuzatishlari (bo'sh holatlar) | `matn-tuzatish` | main ga merge (2026-12-09, teg `zaxira-matn-tuzatish`), production'da (Vercel). Railway servislari qayta deploy bo'lmadi |
+| Domen ulash (`toshbekovschool.uz`) | `domen-ulash` | main ga merge (2026-12-09, teg `zaxira-domen-ulash`), production'da. Google kirish so'rov kelgan domenda; www → asosiy domen (308); `WEB_URL` yangi domen |
 
 **2026-12-09 holati:** production sinov ma'lumotlari tozalandi. Direktor, rekvizitlar, audit va `ai_usage` saqlangan.
 
 **Ochiq ishlar:**
 
-- Domen `toshbekovschool.uz` ulash va `WEB_URL`/`WEB_ORIGIN` ni yangilash: egasi o'zi qilmoqda.
 - 2FA: keyinga qoldirilgan.
 - Click/Payme orqali to'lov.
 - Chek rasmlarini Postgres'dan Cloudflare R2 ga o'tkazish.
 - Rate-limit hisoblagichlarini xotiradan DB/Redis ga o'tkazish (bir nechta nusxa va qayta ishga tushishda saqlanishi uchun).
-- Eskirgan bo'sh holat matnlari (o'zgartirilmagan): o'quvchi profilidagi `noFinanceHint` («...5-bosqichda») va `noTestsHint` («...9-bosqichda»). Bu modullar allaqachon ishlaydi.
+- Ixtiyoriy: Railway `API_PUBLIC_URL` ni yangi domenga almashtirish. U faqat proksisiz so'rovlarda ishlatiladi.
