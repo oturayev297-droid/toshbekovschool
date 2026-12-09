@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import s from "./landing.module.css";
+import { s } from "./landing-styles";
 
 /** Tab ko'rinib turibdimi (document.hidden emas). Serverda — ko'rinadi deb olinadi */
 function subscribeVisibility(cb: () => void) {

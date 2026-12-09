@@ -360,5 +360,6 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 
 - `/` server komponent: to'q ko'k fon ustida 3 ta sekin suzuvchi gradient dog', shaffof glass navbar, gradient sarlavha, 4 ta suzuvchi glass mini-karta (Davomat/Baholar/To'lovlar/AI mentor), 4 ta yupqa chiziqli kitob/daftar SVG.
 - Motivatsion gaplar (4 ta, `uz.ts`): bitta grid katakda, eski gap yo'qolgach yangisi chiqadi; funksiya kartalari ikonkalari ekranga kirganda bir marta chiziladi (IntersectionObserver).
-- Uslublar faqat `components/landing/landing.module.css` da (global CSS va layout'ga tegilmadi); reduced-motion'da animatsiya yo'q, tab yashirin bo'lsa pauza, mobilda 2 dog'/2 kitob/2 mini-karta.
-- `apps/web` ga vitest qo'shildi (15 test: i18n kalitlari, render, gap almashinuvi, reduced-motion, CSS qoidalari).
+- Uslublar faqat `components/landing/landing-styles.ts` da, sahifa ularni inline `<style>` qilib beradi (`lp-` klasslar, alohida CSS so'rovi yo'q; global CSS va layout'ga tegilmadi). Reduced-motion'da animatsiya yo'q, tab yashirin bo'lsa pauza.
+- Mobil yengil rejim (≤768px): backdrop-filter o'rniga to'q yarim-shaffof fon, 1 ta statik radial dog', mini-karta va kitoblar 2 tadan statik; kompyuter ko'rinishi (≥1024px) o'zgarmadi.
+- `apps/web` ga vitest qo'shildi (16 test: i18n kalitlari, render, gap almashinuvi, reduced-motion, CSS qoidalari).

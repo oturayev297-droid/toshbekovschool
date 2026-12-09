@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,10 +13,9 @@ const { MotivationRotator, nextQuoteIndex, QUOTE_INTERVAL_MS } =
 const { BOOKS } = await import("@/components/landing/decor");
 
 const l = t.landing;
-const css = readFileSync(
-  new URL("../src/components/landing/landing.module.css", import.meta.url),
-  "utf8",
-);
+const { LANDING_CSS } = await import("@/components/landing/landing-styles");
+/** Tekshiruvlar o'qilishi oson bo'lsin: "lp-" prefiksisiz ko'rinish */
+const css = LANDING_CSS.replaceAll(".lp-", ".");
 /** React SSR apostrofni &#x27; qilib chiqaradi */
 const esc = (s: string) => s.replace(/'/g, "&#x27;");
 
@@ -91,9 +89,15 @@ describe("sahifa render", () => {
     for (const svg of svgs) expect(svg).toContain('aria-hidden="true"');
   });
 
+  it("uslublar inline <style> (alohida CSS so'rovi yo'q)", () => {
+    expect(html).toContain("<style");
+    expect(html).toContain(".lp-hero");
+    expect(html).not.toContain("&gt;");
+  });
+
   it("4 ta kitob va 3 ta dog'", () => {
     expect(BOOKS).toHaveLength(4);
-    expect(html.match(/class="blob /g)).toHaveLength(3);
+    expect(html.match(/class="lp-blob /g)).toHaveLength(3);
   });
 });
 
@@ -154,12 +158,17 @@ describe("harakat va performans qoidalari", () => {
     }
   });
 
-  it("mobil: 2 ta dog', 2 ta kitob, 2 ta mini-karta", () => {
-    const mobile = block("@media (max-width: 639px)");
-    expect(mobile).toMatch(/\.blobTeal \{\s+display: none/);
-    expect(block(".m3,\n.m4 {")).toContain("display: none");
-    expect(block(".b3 {")).toContain("display: none");
-    expect(block(".b4 {")).toContain("display: none");
+  it("mobil yengil rejim (<=768px): blur yo'q, 1 statik dog', 2 mini-karta/kitob statik", () => {
+    const lite = block("@media (max-width: 768px)");
+    expect(lite).toMatch(/\.blobs \{\s+display: none/);
+    expect(lite).toMatch(/\.hero \{\s+background: radial-gradient/);
+    expect(lite).toContain("backdrop-filter: none");
+    expect(lite).toMatch(/\.mini \{[^}]*animation: none/);
+    expect(lite).toMatch(/\.book \{[^}]*animation: none/);
+    expect(lite).toMatch(/\.m3,\s+\.m4,\s+\.b3,\s+\.b4 \{\s+display: none/);
+    // gap almashinuvi va ikonka chizilishi mobilda ham qoladi
+    expect(lite).not.toContain(".quote");
+    expect(lite).not.toContain("cardIcon");
   });
 
   it("rang kodlari qattiq yozilmagan (faqat tokenlar)", () => {

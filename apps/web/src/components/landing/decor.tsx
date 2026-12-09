@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import s from "./landing.module.css";
+import { s } from "./landing-styles";
 
 /**
  * Dekor: fon "dog'lari" va yupqa chiziqli kitob/daftar shakllari (o'zimiz chizgan, hech bir

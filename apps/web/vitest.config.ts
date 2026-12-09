@@ -7,7 +7,5 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.{ts,tsx}"],
-    // CSS module klass nomlari testda o'qiladigan bo'lsin (masalan, "quote")
-    css: { include: /.+/, modules: { classNameStrategy: "non-scoped" } },
   },
 });

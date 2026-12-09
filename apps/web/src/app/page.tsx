@@ -12,13 +12,14 @@ import {
 import { Logo } from "@/components/brand/logo";
 import { Blobs, Books } from "@/components/landing/decor";
 import { LandingAuthNote, LandingCta } from "@/components/landing/landing-auth";
-import s from "@/components/landing/landing.module.css";
+import { LANDING_CSS, s } from "@/components/landing/landing-styles";
 import { MotionRoot, MotivationRotator, RevealList } from "@/components/landing/motion";
 import { t } from "@/i18n";
 
 const l = t.landing;
 const FEATURE_ICONS: LucideIcon[] = [BookOpenCheck, Users, Bot, Moon];
 const HERO_ICONS: LucideIcon[] = [CalendarCheck, GraduationCap, Wallet, Bot];
+const MINI_POS = [s.m1, s.m2, s.m3, s.m4];
 /** Mini-kartalarning suzish davomiyligi (s) va burchagi (deg) */
 const HERO_MOTION = [
   { d: 9, r: -4 },
@@ -35,6 +36,10 @@ const HERO_MOTION = [
 export default function LandingPage() {
   return (
     <MotionRoot>
+      {/* Uslublar inline: alohida CSS so'rovi yo'q (React 19 <head> ga ko'taradi) */}
+      <style href="lp-landing" precedence="default">
+        {LANDING_CSS}
+      </style>
       <header className={s.header}>
         <div className={s.headerInner}>
           <Logo size={36} tone="light" />
@@ -67,7 +72,7 @@ export default function LandingPage() {
                   return (
                     <li
                       key={c.title}
-                      className={`${s.mini} ${s[`m${i + 1}`] ?? ""}`}
+                      className={`${s.mini} ${MINI_POS[i] ?? ""}`}
                       style={{ "--d": `${m.d}s`, "--r": `${m.r}deg` } as CSSProperties}
                     >
                       <span className={s.miniIcon}>

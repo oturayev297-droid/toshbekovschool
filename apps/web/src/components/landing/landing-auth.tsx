@@ -7,7 +7,7 @@ import { LogIn } from "lucide-react";
 import { ROLE_HOME } from "@/config/nav";
 import { t } from "@/i18n";
 import { useRole, useSession } from "@/lib/role";
-import s from "./landing.module.css";
+import { s } from "./landing-styles";
 
 const l = t.landing;
 
