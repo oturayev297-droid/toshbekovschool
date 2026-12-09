@@ -311,3 +311,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Zaxira manifestidagi `serverVersion` endi to'ldiriladi (`SHOW` o'rniga `current_setting`).
 - Avtotestlar: API +15 (jami 257), backup +1 (haqiqiy baza bilan, ixtiyoriy). Lokal zanjir (web proksi → API) va Chrome'da 429 tekshirildi.
 - 2026-12-08: main ga merge (teg `zaxira-bosqich-22`). Migratsiya yo'q. Railway api'ga `WEB_PROXY_SECRET`. Prod'da soxta `X-Forwarded-For` o'tmadi. Web yo'li Vercel'ga sir qo'yilgach `web-proxy` bo'ladi.
+
+## Holat (2026-12-09)
+
+- 18–22 main ga merge qilingan va production'da. Teglar: `zaxira-bosqich-20` (18+19+20, 2026-12-06), `zaxira-bosqich-21` va `zaxira-bosqich-22` (2026-12-08).
+- Bosqich 22 tasdiqlandi: Vercel'ga `WEB_PROXY_SECRET` qo'yildi. Web orqali API haqiqiy mijoz IP'sini ko'radi (`web-proxy`); soxta `X-Real-IP`, `X-Forwarded-For` va `x-ts-*` e'tiborsiz.
+- Birinchi rejali zaxira 2026-12-09 03:02 (Toshkent) da o'tdi: 37 jadval, 91 qator, `serverVersion` 18.7.
+- Lokal tozalash: eski prod JSON nusxalari (parol xeshlari bor edi) va vaqtinchalik sir fayli o'chirildi.

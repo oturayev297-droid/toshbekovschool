@@ -204,5 +204,5 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | 18 — Ota-ona hisobini direktor ochadi | `bosqich-18-ota-ona-hisobi` | 20 orqali main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
 | 19 — To'lov oqimi | `bosqich-19-tolov-oqimi` (18 ustiga) | 20 orqali main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
 | 20 — Birlashtirish (17+18+19) | `bosqich-20-birlashtirish` | main ga merge (2026-12-06, teg `zaxira-bosqich-20`), production'da |
-| 21 — Avtomatik kunlik zaxira | `bosqich-21-zaxira` | main ga merge (2026-12-08, teg `zaxira-bosqich-21`), production'da: Railway `backup` cron (03:00 Toshkent), xotira Cloudflare R2; birinchi zaxira va lokal tiklash sinovi o'tdi |
-| 22 — Xavfsizlik: login cheklovi (haqiqiy IP), zaxira manifesti | `bosqich-22-xavfsizlik` | main ga merge (2026-12-08, teg `zaxira-bosqich-22`), production'da; Railway api'da `WEB_PROXY_SECRET` bor, Vercel'ga egasi qo'yadi |
+| 21 — Avtomatik kunlik zaxira | `bosqich-21-zaxira` | main ga merge (2026-12-08, teg `zaxira-bosqich-21`), production'da: Railway `backup` cron (03:00 Toshkent), xotira Cloudflare R2. Birinchi zaxira va lokal tiklash sinovi o'tdi; 2026-12-09 03:02 dagi rejali zaxira «ok» |
+| 22 — Xavfsizlik: login cheklovi (haqiqiy IP), zaxira manifesti | `bosqich-22-xavfsizlik` | main ga merge (2026-12-08, teg `zaxira-bosqich-22`), production'da. `WEB_PROXY_SECRET` Railway va Vercel'da; 2026-12-09 tekshirildi: web → `web-proxy` va haqiqiy IP, soxta sarlavhalar o'tmaydi |
