@@ -126,6 +126,37 @@ Gemini xavfsizlik filtri to'xtatgan so'rovga mentor muloyim rad javobini beradi;
 - **Rejali ishlar API ichida (har daqiqa):** 18:00 — ertangi menyu; 20:00 — kunlik hisobot; dushanba 08:00 — haftalik hisobot + ota-onalarga haftalik xabar; 1-sana — oylik; 1-yanvar — yillik. API bitta nusxada ishlashi kerak (replika 1).
 - **Domen:** Vercel → Domains (web); Google OAuth redirect URI va `WEB_ORIGIN`/`API_PUBLIC_URL` ni yangi domenga almashtiring.
 
+## 4e. Railway: Config as Code → IaC (`.railway/railway.ts`)
+
+`railway.json` (Config as Code) 2027-01-01 gacha ishlaydi. O'rniga `.railway/railway.ts` (IaC) keladi. Holat (bosqich 24): fayl branch'da tayyor va fork'da sinalgan, production hali **eski** usulda.
+
+- CLI kamida 5.42.1 (`npm install -g @railway/cli@latest`).
+- SDK (`railway` npm paketi) repoga qo'shilmagan: u faqat lokal `plan`/`apply` uchun kerak, Railway deploy paytida `railway.ts` ni baholamaydi (fork deploy'lari SDK'siz o'tdi). Shuning uchun `pnpm-lock.yaml` o'zgarmaydi va keraksiz rebuild bo'lmaydi. Lokal: SDK'ni repodan tashqariga o'rnating (`npm i railway@3`) va `.railway/node_modules` ga junction/symlink qiling (git'ga tushmaydi).
+- O'zgaruvchilar IaC'ga kiritilmagan (`variables: { managed: false }`): sirlar faylda yo'q, Railway'dagi o'zgaruvchilarga tegilmaydi.
+- **Avtomatik `railway config migrate` natijasi ishlatilmaydi.** U ildizdagi `railway.json` ni uchala servisga (api, bot, backup) yozib qo'yadi: bot api'ni ishga tushirardi, backup buziladi. Fayldagi bot va backup bloklari jonli (dashboard) sozlamalarga qo'lda moslangan. `railway config plan` → «already up to date» (0 o'zgarish).
+- Windows + Git Bash'da SDK CLI versiyasini `$_` orqali tekshiradi. Shunday ishga tushiring: `_="<railway.exe Windows yo'li>" <railway.exe yo'li> config plan`.
+
+Fork sinovidan (2026-12-09) aniqlangan faktlar:
+
+- Hech bir servisda Config File yo'li yozilmagan (`migrate status`: «No services read Config as Code»). Ildizdagi `railway.json` Railway tomonidan repo ildizidan avtomatik o'qiladi. Shu sababli bot build'ida ham api build buyrug'i ishlardi.
+- Shuning uchun `migrate cutover` bu loyihada hech narsa qilmaydi («Nothing to do»), `migrate undo` esa qaytaradigan narsa topmaydi («No cutover snapshot»). Railway yangi Config File yo'lini qo'yishni ham rad etadi (CaC eskirgan), shuning uchun undo'ni fork'da haqiqiy holatda sinab bo'lmaydi.
+- **Haqiqiy o'tish — `railway.json` va `apps/backup/railway.json` ni repodan o'chirish.** Fork'da ikkala fayl o'chirilgan branch'dan deploy qilindi: api build/start/preDeploy/healthcheck aynan, `/health` 200 (db ok), migratsiya «No pending»; bot o'z build buyrug'i bilan build qilindi va ishga tushdi; backup DOCKERFILE, cron `0 22 * * *`, restart NEVER saqlandi.
+
+O'tkazish (faqat egasi «o'tkaz» degandan keyin, Toshkent 08:00–20:00 oralig'ida):
+
+1. `main` ga `zaxira-bosqich-24` tegi, push.
+2. `railway config plan` (production) → 0 o'zgarish bo'lishi shart.
+3. `railway config migrate status`, `railway config migrate cutover` (kutilgan natija: «Nothing to do»).
+4. Branch'da `railway.json` va `apps/backup/railway.json` o'chiriladi (`git rm`), merge, push → uchala servis deploy bo'ladi.
+5. api `/health`, bot logi, backup sozlamasi (DOCKERFILE, cron, NEVER) va `railway config plan` → 0 tekshiriladi.
+
+Orqaga qaytarish (rollback):
+
+1. `railway config migrate undo` — faqat cutover haqiqatan yo'l saqlagan bo'lsa ishlaydi (`.railway/.cac-migration.json`). Bu loyihada saqlanmaydi, shuning uchun asosiy usul 2-qadam.
+2. Fayllarni git'dan tiklang: `git checkout zaxira-bosqich-24 -- railway.json apps/backup/railway.json`, commit, push → Railway ildizdagi `railway.json` ni yana o'qiydi.
+3. Tezkor yo'l: Railway → Deployments → oldingi muvaffaqiyatli deploy'ga Rollback.
+4. `/health`, bot va backup holatini tekshiring.
+
 ## 5. Deploydan keyingi tekshiruv ro'yxati
 
 - [ ] `/health` → ok; migratsiyalar qo'llangan (`prisma migrate status`).
