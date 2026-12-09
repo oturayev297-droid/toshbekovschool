@@ -126,6 +126,30 @@ Gemini xavfsizlik filtri to'xtatgan so'rovga mentor muloyim rad javobini beradi;
 - **Rejali ishlar API ichida (har daqiqa):** 18:00 — ertangi menyu; 20:00 — kunlik hisobot; dushanba 08:00 — haftalik hisobot + ota-onalarga haftalik xabar; 1-sana — oylik; 1-yanvar — yillik. API bitta nusxada ishlashi kerak (replika 1).
 - **Domen:** Vercel → Domains (web); Google OAuth redirect URI va `WEB_ORIGIN`/`API_PUBLIC_URL` ni yangi domenga almashtiring.
 
+## 4e. Railway: Config as Code → IaC (`.railway/railway.ts`)
+
+`railway.json` (Config as Code) 2027-01-01 gacha ishlaydi. O'rniga `.railway/railway.ts` (IaC) keladi. Holat (bosqich 24): fayl branch'da tayyor, production hali **eski** usulda.
+
+- CLI kamida 5.42.1 (`npm install -g @railway/cli@latest`), SDK — ildizdagi `railway` devDependency.
+- O'zgaruvchilar IaC'ga kiritilmagan (`variables: { managed: false }`): sirlar faylda yo'q, Railway'dagi o'zgaruvchilarga tegilmaydi.
+- **Avtomatik `railway config migrate` natijasi ishlatilmaydi.** U ildizdagi `railway.json` ni uchala servisga (api, bot, backup) yozib qo'yadi: bot api'ni ishga tushirardi, backup buziladi. Fayldagi bot va backup bloklari jonli (dashboard) sozlamalarga qo'lda moslangan. `railway config plan` → «already up to date» (0 o'zgarish).
+- Windows + Git Bash'da `plan` SDK CLI'ni `$_` orqali topa olmaydi. Shunday ishga tushiring: `_="<railway.exe yo'li>" <railway.exe yo'li> config plan` (yoki PowerShell'dan).
+
+O'tkazish (faqat egasi «o'tkaz» degandan keyin):
+
+1. `railway config plan` → 0 o'zgarish bo'lishi shart.
+2. `railway config migrate status` → qaysi servislar hali Config File yo'lini o'qiydi.
+3. `railway config migrate cutover` → Config File yo'llarini tozalaydi, yo'llar `.railway/.cac-migration.json` ga saqlanadi. Deploy boshlamaydi.
+4. `railway config plan` (yana 0) → `railway config apply`.
+5. Keyingi deploy'da api `/health`, bot ishlashi va backup cron'ini tekshiring. Shundan keyingina `railway.json` va `apps/backup/railway.json` o'chiriladi (`railway config migrate --apply --delete-files`, push faqat cutover'dan keyin).
+
+Orqaga qaytarish (rollback):
+
+1. `railway config migrate undo` — oxirgi cutover saqlagan Config File yo'llarini `.railway/.cac-migration.json` dan qaytaradi.
+2. `railway.json` fayllari o'chirilgan bo'lsa, ularni git'dan tiklang (`git checkout zaxira-bosqich-24 -- railway.json apps/backup/railway.json`) va push qiling.
+3. Kerak bo'lsa oxirgi muvaffaqiyatli deploy'ga qayting (Railway → Deployments → Redeploy/Rollback).
+4. `/health`, bot va backup holatini tekshiring.
+
 ## 5. Deploydan keyingi tekshiruv ro'yxati
 
 - [ ] `/health` → ok; migratsiyalar qo'llangan (`prisma migrate status`).

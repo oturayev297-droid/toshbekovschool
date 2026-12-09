@@ -327,3 +327,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Kvitansiya sahifalari (ko'rish, chop etish, PDF) direktor/buxgalter va ota-ona uchun; ota-ona boshqa bolaning kvitansiyasini so'rasa 404. Tasdiq haqidagi Telegram xabarida login talab qiladigan sahifaga havola bor (sinov rejimi saqlangan). Direktor bosh sahifasidagi 4 ta «Tez orada» kartasi haqiqiy ma'lumotga ulandi: tushum/chiqim, AI Xodim ogohlantirishlari, yotoqxona, oxirgi to'lovlar.
 - Avtotestlar: API +16 (jami 273). Rollar matritsasi, boshqa bola, QR maxfiyligi, token, 429, CSV/Excel injection, PDF harflari, audit. Lokal Chrome testi o'tdi.
 - 2026-12-09: merge'dan oldin Playwright (tizim Chrome'i) bilan 375 va 768px da tekshirildi: direktor bosh sahifasi, eksport oynasi, kvitansiya, QR va ota-ona to'lov sahifalari toshmaydi. Ota-ona to'lov summalari endi qatorga bo'linmaydi. Chop etishda (print media va PDF) menyusiz faqat kvitansiya chiqadi. main ga merge (teg `zaxira-bosqich-23`), Railway api'ga `WEB_URL`, migratsiya prod'da qo'llandi. Production faqat o'qib tekshirildi: `/health` ok, eksport va kvitansiya kirishsiz 401, mavjud bo'lmagan QR 404 (shaxsiy ma'lumotsiz), zaxira cron'i o'zgarmagan.
+
+## Bosqich 24 — Railway IaC (`.railway/railway.ts`) tayyorgarligi (2026-12-09, `bosqich-24-railway-ts`)
+
+- Railway CLI 5.30.4 → 5.79.0 (`migrate` buyrug'i shu yerda). Ildizga `railway` SDK (devDependency). O'zgaruvchilar IaC'dan tashqarida (`unmanaged`).
+- `railway config migrate --variables=unmanaged` dry-run: 4 ta o'zgarish. Ildizdagi `railway.json` bot va backup'ga ham yozilgan — bot api'ni ishga tushirardi, backup buzilardi. Qoida bo'yicha o'tkazilmadi.
+- Fayldagi bot va backup bloklari jonli sozlamalarga qo'lda moslandi → `railway config plan`: 0 o'zgarish. Production'da hech narsa o'zgarmadi (cutover, apply, fork yo'q).
+- `docs/DEPLOY.md` 4e: o'tkazish qadamlari va `railway config migrate undo` bilan orqaga qaytarish.
