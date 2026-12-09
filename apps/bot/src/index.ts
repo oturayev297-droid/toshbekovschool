@@ -6,6 +6,7 @@ import {
   TelegramCodeSchema,
   type TelegramLinkKind,
 } from "@toshbekov/shared";
+import { createShutdown, startWithConflictRetry } from "./lifecycle";
 
 /**
  * ToshbekovSchool Telegram boti (alohida servis).
@@ -104,12 +105,21 @@ if (!token) {
       busy = false;
     }
   }
-  setInterval(() => void dispatch(), POLL_MS);
+  const dispatchTimer = setInterval(() => void dispatch(), POLL_MS);
 
-  void bot.start({
+  // Deploy paytida Railway eski nusxani SIGTERM bilan to'xtatadi: Telegram ulanishi darrov bo'shatiladi
+  const { shutdown, isStopping } = createShutdown(bot, {
+    log,
+    exit: (code) => process.exit(code),
+    cleanup: () => clearInterval(dispatchTimer),
+  });
+  process.once("SIGINT", () => void shutdown("SIGINT"));
+  process.once("SIGTERM", () => void shutdown("SIGTERM"));
+
+  // 409 (eski nusxa hali ishlayapti) — kutib qayta urinadi; boshqa xato — avvalgidek yiqiladi
+  void startWithConflictRetry(bot, {
+    log,
+    isStopping,
     onStart: (me) => log(`ishga tushdi: @${me.username}, navbat har ${POLL_MS / 1000} soniyada`),
   });
-  const stop = () => void bot.stop();
-  process.once("SIGINT", stop);
-  process.once("SIGTERM", stop);
 }

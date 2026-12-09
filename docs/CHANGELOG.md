@@ -336,3 +336,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - `docs/DEPLOY.md` 4e: o'tkazish qadamlari va `railway config migrate undo` bilan orqaga qaytarish.
 - Fork sinovi: `railway.json`larsiz api `/health` 200, bot o'z build'i bilan ishladi, backup DOCKERFILE/cron/NEVER saqlandi. `cutover`/`undo` bu loyihada no-op (Config File yo'li yo'q). `railway` SDK repodan olib tashlandi.
 - Production'ga o'tkazildi (10:52 Toshkent): api `/health` 200, migratsiya «No pending»; bot yangi build bilan ishga tushdi; backup Dockerfile/cron saqlandi. Bot deploy'ida eski nusxa bilan ustma-ust ishlagan paytda bir marta 409 chiqdi, jarayon qayta ishga tushib o'z-o'zidan tiklandi.
+
+## Bot 409 tuzatish (2026-12-09, `bot-409-tuzatish`)
+
+- Bot SIGTERM/SIGINT da `bot.stop()` ni kutib toza chiqadi (10 s qattiq chegara).
+- Ishga tushishda Telegram 409 bo'lsa 5 s kutib qayta urinadi (eng ko'pi 12 marta), boshqa xatolar avvalgidek darrov yiqiladi.
+- `apps/bot/test/lifecycle.test.ts` — 7 ta unit test (soxta bot, Telegram'ga ulanmaydi).
