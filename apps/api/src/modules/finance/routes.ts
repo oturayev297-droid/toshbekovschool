@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import type { Prisma } from "@prisma/client";
 import {
   type DebtorItem,
+  FinanceExportQuerySchema,
+  receiptNumber,
   type FinanceSummary,
   lastMonths,
   MonthQuerySchema,
@@ -23,6 +25,14 @@ import { currentUserId, requireFull } from "../../lib/auth";
 import { AppError, notFound } from "../../lib/errors";
 import { currentMonth } from "../../lib/scope";
 import { debtByStudent, ensurePlans } from "./plans";
+import { cancelReceipt, ensureReceipts, receiptIdsFor, tashkentDate } from "../receipts/service";
+import { type Cell, toCsv, toXlsx } from "./export";
+
+const METHOD_LABEL: Record<string, string> = {
+  naqd: "Naqd",
+  karta: "Karta",
+  otkazma: "O'tkazma",
+};
 
 const IdParams = z.object({ id: z.string().uuid("To'lov topilmadi") });
 
@@ -179,6 +189,7 @@ export async function financeRoutes(app: FastifyInstance) {
         include: { student: { select: { fullName: true, class: true } } },
       }),
     ]);
+    const receipts = await receiptIdsFor(rows.map((r) => r.id));
     const authorIds = [...new Set(rows.map((r) => r.createdById).filter(Boolean))] as string[];
     const authors = authorIds.length
       ? await prisma.user.findMany({
@@ -200,6 +211,7 @@ export async function financeRoutes(app: FastifyInstance) {
         paidAt: p.paidAt.toISOString(),
         note: p.note,
         createdBy: authors.find((a) => a.id === p.createdById)?.fullName ?? null,
+        receiptId: receipts.get(p.id) ?? null,
       })),
       total,
       page: q.page,
@@ -250,6 +262,8 @@ export async function financeRoutes(app: FastifyInstance) {
         { student: student.fullName, month: data.month, amount: data.amount, method: data.method },
         tx,
       );
+      // Kvitansiya (ketma-ket raqam + QR tokeni) to'lov bilan bitta tranzaksiyada
+      await ensureReceipts([p.id], tx);
       return p;
     });
     reply.code(201);
@@ -287,6 +301,8 @@ export async function financeRoutes(app: FastifyInstance) {
           tx,
         );
       }
+      // Kvitansiya o'chirilmaydi — "bekor qilingan" bo'lib qoladi (QR tekshiruvi ham shuni ko'rsatadi)
+      await cancelReceipt(tx, id, "to'lov yozuvi moliya bo'limida o'chirildi");
       await tx.payment.delete({ where: { id } });
       await audit(
         req,
@@ -298,6 +314,119 @@ export async function financeRoutes(app: FastifyInstance) {
       );
     });
     reply.code(204);
+  });
+
+  /**
+   * Eksport (23-bosqich): oy bo'yicha tushum yoki qarzdorlar — CSV (UTF-8 BOM) yoki Excel.
+   * Faqat moliya "full" (direktor, buxgalter); audit jurnaliga kim/nima/qachon (qiymatlarsiz).
+   */
+  app.get("/export", full, async (req, reply) => {
+    const q = FinanceExportQuerySchema.parse(req.query);
+    let header: string[];
+    let rows: Cell[][];
+    if (q.kind === "tushum") {
+      const payments = await prisma.payment.findMany({
+        where: { month: q.month },
+        orderBy: [{ paidAt: "asc" }, { createdAt: "asc" }],
+        include: { student: { select: { fullName: true, class: true } }, receipt: true },
+      });
+      await ensureReceipts(payments.filter((p) => !p.receipt).map((p) => p.id));
+      const receipts = await prisma.issuedReceipt.findMany({
+        where: { paymentId: { in: payments.map((p) => p.id) } },
+        select: { paymentId: true, number: true, receivedBy: true },
+      });
+      header = [
+        "№",
+        "To'lov sanasi",
+        "O'quvchi",
+        "Sinf",
+        "Oy",
+        "Summa (so'm)",
+        "To'lov usuli",
+        "Kvitansiya",
+        "Qabul qilgan",
+        "Izoh",
+      ];
+      rows = payments.map((p, i) => {
+        const r = receipts.find((x) => x.paymentId === p.id);
+        return [
+          i + 1,
+          tashkentDate(p.paidAt),
+          p.student.fullName,
+          className(p.student.class),
+          p.month,
+          p.amount,
+          METHOD_LABEL[p.method] ?? p.method,
+          r ? receiptNumber(r.number) : null,
+          r?.receivedBy ?? null,
+          p.note,
+        ];
+      });
+      rows.push([null, null, "Jami", null, null, payments.reduce((a, p) => a + p.amount, 0)]);
+    } else {
+      await ensurePlans(currentMonth());
+      const [plans, debts] = await Promise.all([
+        prisma.tuitionPlan.findMany({
+          where: { month: q.month, student: { status: "faol", archivedAt: null } },
+          include: {
+            student: {
+              include: {
+                class: true,
+                payments: { where: { month: q.month }, select: { amount: true } },
+                parents: { include: { parent: { select: { phone: true } } }, take: 1 },
+              },
+            },
+          },
+        }),
+        debtByStudent(),
+      ]);
+      header = [
+        "O'quvchi",
+        "Sinf",
+        "Ota-ona telefoni",
+        "Reja (so'm)",
+        "To'langan (so'm)",
+        "Oy qoldig'i (so'm)",
+        "Umumiy qarz (so'm)",
+      ];
+      rows = plans
+        .map((p) => {
+          const paid = p.student.payments.reduce((a, x) => a + x.amount, 0);
+          return { p, paid, rest: p.amount - paid };
+        })
+        .filter((x) => x.rest > 0)
+        .sort((a, b) => b.rest - a.rest || a.p.student.fullName.localeCompare(b.p.student.fullName))
+        .map(({ p, paid, rest }) => [
+          p.student.fullName,
+          className(p.student.class),
+          p.student.parents[0]?.parent.phone ?? null,
+          p.amount,
+          paid,
+          rest,
+          debts.get(p.studentId)?.debt ?? 0,
+        ]);
+    }
+    const name = `${q.kind}-${q.month}.${q.format}`;
+    const file =
+      q.format === "csv"
+        ? toCsv(header, rows)
+        : await toXlsx(q.kind === "tushum" ? "Tushum" : "Qarzdorlar", header, rows);
+    await audit(req, "finance.export", "finance", `${q.kind}:${q.month}`, {
+      kind: q.kind,
+      format: q.format,
+      month: q.month,
+      rows: q.kind === "tushum" ? rows.length - 1 : rows.length,
+    });
+    return reply
+      .header(
+        "Content-Type",
+        q.format === "csv"
+          ? "text/csv; charset=utf-8"
+          : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      )
+      .header("Content-Disposition", `attachment; filename="${name}"`)
+      .header("Cache-Control", "private, no-store")
+      .send(file);
   });
 
   /** Oy rejasini qo'lda yaratish (masalan, keyingi oy uchun oldindan) */

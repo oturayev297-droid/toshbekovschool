@@ -6,6 +6,7 @@ export * from "./students";
 export * from "./schedule";
 export * from "./auth";
 export * from "./finance";
+export * from "./receipts";
 export * from "./people";
 export * from "./dorm";
 export * from "./kitchen";

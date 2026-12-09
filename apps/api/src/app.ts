@@ -16,6 +16,7 @@ import { peopleRoutes } from "./modules/people/routes";
 import { dormRoutes } from "./modules/dorm/routes";
 import { internalRoutes } from "./modules/internal/routes";
 import { backupRoutes } from "./modules/backup/routes";
+import { publicReceiptsRoutes, receiptsRoutes } from "./modules/receipts/routes";
 import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
 import { mentorsRoutes } from "./modules/mentors/routes";
@@ -129,6 +130,8 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(academicRoutes, { prefix: "/api/academic" });
   await app.register(financeRoutes, { prefix: "/api/finance" });
   await app.register(paymentFlowRoutes, { prefix: "/api" });
+  await app.register(receiptsRoutes, { prefix: "/api/receipts" });
+  await app.register(publicReceiptsRoutes, { prefix: "/api/public/receipts" });
   await app.register(peopleRoutes, { prefix: "/api" });
   await app.register(dormRoutes, { prefix: "/api/dorm" });
   await app.register(internalRoutes, { prefix: "/api/internal" });

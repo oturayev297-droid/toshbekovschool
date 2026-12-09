@@ -192,7 +192,14 @@ export type StudentFinance = {
   month: string;
   monthlyFee: number;
   months: { month: string; planned: number; paid: number; status: PaymentStatus }[];
-  payments: { id: string; month: string; amount: number; method: string; paidAt: string }[];
+  payments: {
+    id: string;
+    month: string;
+    amount: number;
+    method: string;
+    paidAt: string;
+    receiptId: string | null;
+  }[];
   /** Barcha oylar bo'yicha qarz (faqat muddati o'tgan oylar) */
   debt: number;
   /** O'quvchining to'lov kuni: null — maktab standarti; effective — amaldagi kun */

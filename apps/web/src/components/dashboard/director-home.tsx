@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  AlertTriangle,
   BadgeDollarSign,
   BriefcaseBusiness,
   CalendarCheck,
@@ -14,15 +15,29 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import type { DashboardSummary } from "@toshbekov/shared";
+import type { ReactNode } from "react";
+import type {
+  DashboardSummary,
+  DormBoard,
+  FinanceSummary,
+  Paged,
+  PaymentItem,
+  SchoolReport,
+} from "@toshbekov/shared";
+import { Badge } from "@/components/ui/badge";
+
+const sevVariant = { yuqori: "danger", orta: "warning", past: "info" } as const;
+import { RevenueChart } from "@/components/charts/charts";
+import { ReceiptLink } from "@/components/receipts/receipt-view";
 import { LoadState } from "@/components/api/api-state";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { t } from "@/i18n";
 import { useApi } from "@/lib/api";
-import { formatMln } from "@/lib/format";
+import { formatMln, formatSom } from "@/lib/format";
 
 const d = t.dashboardApi;
+const c = d.cards;
 
 const monthName = (m: string) =>
   [
@@ -40,34 +55,177 @@ const monthName = (m: string) =>
     "dekabr",
   ][Number(m.split("-")[1]) - 1] ?? m;
 
-/** Moduli hali yo'q karta — mock emas, "Tez orada" */
-function SoonCard({
+/** Karta: sarlavha + "Ochish" havolasi; xato (masalan, 403) bo'lsa karta jim ko'rsatilmaydi */
+function LinkCard({
   title,
-  stage,
+  description,
+  href,
   icon: Icon,
+  children,
+  className,
 }: {
   title: string;
-  stage: number;
+  description?: string;
+  href: string;
   icon: LucideIcon;
+  children: ReactNode;
+  className?: string;
 }) {
   return (
-    <Card>
-      <CardHeader title={title} />
-      <CardContent>
-        <div className="flex flex-col items-center justify-center rounded-md border border-dashed px-4 py-10 text-center">
-          <Icon className="size-6 text-muted-foreground" aria-hidden />
-          <p className="mt-2 font-semibold">{d.soon}</p>
-          <p className="text-xs text-muted-foreground">{d.soonStage(stage)}</p>
-        </div>
-      </CardContent>
+    <Card className={className}>
+      <CardHeader
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Icon className="size-4 text-accent" aria-hidden /> {title}
+          </span>
+        }
+        description={description}
+        action={
+          <Link
+            href={href}
+            className="inline-flex items-center gap-0.5 text-xs font-semibold text-accent hover:underline"
+          >
+            {c.open} <ChevronRight className="size-3.5" aria-hidden />
+          </Link>
+        }
+      />
+      <CardContent className="pt-3">{children}</CardContent>
     </Card>
   );
 }
 
-/** Direktor bosh sahifasi: 4 ta karta haqiqiy (API), qolganlari "Tez orada" */
+const mln = (n: number) => Math.round(n / 100_000) / 10;
+const shortDate = (iso: string) => iso.slice(5, 10).split("-").reverse().join(".");
+
+function ChartCard() {
+  const q = useApi<FinanceSummary>("/api/finance/summary");
+  return (
+    <LinkCard
+      title={c.chart}
+      description={c.chartHint}
+      href="/direktor/moliya"
+      icon={TrendingUp}
+      className="xl:col-span-2"
+    >
+      <LoadState loading={q.loading} error={q.error} empty={false} emptyTitle="" onRetry={q.reload}>
+        {q.data && (
+          <RevenueChart
+            data={q.data.byMonth.map((m) => ({
+              month: `${m.month.slice(5, 7)}.${m.month.slice(2, 4)}`,
+              tushum: mln(m.collected),
+              chiqim: mln(m.expenses),
+            }))}
+          />
+        )}
+      </LoadState>
+    </LinkCard>
+  );
+}
+
+function AlertsCard() {
+  // AI Xodim: eng so'nggi kunlik hisobotdagi ogohlantirishlar (anomaliyalar)
+  const q = useApi<{ items: SchoolReport[] }>("/api/reports?kind=kunlik");
+  const last = q.data?.items[0];
+  const items = last?.anomalies.slice(0, 5) ?? [];
+  return (
+    <LinkCard
+      title={c.alerts}
+      description={last ? c.alertsHint(last.period) : undefined}
+      href="/direktor/ai-xodim"
+      icon={Sparkles}
+    >
+      <LoadState
+        loading={q.loading}
+        error={q.error}
+        empty={!!q.data && items.length === 0}
+        emptyTitle={c.alertsEmpty}
+        onRetry={q.reload}
+      >
+        <ul className="space-y-2">
+          {items.map((a, i) => (
+            <li key={i} className="flex items-start gap-2 text-sm">
+              <AlertTriangle
+                className={`mt-0.5 size-4 shrink-0 ${a.severity === "yuqori" ? "text-destructive" : "text-warning"}`}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1">{a.text}</span>
+              <Badge variant={sevVariant[a.severity]}>{t.status.alert[a.severity]}</Badge>
+            </li>
+          ))}
+        </ul>
+      </LoadState>
+    </LinkCard>
+  );
+}
+
+function DormCard() {
+  const q = useApi<DormBoard>("/api/dorm/board");
+  const x = q.data?.totals;
+  return (
+    <LinkCard title={c.dorm} href="/direktor/yotoqxona" icon={Moon}>
+      <LoadState loading={q.loading} error={q.error} empty={false} emptyTitle="" onRetry={q.reload}>
+        {x && (
+          <dl className="grid grid-cols-2 gap-3">
+            {(
+              [
+                [c.dormTotal, x.total, ""],
+                [c.dormSlept, x.slept, "text-success"],
+                [c.dormNotSlept, x.notSlept, x.notSlept > 0 ? "text-warning" : ""],
+                [c.dormWoke, x.woke, "text-primary"],
+              ] as const
+            ).map(([k, n, cls]) => (
+              <div key={k} className="rounded-md bg-muted/50 p-3">
+                <dt className="text-xs text-muted-foreground">{k}</dt>
+                <dd className={`text-xl font-bold tabular-nums ${cls}`}>{n}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </LoadState>
+    </LinkCard>
+  );
+}
+
+function PaymentsCard() {
+  const q = useApi<Paged<PaymentItem>>("/api/finance/payments?pageSize=5&page=1");
+  return (
+    <LinkCard title={c.payments} href="/direktor/moliya#tolovlar" icon={Receipt}>
+      <LoadState
+        loading={q.loading}
+        error={q.error}
+        empty={!!q.data && q.data.items.length === 0}
+        emptyTitle={c.paymentsEmpty}
+        onRetry={q.reload}
+      >
+        <ul className="divide-y">
+          {q.data?.items.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{p.studentName}</p>
+                <p className="text-xs text-muted-foreground">
+                  {shortDate(p.paidAt)} · {t.financeApi.methods[p.method]}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center">
+                <span className="text-sm font-bold text-success tabular-nums">
+                  +{formatSom(p.amount)}
+                </span>
+                <ReceiptLink
+                  href={p.receiptId ? `/direktor/moliya/kvitansiya/${p.receiptId}` : null}
+                  label={p.studentName}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </LoadState>
+    </LinkCard>
+  );
+}
+
+/** Direktor bosh sahifasi: ko'rsatkichlar + tushum/chiqim, AI ogohlantirishlari, yotoqxona, oxirgi to'lovlar */
 export function DirectorDashboard() {
   const q = useApi<DashboardSummary>("/api/dashboard/summary");
-  const c = d.soonCards;
 
   return (
     <>
@@ -128,12 +286,10 @@ export function DirectorDashboard() {
       </LoadState>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <SoonCard title={c.chart.title} stage={c.chart.stage} icon={TrendingUp} />
-        </div>
-        <SoonCard title={c.alerts.title} stage={c.alerts.stage} icon={Sparkles} />
-        <SoonCard title={c.dorm.title} stage={c.dorm.stage} icon={Moon} />
-        <SoonCard title={c.payments.title} stage={c.payments.stage} icon={Receipt} />
+        <ChartCard />
+        <AlertsCard />
+        <DormCard />
+        <PaymentsCard />
       </div>
 
       <Link

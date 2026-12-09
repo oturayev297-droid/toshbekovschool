@@ -41,6 +41,9 @@ import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
 import { formatMln, formatSom } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useRole } from "@/lib/role";
+import { ReceiptLink, receiptHref } from "@/components/receipts/receipt-view";
+import { ExportButton } from "./export-dialog";
 
 const f = t.financeApi;
 
@@ -88,9 +91,12 @@ export function FinancePage({ studentBase }: { studentBase: string }) {
         title={f.title}
         description={f.description(monthLabel(s?.month ?? tashkentNow().month))}
         actions={
-          <Button onClick={() => setOpen(true)}>
-            <Plus /> {f.addPayment}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ExportButton defaultMonth={s?.month ?? tashkentNow().month} />
+            <Button onClick={() => setOpen(true)}>
+              <Plus /> {f.addPayment}
+            </Button>
+          </div>
         }
       />
 
@@ -448,6 +454,8 @@ function PaymentsCard({
   const q = useApi<Paged<PaymentItem>>(path);
   const [removing, setRemoving] = useState<PaymentItem | null>(null);
   const m = useMutation();
+  const role = useRole();
+  const receipt = (p: PaymentItem) => (p.receiptId ? receiptHref(role, p.receiptId) : null);
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.pageSize)) : 1;
 
   const columns: Column<PaymentItem>[] = [
@@ -477,14 +485,17 @@ function PaymentsCard({
       header: "",
       align: "right",
       cell: (p) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`${f.remove}: ${p.studentName}`}
-          onClick={() => setRemoving(p)}
-        >
-          <Trash2 />
-        </Button>
+        <div className="flex items-center justify-end gap-1">
+          <ReceiptLink href={receipt(p)} label={p.studentName} />
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`${f.remove}: ${p.studentName}`}
+            onClick={() => setRemoving(p)}
+          >
+            <Trash2 />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -521,6 +532,7 @@ function PaymentsCard({
                 trailing={
                   <div className="flex items-center gap-1">
                     <span className="text-sm font-bold text-success">+{formatSom(p.amount)}</span>
+                    <ReceiptLink href={receipt(p)} label={p.studentName} />
                     <Button
                       variant="ghost"
                       size="sm"

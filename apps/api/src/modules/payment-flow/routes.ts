@@ -27,6 +27,7 @@ import { accessOf, currentUserId, requireFull } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
 import { assertStudentAccess } from "../../lib/scope";
 import { ensurePlans } from "../finance/plans";
+import { ensureReceipts, receiptPageUrl } from "../receipts/service";
 
 const DETAILS_KEY = "payment_details";
 const IdParams = z.object({ id: z.string().uuid("Ariza topilmadi") });
@@ -332,6 +333,11 @@ export async function paymentFlowRoutes(app: FastifyInstance) {
         data: { paymentId: payment.id },
         include: claimInclude,
       });
+      await ensureReceipts([payment.id], tx);
+      const receipt = await tx.issuedReceipt.findUniqueOrThrow({
+        where: { paymentId: payment.id },
+        select: { id: true },
+      });
       await audit(
         req,
         "payment.claim.approve",
@@ -348,6 +354,8 @@ export async function paymentFlowRoutes(app: FastifyInstance) {
           month: c.month,
           amount: c.amount,
           approved: true,
+          // Kirish talab qilinadigan sahifa (ommaviy QR emas)
+          receiptUrl: receiptPageUrl(receipt.id),
         }),
         id,
         c.student.fullName,

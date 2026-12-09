@@ -212,8 +212,12 @@ export function claimDecisionText(p: {
   amount: number;
   approved: boolean;
   reason?: string | null;
+  /** Kvitansiya havolasi (kirish talab qilinadigan sahifa) */
+  receiptUrl?: string | null;
 }): string {
   return p.approved
-    ? `${p.studentName}: ${p.month} oyi uchun ${som(p.amount)} to'lovingiz tasdiqlandi. Rahmat! — ToshbekovSchool`
+    ? `${p.studentName}: ${p.month} oyi uchun ${som(p.amount)} to'lovingiz tasdiqlandi. Rahmat!${
+        p.receiptUrl ? ` Kvitansiya: ${p.receiptUrl}` : ""
+      } — ToshbekovSchool`
     : `${p.studentName}: ${p.month} oyi uchun ${som(p.amount)} to'lov arizangiz rad etildi. Sabab: ${p.reason}. Savollar bo'lsa, maktab buxgalteriga murojaat qiling. — ToshbekovSchool`;
 }

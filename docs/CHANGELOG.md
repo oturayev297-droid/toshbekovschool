@@ -318,3 +318,11 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Bosqich 22 tasdiqlandi: Vercel'ga `WEB_PROXY_SECRET` qo'yildi. Web orqali API haqiqiy mijoz IP'sini ko'radi (`web-proxy`); soxta `X-Real-IP`, `X-Forwarded-For` va `x-ts-*` e'tiborsiz.
 - Birinchi rejali zaxira 2026-12-09 03:02 (Toshkent) da o'tdi: 37 jadval, 91 qator, `serverVersion` 18.7.
 - Lokal tozalash: eski prod JSON nusxalari (parol xeshlari bor edi) va vaqtinchalik sir fayli o'chirildi.
+
+## Bosqich 23 — Eksport, kvitansiya, direktor bosh sahifasi (2026-12-09, `bosqich-23-eksport-kvitansiya`)
+
+- Moliya eksporti `GET /api/finance/export` (oy bo'yicha tushum/qarzdorlar, Excel va CSV UTF-8 BOM): faqat direktor va buxgalter. Formula injection himoyasi (`=`, `+`, `-`, `@` → `'`). Har eksport audit'ga yoziladi (`finance.export`: tur, format, oy, qator soni, qiymatlarsiz).
+- PDF kvitansiya har bir to'lovga: qo'lda kiritilgan va tasdiqlangan ariza. Jadval `issued_receipts`: raqam KV-000001 DB ketma-ketligidan, ma'lumot to'lov paytidagi holatda. DejaVu Unicode shrifti PDF'ga joylashtirilgan (oʻ, gʻ, ʼ), logo va QR bor. "Fiskal chek emas" deb yozilgan. To'lov o'chirilsa kvitansiya «bekor qilingan» bo'ladi.
+- QR → ommaviy `/k/<token>`, login so'ramaydi: 256 bitli tasodifiy token, IP bo'yicha cheklov (60 so'rov / 10 daq), `noindex`. Faqat raqam, sana, summa, maktab va holat ko'rinadi, shaxsiy ma'lumot yo'q. Manzil `WEB_URL` dan olinadi.
+- Kvitansiya sahifalari (ko'rish, chop etish, PDF) direktor/buxgalter va ota-ona uchun; ota-ona boshqa bolaning kvitansiyasini so'rasa 404. Tasdiq haqidagi Telegram xabarida login talab qiladigan sahifaga havola bor (sinov rejimi saqlangan). Direktor bosh sahifasidagi 4 ta «Tez orada» kartasi haqiqiy ma'lumotga ulandi: tushum/chiqim, AI Xodim ogohlantirishlari, yotoqxona, oxirgi to'lovlar.
+- Avtotestlar: API +16 (jami 273). Rollar matritsasi, boshqa bola, QR maxfiyligi, token, 429, CSV/Excel injection, PDF harflari, audit. Lokal Chrome testi o'tdi.
