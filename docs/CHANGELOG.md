@@ -335,3 +335,4 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Fayldagi bot va backup bloklari jonli sozlamalarga qo'lda moslandi → `railway config plan`: 0 o'zgarish. Production'da hech narsa o'zgarmadi (cutover, apply, fork yo'q).
 - `docs/DEPLOY.md` 4e: o'tkazish qadamlari va `railway config migrate undo` bilan orqaga qaytarish.
 - Fork sinovi: `railway.json`larsiz api `/health` 200, bot o'z build'i bilan ishladi, backup DOCKERFILE/cron/NEVER saqlandi. `cutover`/`undo` bu loyihada no-op (Config File yo'li yo'q). `railway` SDK repodan olib tashlandi.
+- Production'ga o'tkazildi (10:52 Toshkent): api `/health` 200, migratsiya «No pending»; bot yangi build bilan ishga tushdi; backup Dockerfile/cron saqlandi. Bot deploy'ida eski nusxa bilan ustma-ust ishlagan paytda bir marta 409 chiqdi, jarayon qayta ishga tushib o'z-o'zidan tiklandi.
