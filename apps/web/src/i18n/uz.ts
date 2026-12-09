@@ -1039,6 +1039,7 @@ export const uz = {
     occupied: (n: number, c: number) => `${n}/${c} band`,
     addRoom: "Xona qo'shish",
     noRooms: "Hali xona yo'q",
+    noRoomsHint: "Birinchi xonani qo'shing.",
     shiftTitle: "Tungi smena vaqti va bekor qilish oynasi",
     shiftHint: "Tarbiyachi ilovasi, smena jadvali va ota-onaga xabarlar shu qiymatlarga tayanadi.",
     shiftStart: "Boshlanishi",

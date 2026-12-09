@@ -738,7 +738,7 @@ function RoomsCard() {
             error={error}
             empty={!data?.items.length}
             emptyTitle={s.noRooms}
-            emptyHint={s.noClassesHint}
+            emptyHint={s.noRoomsHint}
             onRetry={reload}
           >
             <ul className="divide-y">
