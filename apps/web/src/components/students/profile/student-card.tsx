@@ -738,8 +738,9 @@ export function FinanceTab({ id, fullName }: { id: string; fullName?: string }) 
                   {d.months.map((m) => (
                     <li key={m.month} className="flex items-center justify-between gap-3 py-2.5">
                       <span className="font-medium tabular-nums">{monthLabel(m.month)}</span>
-                      <span className="text-sm text-muted-foreground tabular-nums">
-                        {formatSom(m.paid)} / {formatSom(m.planned)}
+                      <span className="text-right text-sm text-muted-foreground tabular-nums">
+                        <span className="whitespace-nowrap">{formatSom(m.paid)}</span> /{" "}
+                        <span className="whitespace-nowrap">{formatSom(m.planned)}</span>
                       </span>
                       <PaymentBadge value={m.status} />
                     </li>
@@ -757,13 +758,17 @@ export function FinanceTab({ id, fullName }: { id: string; fullName?: string }) 
                 <ul className="divide-y">
                   {d.payments.map((p) => (
                     <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="text-sm tabular-nums">{dateLabel(p.paidAt)}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {monthLabel(p.month)} ·{" "}
-                        {t.financeApi.methods[p.method as PaymentMethod] ?? p.method}
+                      <span className="min-w-0">
+                        <span className="block text-sm tabular-nums">{dateLabel(p.paidAt)}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {monthLabel(p.month)} ·{" "}
+                          {t.financeApi.methods[p.method as PaymentMethod] ?? p.method}
+                        </span>
                       </span>
-                      <span className="flex items-center gap-1">
-                        <span className="font-semibold tabular-nums">{formatSom(p.amount)}</span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        <span className="font-semibold whitespace-nowrap tabular-nums">
+                          {formatSom(p.amount)}
+                        </span>
                         <ReceiptLink
                           href={p.receiptId ? receiptHref(role, p.receiptId) : null}
                           label={dateLabel(p.paidAt)}
