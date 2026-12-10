@@ -1,10 +1,16 @@
 import { timingSafeEqual } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { normalizePhone, TelegramCodeSchema, type TelegramLinkKind } from "@toshbekov/shared";
+import {
+  normalizePhone,
+  SelfLinkTokenSchema,
+  TelegramLinkPayloadSchema,
+  type TelegramLinkKind,
+} from "@toshbekov/shared";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { AppError } from "../../lib/errors";
-import { STAFF_CODE_TTL_MS } from "../../lib/telegram";
+import { hashLinkToken, STAFF_CODE_TTL_MS } from "../../lib/telegram";
 
 /** Bitta xabar uchun maksimal urinishlar; keyin — "xato" (jurnaldan qo'lda qayta yuboriladi) */
 export const MAX_ATTEMPTS = 5;
@@ -27,7 +33,7 @@ function requireBot(req: FastifyRequest) {
 }
 
 const LinkSchema = z.object({
-  code: TelegramCodeSchema,
+  code: TelegramLinkPayloadSchema,
   chatId: z.string().regex(/^-?\d{1,20}$/),
 });
 const ResultSchema = z.object({ ok: z.boolean(), error: z.string().max(300).optional() });
@@ -63,6 +69,68 @@ export async function allowedChats(): Promise<Set<string> | null> {
   return new Set([...parents.map((p) => p.telegramChatId!), ...links.map((l) => l.chatId!)]);
 }
 
+/** Bitta chat — bitta ota-ona: shu chat boshqasiga ulangan bo'lsa ajratiladi */
+async function linkParent(tx: Prisma.TransactionClient, parentId: string, chatId: string) {
+  await tx.parent.updateMany({
+    where: { telegramChatId: chatId, NOT: { id: parentId } },
+    data: { telegramChatId: null, telegramLinked: false },
+  });
+  await tx.parent.update({
+    where: { id: parentId },
+    data: {
+      telegramChatId: chatId,
+      telegramLinked: true,
+      telegramCode: null,
+      telegramCodeExpiresAt: null,
+    },
+  });
+}
+
+const kindOf = (role: string): TelegramLinkKind =>
+  role === "direktor" ? "director" : role === "oquvchi" ? "student" : "staff";
+
+/**
+ * Token bilan ulash: xesh bo'yicha topiladi, 10 daqiqa ichida va faqat bir marta
+ * (token tranzaksiyada o'chiriladi — parallel ikkinchi so'rov uni topa olmaydi).
+ * Ota-ona — ota-ona yozuviga, qolgan rollar — xodim ulanishiga (bir hisob — bitta chat).
+ * Audit: telegram.link (token va chat id yozilmaydi).
+ */
+async function linkSelf(token: string, chatId: string) {
+  const hash = hashLinkToken(token);
+  const res = await prisma.$transaction(async (tx) => {
+    const row = await tx.telegramLink.findFirst({
+      where: { code: hash, chatId: null },
+      include: { user: { include: { parent: true } } },
+    });
+    if (!row) return null;
+    const claimed = await tx.telegramLink.deleteMany({ where: { id: row.id, code: hash } });
+    if (claimed.count !== 1) return null;
+    if (row.createdAt.getTime() <= Date.now() - STAFF_CODE_TTL_MS || !row.user.active)
+      return "expired" as const;
+    const { user } = row;
+    const kind: TelegramLinkKind =
+      user.role === "otaona" && user.parent ? "parent" : kindOf(user.role);
+    if (kind === "parent") await linkParent(tx, user.parent!.id, chatId);
+    else {
+      await tx.telegramLink.deleteMany({ where: { userId: user.id, chatId: { not: null } } });
+      await tx.telegramLink.create({ data: { userId: user.id, chatId, linkedAt: new Date() } });
+    }
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        actorName: `${user.fullName} (${user.role})`,
+        action: "telegram.link",
+        entity: kind === "parent" ? "parent" : "user",
+        entityId: kind === "parent" ? user.parent!.id : user.id,
+        details: { via: "bot" },
+      },
+    });
+    return { ok: true as const, fullName: user.fullName, kind };
+  });
+  // Eskirgan token ham o'chirildi (tranzaksiya yakunlandi) — javob: ulanmadi
+  return res && res !== "expired" ? res : { ok: false as const };
+}
+
 /**
  * Telegram bot uchun ichki API (apps/bot alohida servis — bazaga to'g'ridan-to'g'ri ulanmaydi):
  * ota-onani bir martalik kod bilan ulash va xabarlar navbati (outbox).
@@ -72,45 +140,14 @@ export async function internalRoutes(app: FastifyInstance) {
 
   app.post("/telegram/link", async (req) => {
     const { code, chatId } = LinkSchema.parse(req.body);
+    // 1) O'z hisobini ulash tokeni (Profilim / AI Xodim; barcha rollar): bazada faqat xeshi
+    if (SelfLinkTokenSchema.safeParse(code).success) return linkSelf(code, chatId);
+    // 2) Ota-onaning 8 belgili kodi (xodim beradi, 24 soat)
     const parent = await prisma.parent.findFirst({
       where: { telegramCode: code, telegramCodeExpiresAt: { gt: new Date() } },
     });
-    if (!parent) {
-      // Xodim (direktor) ulanishi: hisobotlar sahifasidan olingan kod (10 daqiqa, bir marta)
-      const link = await prisma.telegramLink.findFirst({
-        where: { code, chatId: null, createdAt: { gt: new Date(Date.now() - STAFF_CODE_TTL_MS) } },
-        include: { user: { select: { fullName: true, role: true } } },
-      });
-      if (!link) return { ok: false as const };
-      await prisma.$transaction([
-        prisma.telegramLink.deleteMany({ where: { userId: link.userId, chatId: { not: null } } }),
-        prisma.telegramLink.update({
-          where: { id: link.id },
-          data: { chatId, code: null, linkedAt: new Date() },
-        }),
-      ]);
-      return {
-        ok: true as const,
-        fullName: link.user.fullName,
-        kind: (link.user.role === "direktor" ? "director" : "staff") satisfies TelegramLinkKind,
-      };
-    }
-    await prisma.$transaction([
-      // Bitta chat — bitta ota-ona: shu chat boshqasiga ulangan bo'lsa ajratiladi
-      prisma.parent.updateMany({
-        where: { telegramChatId: chatId, NOT: { id: parent.id } },
-        data: { telegramChatId: null, telegramLinked: false },
-      }),
-      prisma.parent.update({
-        where: { id: parent.id },
-        data: {
-          telegramChatId: chatId,
-          telegramLinked: true,
-          telegramCode: null,
-          telegramCodeExpiresAt: null,
-        },
-      }),
-    ]);
+    if (!parent) return { ok: false as const };
+    await prisma.$transaction((tx) => linkParent(tx, parent.id, chatId));
     return {
       ok: true as const,
       fullName: parent.fullName,

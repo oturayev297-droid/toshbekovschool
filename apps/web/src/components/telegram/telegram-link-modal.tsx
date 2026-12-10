@@ -35,7 +35,7 @@ export function openTelegramWindow() {
 
 /**
  * Telegram ulanish: havola (deep link) + QR (kompyuterdan telefon bilan) + «Nusxalash».
- * Zaxira: 8 belgili kodni botga qo'lda yuborish. Kod faqat shu oynada ko'rsatiladi.
+ * Zaxira: kodni (8 belgi yoki uzun token) botga qo'lda yuborish. Kod faqat shu oynada ko'rsatiladi.
  */
 export function TelegramCodeModal({
   code,
@@ -114,7 +114,12 @@ export function TelegramCodeModal({
               {link ? tg.manualFallback : tg.manualOnly}
             </p>
             <p
-              className="mt-1 font-mono text-2xl font-bold tracking-[0.3em] text-primary"
+              className={
+                // Uzun token (o'z hisobini ulash) — kichik shrift, qatorga sig'adi
+                code.code.length > 8
+                  ? "mt-1 font-mono text-xs font-semibold break-all text-primary"
+                  : "mt-1 font-mono text-2xl font-bold tracking-[0.3em] text-primary"
+              }
               aria-label={tg.codeLabel}
             >
               {code.code}

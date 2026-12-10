@@ -13,13 +13,12 @@ import {
 import { prisma } from "../../db";
 import { audit } from "../../lib/audit";
 import { currentUserId, loginBlockReason } from "../../lib/auth";
-import { cancelPendingFor } from "../../lib/telegram";
+import { cancelPendingFor, issueSelfLinkToken } from "../../lib/telegram";
 import { AppError } from "../../lib/errors";
-import { issueParentCode } from "../parents/routes";
 import { hashPassword, verifyDummy, verifyPassword } from "../../lib/password";
 import { clientIp } from "../../lib/client-ip";
 import { requestWebOrigin } from "../../lib/web-origin";
-import { clearFailures, isLimited, recordFailure } from "../../lib/rate-limit";
+import { clearFailures, isLimited, overLimit, recordFailure } from "../../lib/rate-limit";
 import {
   clearCookie,
   type CookieOptions,
@@ -29,6 +28,10 @@ import {
   setCookie,
 } from "../../lib/session";
 import { SESSION_COOKIE } from "@toshbekov/shared";
+
+/** O'z Telegram tokeni: foydalanuvchiga 10 daqiqada 5 ta */
+export const SELF_CODE_LIMIT = 5;
+const SELF_CODE_WINDOW_MS = 10 * 60_000;
 
 /** Google'dan olingan foydalanuvchi ma'lumoti (testlarda soxtalashtiriladi) */
 export type GoogleProfile = { email: string; emailVerified: boolean };
@@ -209,17 +212,28 @@ export async function authRoutes(app: FastifyInstance, o: AuthRoutesOptions) {
   });
 
   /**
-   * Ota-ona: o'z Telegramini ulash uchun bir martalik kod va havola (Profilim, PLAN 3.9).
-   * Faqat o'z ota-ona yozuvi uchun; boshqa rollar — 403 (direktor kodi AI Xodim sahifasida).
+   * O'z Telegramimni ulash (har qanday rol, faqat o'z hisobi — foydalanuvchi id sessiyadan,
+   * so'rovdan emas): bir martalik token (10 daqiqa, bazada xesh) va deep link.
+   * Allaqachon ulangan bo'lsa — 409 (avval «Uzish»). Cheklov: foydalanuvchiga 10 daqiqada 5 ta.
+   * Ota-ona token bilan ulanganda bot uni ota-ona yozuvi sifatida bog'laydi (xabarlar o'sha chatga).
    */
   app.post("/telegram/code", async (req, reply): Promise<TelegramCode> => {
     const userId = req.role ? await currentUserId(req) : null;
     if (!userId) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
-    if (req.role !== "otaona") throw new AppError("FORBIDDEN", "Bu amal uchun ruxsatingiz yo'q");
-    const parent = await prisma.parent.findUnique({ where: { userId } });
-    if (!parent) throw new AppError("NOT_FOUND", "Ota-ona yozuvi topilmadi");
-    const res = await issueParentCode(parent.id);
-    await audit(req, "telegram.code", "parent", parent.id);
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { parent: true, telegramLinks: { where: { chatId: { not: null } } } },
+    });
+    if (!user) throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
+    if (user.telegramLinks.length || user.parent?.telegramChatId || user.parent?.telegramLinked)
+      throw new AppError("CONFLICT", "Telegram allaqachon ulangan");
+    if (overLimit(`tg-self:${userId}`, clientIp(req).ip, SELF_CODE_LIMIT, SELF_CODE_WINDOW_MS))
+      throw new AppError(
+        "TOO_MANY_REQUESTS",
+        "Juda ko'p urinish. Bir necha daqiqadan keyin qayta urinib ko'ring",
+      );
+    const res = await issueSelfLinkToken(userId);
+    await audit(req, "telegram.code", "user", userId);
     reply.code(201);
     return res;
   });

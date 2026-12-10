@@ -103,3 +103,17 @@ export const TelegramCodeSchema = z
   .trim()
   .toUpperCase()
   .regex(/^[A-HJ-NP-Z2-9]{8}$/, "Kod 8 belgidan iborat");
+
+/**
+ * O'z hisobini ulash tokeni (Profilim → «Telegram ulash», barcha rollar): 30 bayt kripto-tasodifiy,
+ * base64url — 40 belgi. Telegram `start` parametri faqat A-Z a-z 0-9 _ - va ≤64 belgini qabul qiladi.
+ * Katta-kichik harf farqlanadi (8 belgili koddan farqli ravishda o'zgartirilmaydi).
+ */
+export const SELF_LINK_TOKEN_LENGTH = 40;
+export const SelfLinkTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{40}$/, "Token noto'g'ri");
+
+/** Bot qabul qiladigan ulanish matni: o'z hisobi tokeni yoki ota-onaning 8 belgili kodi */
+export const TelegramLinkPayloadSchema = z.union([SelfLinkTokenSchema, TelegramCodeSchema]);

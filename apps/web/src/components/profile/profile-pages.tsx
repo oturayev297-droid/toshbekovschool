@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AtSign,
@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/form";
+import { useToast } from "@/components/ui/toast";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
 import { formatSom, initials } from "@/lib/format";
@@ -247,10 +248,41 @@ function PersonalCard({ me, reload }: { me: MyProfile; reload: () => void }) {
   );
 }
 
-/** Ota-ona: o'zi Telegram ulash (bir martalik havola + QR, PLAN 3.9 «profildan kod») */
+/** Modal ochiq turganda ulanish holatini tekshirish oralig'i */
+const LINK_POLL_MS = 3000;
+
+/**
+ * O'z Telegramini ulash (barcha rollar): bir martalik havola (10 daqiqa) + QR.
+ * Oyna ochiq turganda holat tekshiriladi — botda «Start» bosilgach oyna o'zi yopiladi.
+ */
 function SelfTelegramLink({ me, onDone }: { me: MyProfile; onDone: () => void }) {
   const [code, setCode] = useState<TelegramCode | null>(null);
   const m = useMutation();
+  const { push } = useToast();
+  // Har renderda yangi funksiya — tekshiruv taymeri qayta boshlanmasligi uchun ref
+  const done = useRef({ onDone, push });
+  done.current = { onDone, push };
+
+  useEffect(() => {
+    if (!code) return;
+    let alive = true;
+    const until = Date.parse(code.expiresAt);
+    const timer = setInterval(async () => {
+      if (Date.now() > until) return clearInterval(timer);
+      const prof = await api<MyProfile>("/api/auth/profile").catch(() => null);
+      if (alive && prof?.telegramLinked) {
+        clearInterval(timer);
+        setCode(null);
+        done.current.push({ kind: "success", title: t.telegramLink.linked });
+        done.current.onDone();
+      }
+    }, LINK_POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [code]);
+
   return (
     <>
       <Button
@@ -268,7 +300,7 @@ function SelfTelegramLink({ me, onDone }: { me: MyProfile; onDone: () => void })
           if (res.ok && res.data) setCode(res.data);
         }}
       >
-        <Send /> {t.telegramLink.title}
+        <Send /> {t.telegramLink.connect}
       </Button>
       <TelegramCodeModal
         code={code}
@@ -286,14 +318,11 @@ function SelfTelegramLink({ me, onDone }: { me: MyProfile; onDone: () => void })
 /** Parol va Telegram holati */
 function SecurityCard({
   me,
-  telegramHint,
-  selfLink,
+  telegramHint = p.telegramHow,
   reload,
 }: {
   me: MyProfile;
   telegramHint?: string;
-  /** Ota-ona: «Telegram ulash» tugmasi */
-  selfLink?: boolean;
   reload: () => void;
 }) {
   return (
@@ -324,7 +353,7 @@ function SecurityCard({
                   onDone={reload}
                 />
               )}
-              {!me.telegramLinked && selfLink && <SelfTelegramLink me={me} onDone={reload} />}
+              {!me.telegramLinked && <SelfTelegramLink me={me} onDone={reload} />}
             </span>
             {!me.telegramLinked && telegramHint && (
               <span className="mt-1 block text-xs font-normal text-muted-foreground">
@@ -346,11 +375,7 @@ export function StaffProfile() {
         <>
           <ProfileHead me={me} />
           <PersonalCard me={me} reload={reload} />
-          <SecurityCard
-            me={me}
-            reload={reload}
-            telegramHint={me.role === "direktor" ? p.telegramHowDirector : undefined}
-          />
+          <SecurityCard me={me} reload={reload} />
         </>
       )}
     </WithProfile>
@@ -532,7 +557,7 @@ export function ParentProfile() {
               )}
             </CardContent>
           </Card>
-          <SecurityCard me={me} reload={reload} selfLink telegramHint={p.telegramHowParent} />
+          <SecurityCard me={me} reload={reload} />
           <PersonalCard me={me} reload={reload} />
         </>
       )}

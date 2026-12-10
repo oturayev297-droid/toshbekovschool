@@ -1,8 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { BOT_TEXT, botLinkedText } from "@toshbekov/shared";
+import { BOT_TEXT, botLinkedText, ROLES, type Role } from "@toshbekov/shared";
 import { buildApp } from "../src/app";
 import { prisma } from "../src/db";
+import { hashLinkToken } from "../src/lib/telegram";
+import { SELF_CODE_LIMIT } from "../src/modules/auth/routes";
+import { resetGenericLimits } from "../src/lib/rate-limit";
 import { asUser, mkStudent, resetDb, type TestApp } from "./helpers";
+
+/** O'z hisobini ulash tokeni: 40 belgi base64url */
+const TOKEN_RE = /^[A-Za-z0-9_-]{40}$/;
 
 const SECRET = "test-bot-secret-0123456789";
 let app: TestApp;
@@ -30,6 +36,7 @@ let director: { id: string };
 let parentId: string;
 beforeEach(async () => {
   await resetDb();
+  resetGenericLimits();
   process.env.BOT_USERNAME = "@ToshbekovEDUbot";
   director = await prisma.user.create({ data: { fullName: "Direktor", role: "direktor" } });
   parentId = (
@@ -42,14 +49,20 @@ describe("Telegram deep link: kod, havola, rolga mos ulanish", () => {
     const r = await asUser(app, director.id).post("/api/reports/telegram-code", {});
     expect(r.statusCode).toBe(200);
     const { code, expiresAt, link: href } = r.json();
-    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(code).toMatch(TOKEN_RE);
+    // Bazada token emas, faqat SHA-256 xeshi
+    const row = await prisma.telegramLink.findFirstOrThrow({ where: { userId: director.id } });
+    expect(row.code).toBe(hashLinkToken(code));
+    expect(row.code).not.toContain(code);
     expect(href).toBe(`https://t.me/ToshbekovEDUbot?start=${code}`);
     const ttl = Date.parse(expiresAt) - Date.now();
     expect(ttl).toBeGreaterThan(9 * 60_000);
     expect(ttl).toBeLessThanOrEqual(10 * 60_000);
 
-    // Deep link payload kichik harf bilan kelsa ham qabul qilinadi
-    expect((await link(code.toLowerCase(), "7001")).json()).toEqual({
+    // Token katta-kichik harfni farqlaydi: o'zgartirilgan token ishlamaydi
+    const flipped = code.replace(/[a-z]/, (c: string) => c.toUpperCase());
+    if (flipped !== code) expect((await link(flipped, "7001")).json()).toEqual({ ok: false });
+    expect((await link(code, "7001")).json()).toEqual({
       ok: true,
       fullName: "Direktor",
       kind: "director",
@@ -68,7 +81,7 @@ describe("Telegram deep link: kod, havola, rolga mos ulanish", () => {
 
     const old = (await asUser(app, director.id).post("/api/reports/telegram-code", {})).json();
     await prisma.telegramLink.updateMany({
-      where: { code: old.code },
+      where: { code: hashLinkToken(old.code) },
       data: { createdAt: new Date(Date.now() - 11 * 60_000) },
     });
     expect((await link(old.code, "7003")).json()).toEqual({ ok: false });
@@ -98,7 +111,7 @@ describe("Telegram deep link: kod, havola, rolga mos ulanish", () => {
     delete process.env.BOT_USERNAME;
     const a = (await asUser(app, director.id).post("/api/reports/telegram-code", {})).json();
     expect(a.link).toBeNull();
-    expect(a.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(a.code).toMatch(TOKEN_RE);
     process.env.BOT_USERNAME = "bad name!";
     expect(
       (await asUser(app, director.id).post("/api/reports/telegram-code", {})).json().link,
@@ -110,6 +123,7 @@ describe("Telegram deep link: kod, havola, rolga mos ulanish", () => {
     expect(d).toContain("Direktor sifatida ulandingiz");
     expect(d).not.toMatch(/ota-ona|farzand/i);
     expect(botLinkedText("staff")).toContain("Xodim sifatida");
+    expect(botLinkedText("student")).toContain("O'quvchi sifatida");
     expect(botLinkedText("parent", "Ona")).toContain("Ota-ona sifatida");
     expect(BOT_TEXT.badCode).toContain("allaqachon ishlatilgan");
   });
@@ -168,7 +182,7 @@ describe("Telegram uzish", () => {
     expect((await link(b.code, "7001")).json().kind).toBe("director");
   });
 
-  it("ota-ona Profilimdan o'zi kod oladi va ulanadi; boshqa rol — 403, ulangan — 409, kirmagan — 401", async () => {
+  it("ota-ona Profilimdan o'zi token oladi va ota-ona sifatida ulanadi; ulangan — 409, kirmagan — 401", async () => {
     const u = await prisma.user.create({ data: { fullName: "Ona Karimova", role: "otaona" } });
     const child = await mkStudent({ fullName: "Ali Karimov", gender: "ogil" });
     await prisma.studentParent.create({ data: { studentId: child.id, parentId, relation: "ona" } });
@@ -177,29 +191,23 @@ describe("Telegram uzish", () => {
     const r = await asUser(app, u.id).post("/api/auth/telegram/code", {});
     expect(r.statusCode).toBe(201);
     const { code, link: deepLink } = r.json();
-    expect(code).toMatch(/^[A-Z2-9]{8}$/);
+    expect(code).toMatch(TOKEN_RE);
     expect(deepLink).toBe(`https://t.me/ToshbekovEDUbot?start=${code}`);
     expect(await prisma.auditLog.count({ where: { action: "telegram.code" } })).toBe(1);
-    // Kod logga/auditga yozilmaydi
-    expect(
-      JSON.stringify(await prisma.auditLog.findMany({ where: { action: "telegram.code" } })),
-    ).not.toContain(code);
+    // Token logga/auditga yozilmaydi
+    expect(JSON.stringify(await prisma.auditLog.findMany())).not.toContain(code);
 
     expect((await link(code, "8101")).json().kind).toBe("parent");
+    // Ota-ona yozuviga bog'lanadi (ota-ona xabarlari shu chatga), xodim ulanishi yaratilmaydi
     expect(await prisma.parent.findUniqueOrThrow({ where: { id: parentId } })).toMatchObject({
       telegramChatId: "8101",
       telegramLinked: true,
     });
+    expect(await prisma.telegramLink.count({ where: { userId: u.id } })).toBe(0);
+    expect(
+      await prisma.auditLog.count({ where: { action: "telegram.link", entityId: parentId } }),
+    ).toBe(1);
     expect((await asUser(app, u.id).post("/api/auth/telegram/code", {})).statusCode).toBe(409);
-
-    // Boshqa rollar bu yo'l bilan ota-ona kodini ololmaydi
-    const teacher = await prisma.user.create({ data: { fullName: "Ustoz", role: "oqituvchi" } });
-    expect((await asUser(app, teacher.id).post("/api/auth/telegram/code", {})).statusCode).toBe(
-      403,
-    );
-    expect((await asUser(app, director.id).post("/api/auth/telegram/code", {})).statusCode).toBe(
-      403,
-    );
     expect(
       (await app.inject({ method: "POST", url: "/api/auth/telegram/code", payload: {} }))
         .statusCode,
@@ -254,6 +262,136 @@ describe("Telegram uzish", () => {
       (await asUser(app, director.id).post(`/api/parents/${parentId}/telegram-unlink`, {}))
         .statusCode,
     ).toBe(409);
+  });
+});
+
+describe("Barcha rollar: o'z Telegramini ulash (Profilim)", () => {
+  /** Har rol uchun kira oladigan foydalanuvchi (o'quvchi — faol, ota-ona — farzandli) */
+  async function userOf(role: Role) {
+    const u = await prisma.user.create({ data: { fullName: `Sinov ${role}`, role } });
+    if (role === "oquvchi") {
+      const s = await mkStudent({ fullName: "Sinov O'quvchi", gender: "qiz" });
+      await prisma.student.update({ where: { id: s.id }, data: { userId: u.id } });
+    }
+    if (role === "otaona") {
+      const child = await mkStudent({ fullName: "Sinov Farzand", gender: "ogil" });
+      const p = await prisma.parent.create({
+        data: { fullName: u.fullName, phone: "+998907770099", userId: u.id },
+      });
+      await prisma.studentParent.create({ data: { studentId: child.id, parentId: p.id } });
+    }
+    return u;
+  }
+
+  const expectedKind = (role: Role) =>
+    role === "direktor"
+      ? "director"
+      : role === "otaona"
+        ? "parent"
+        : role === "oquvchi"
+          ? "student"
+          : "staff";
+
+  it.each([...ROLES])(
+    "%s: token oladi, bot bilan ulanadi, profil «ulangan», uzadi",
+    async (role) => {
+      const u = await userOf(role);
+      const r = await asUser(app, u.id).post("/api/auth/telegram/code", {});
+      expect(r.statusCode).toBe(201);
+      const { code, expiresAt } = r.json();
+      expect(code).toMatch(TOKEN_RE);
+      const ttl = Date.parse(expiresAt) - Date.now();
+      expect(ttl).toBeGreaterThan(9 * 60_000);
+      expect(ttl).toBeLessThanOrEqual(10 * 60_000);
+
+      const chat = String(9000 + ROLES.indexOf(role));
+      expect((await link(code, chat)).json()).toEqual({
+        ok: true,
+        fullName: u.fullName,
+        kind: expectedKind(role),
+      });
+      expect(
+        await prisma.auditLog.count({ where: { action: "telegram.link", actorId: u.id } }),
+      ).toBe(1);
+      // Ulangan — yangi token berilmaydi
+      expect((await asUser(app, u.id).post("/api/auth/telegram/code", {})).statusCode).toBe(409);
+      // Uzish — faqat o'zini
+      const un = await asUser(app, u.id).post("/api/auth/telegram/unlink", {});
+      expect(un.statusCode).toBe(200);
+      expect(
+        await prisma.auditLog.count({ where: { action: "telegram.unlink", actorId: u.id } }),
+      ).toBe(1);
+      expect((await asUser(app, u.id).post("/api/auth/telegram/code", {})).statusCode).toBe(201);
+    },
+  );
+
+  it("token bir marta ishlaydi, 10 daqiqadan keyin eskiradi, yangisi eskisini bekor qiladi", async () => {
+    const u = await userOf("oqituvchi");
+    const a = (await asUser(app, u.id).post("/api/auth/telegram/code", {})).json();
+    const b = (await asUser(app, u.id).post("/api/auth/telegram/code", {})).json();
+    expect(a.code).not.toBe(b.code);
+    expect((await link(a.code, "9101")).json()).toEqual({ ok: false });
+    expect((await link(b.code, "9101")).json().ok).toBe(true);
+    // Ikkinchi marta (boshqa chatdan ham) — yo'q; token bazadan o'chirilgan
+    expect((await link(b.code, "9102")).json()).toEqual({ ok: false });
+    expect(await prisma.telegramLink.count({ where: { code: hashLinkToken(b.code) } })).toBe(0);
+    await asUser(app, u.id).post("/api/auth/telegram/unlink", {});
+
+    const c = (await asUser(app, u.id).post("/api/auth/telegram/code", {})).json();
+    await prisma.telegramLink.updateMany({
+      where: { code: hashLinkToken(c.code) },
+      data: { createdAt: new Date(Date.now() - 10 * 60_000 - 1000) },
+    });
+    expect((await link(c.code, "9103")).json()).toEqual({ ok: false });
+    // Eskirgan token ham ishlatilgan hisoblanadi — o'chiriladi
+    expect(await prisma.telegramLink.count({ where: { userId: u.id } })).toBe(0);
+    // Tasodifiy (to'g'ri shakldagi) token — yo'q
+    expect((await link("A".repeat(40), "9104")).json()).toEqual({ ok: false });
+  });
+
+  it("parallel ikki so'rov: token faqat bittasida ishlaydi", async () => {
+    const u = await userOf("zavuch");
+    const { code } = (await asUser(app, u.id).post("/api/auth/telegram/code", {})).json();
+    const res = await Promise.all([link(code, "9201"), link(code, "9202")]);
+    expect(res.map((r) => r.json().ok).sort()).toEqual([false, true]);
+    expect(
+      await prisma.telegramLink.count({ where: { userId: u.id, chatId: { not: null } } }),
+    ).toBe(1);
+  });
+
+  it("boshqa foydalanuvchini ulab/uzib bo'lmaydi: so'rovdagi userId e'tiborsiz", async () => {
+    const me = await userOf("tarbiyachi");
+    const other = await userOf("oshpaz");
+    const r = await asUser(app, me.id).post("/api/auth/telegram/code", { userId: other.id });
+    expect(r.statusCode).toBe(201);
+    expect((await link(r.json().code, "9301")).json().fullName).toBe(me.fullName);
+    expect(await prisma.telegramLink.count({ where: { userId: other.id } })).toBe(0);
+
+    // Boshqasi ulangan: men uni uza olmayman (faqat o'zim — men ham ulangan bo'lsam ham)
+    const o = (await asUser(app, other.id).post("/api/auth/telegram/code", {})).json();
+    await link(o.code, "9302");
+    await asUser(app, me.id).post("/api/auth/telegram/unlink", { userId: other.id });
+    expect(await prisma.telegramLink.count({ where: { userId: other.id, chatId: "9302" } })).toBe(
+      1,
+    );
+    // Ota-onalarni uzish — faqat students «full» ruxsati bor xodim (oshpaz — 403)
+    expect(
+      (await asUser(app, other.id).post(`/api/parents/${parentId}/telegram-unlink`, {})).statusCode,
+    ).toBe(403);
+  });
+
+  it("o'chirilgan hisob tokeni ishlamaydi", async () => {
+    const u = await userOf("admin");
+    const { code } = (await asUser(app, u.id).post("/api/auth/telegram/code", {})).json();
+    await prisma.user.update({ where: { id: u.id }, data: { active: false } });
+    expect((await link(code, "9401")).json()).toEqual({ ok: false });
+  });
+
+  it(`cheklov: 10 daqiqada ${SELF_CODE_LIMIT} tadan ortiq token so'rovi — 429`, async () => {
+    const u = await userOf("psixolog");
+    for (let i = 0; i < SELF_CODE_LIMIT; i++)
+      expect((await asUser(app, u.id).post("/api/auth/telegram/code", {})).statusCode).toBe(201);
+    expect((await asUser(app, u.id).post("/api/auth/telegram/code", {})).statusCode).toBe(429);
   });
 });
 
