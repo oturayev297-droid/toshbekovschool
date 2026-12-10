@@ -142,7 +142,9 @@ export const uz = {
     warn: "E'tibor",
   },
   landing: {
-    tagline: "Bilim, tarbiya va g'amxo'rlik — bitta maktabda",
+    brand: "ToshbekovSchool",
+    // Bo'linmaydigan probel: tire hech qachon yangi qator boshiga tushmaydi
+    tagline: "Bilim, tarbiya va g'amxo'rlik\u00a0— bitta maktabda",
     lead: "O'quvchilar, ota-onalar va ustozlar uchun yagona platforma: dars jadvali, davomat, testlar, to'lovlar, yotoqxona va AI yordamchilar.",
     login: "Kirish",
     toCabinet: "Kabinetimga o'tish",
@@ -169,6 +171,21 @@ export const uz = {
       },
     ],
     footer: (year: number) => `© ${year} ToshbekovSchool`,
+    /** Hero o'ng tomonidagi suzuvchi mini-kartalar (raqam/ism yo'q) */
+    heroCardsLabel: "Platforma bo'limlari",
+    heroCards: [
+      { title: "Davomat", text: "Har kuni belgilanadi" },
+      { title: "Baholar", text: "Natijalar bir joyda" },
+      { title: "To'lovlar", text: "Shaffof hisob-kitob" },
+      { title: "AI mentor", text: "Har bir fan bo'yicha yordam" },
+    ],
+    quotesLabel: "Kun shiori",
+    quotes: [
+      "Bugungi mehnat — ertangi muvaffaqiyat.",
+      "Har kuni bir qadam oldinga.",
+      "Bilim — eng ishonchli hamroh.",
+      "Kichik harakat ham katta natijaga olib boradi.",
+    ],
   },
   telegramLink: {
     title: "Telegram ulash",

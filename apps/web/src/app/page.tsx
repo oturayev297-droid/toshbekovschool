@@ -1,111 +1,124 @@
-"use client";
-
-import { useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { BookOpenCheck, Bot, LogIn, Moon, Users } from "lucide-react";
+import type { CSSProperties } from "react";
+import {
+  BookOpenCheck,
+  Bot,
+  CalendarCheck,
+  GraduationCap,
+  Moon,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { Button } from "@/components/ui/button";
-import { ROLE_HOME } from "@/config/nav";
+import { Blobs, Books } from "@/components/landing/decor";
+import { LandingAuthNote, LandingCta } from "@/components/landing/landing-auth";
+import { LANDING_CSS, s } from "@/components/landing/landing-styles";
+import { MotionRoot, MotivationRotator, RevealList } from "@/components/landing/motion";
 import { t } from "@/i18n";
-import { useRole, useSession } from "@/lib/role";
 
 const l = t.landing;
-const ICONS = [BookOpenCheck, Users, Bot, Moon];
+const FEATURE_ICONS: LucideIcon[] = [BookOpenCheck, Users, Bot, Moon];
+const HERO_ICONS: LucideIcon[] = [CalendarCheck, GraduationCap, Wallet, Bot];
+const MINI_POS = [s.m1, s.m2, s.m3, s.m4];
+/** Mini-kartalarning suzish davomiyligi (s) va burchagi (deg) */
+const HERO_MOTION = [
+  { d: 9, r: -4 },
+  { d: 11, r: 3 },
+  { d: 10, r: 2 },
+  { d: 12, r: -3 },
+];
 
 /**
- * Landing (ildiz sahifa): har kim avval maktab sahifasini ko'radi — logotip, qisqa tanishtiruv,
- * «Kirish». Tizimga kirgan bo'lsa — «Kabinetimga o'tish». Ochiq ro'yxatdan o'tish yo'q:
- * hisobni maktab ochadi. Parolni almashtirish majburiy bo'lsa — to'g'ridan-to'g'ri /parol.
+ * Landing (ildiz sahifa) — "Aurora Glass". Server komponent: client qismlar faqat «Kirish»
+ * (sessiyaga qarab), gap almashinuvi, ikonka reveal va tab yashirinligida pauza.
+ * Ochiq ro'yxatdan o'tish yo'q — hisobni maktab ochadi.
  */
 export default function LandingPage() {
-  const role = useRole();
-  const { user } = useSession();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (user?.mustChangePassword) router.replace("/parol");
-  }, [user, router]);
-
-  // Kirgan foydalanuvchi (yoki dev rol) — kabinetga; aks holda — kirish sahifasiga
-  const target = role ? ROLE_HOME[role] : "/login";
-  const loggedIn = !!user && !!role;
-
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Logo size={36} />
-          <Button asChild size="sm" variant={loggedIn ? "outline" : "default"}>
-            <Link href={target}>
-              <LogIn /> {loggedIn ? l.toCabinet : l.login}
-            </Link>
-          </Button>
+    <MotionRoot>
+      {/* Uslublar inline: alohida CSS so'rovi yo'q (React 19 <head> ga ko'taradi) */}
+      <style href="lp-landing" precedence="default">
+        {LANDING_CSS}
+      </style>
+      <header className={s.header}>
+        <div className={s.headerInner}>
+          <Logo size={36} tone="light" />
+          <LandingCta size="sm" />
         </div>
       </header>
 
-      <main className="flex-1">
-        <section className="bg-primary text-primary-foreground">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.2fr_1fr] md:py-20">
+      <main>
+        <section className={s.hero} aria-labelledby="lp-title">
+          <Blobs />
+          <div className={s.heroInner}>
             <div>
-              <p className="text-sm font-semibold tracking-wide text-accent-soft uppercase">
-                ToshbekovSchool
-              </p>
-              <h1 className="mt-3 text-3xl leading-tight font-bold sm:text-4xl md:text-5xl">
+              <p className={s.eyebrow}>{l.brand}</p>
+              <h1 id="lp-title" className={s.title}>
                 {l.tagline}
               </h1>
-              <p className="mt-4 max-w-xl text-base text-primary-foreground/80 sm:text-lg">
-                {l.lead}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button asChild size="lg" variant="secondary">
-                  <Link href={target}>
-                    <LogIn /> {loggedIn ? l.toCabinet : l.login}
-                  </Link>
-                </Button>
-                {loggedIn && user && (
-                  <span className="text-sm text-primary-foreground/80">
-                    {l.loggedAs(user.fullName)}
-                  </span>
-                )}
+              <p className={s.lead}>{l.lead}</p>
+              <div className={s.ctaRow}>
+                <LandingCta />
               </div>
-              {!loggedIn && (
-                <p className="mt-4 max-w-md text-sm text-primary-foreground/70">{l.accountsNote}</p>
-              )}
+              <LandingAuthNote />
             </div>
-            <div className="flex justify-center md:justify-end">
-              <div className="rounded-2xl bg-white p-8 shadow-lg sm:p-10">
-                <Logo size={140} withText={false} />
-              </div>
+
+            <div className={s.visual}>
+              <Books />
+              <ul className={s.minis} aria-label={l.heroCardsLabel}>
+                {l.heroCards.map((c, i) => {
+                  const Icon = HERO_ICONS[i] ?? Bot;
+                  const m = HERO_MOTION[i] ?? { d: 10, r: 0 };
+                  return (
+                    <li
+                      key={c.title}
+                      className={`${s.mini} ${MINI_POS[i] ?? ""}`}
+                      style={{ "--d": `${m.d}s`, "--r": `${m.r}deg` } as CSSProperties}
+                    >
+                      <span className={s.miniIcon}>
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <span>
+                        <span className={s.miniTitle}>{c.title}</span>
+                        <span className={s.miniText}>{c.text}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           </div>
+
+          <MotivationRotator quotes={l.quotes} label={l.quotesLabel} />
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-16">
-          <h2 className="text-xl font-bold text-primary sm:text-2xl">{l.featuresTitle}</h2>
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className={s.features} aria-labelledby="lp-features">
+          <h2 id="lp-features" className={s.featuresTitle}>
+            {l.featuresTitle}
+          </h2>
+          <RevealList className={s.grid}>
             {l.features.map((f, i) => {
-              const Icon = ICONS[i] ?? BookOpenCheck;
+              const Icon = FEATURE_ICONS[i] ?? BookOpenCheck;
               return (
-                <li key={f.title} className="rounded-xl border bg-card p-5">
-                  <span className="grid size-10 place-items-center rounded-lg bg-surface-soft text-primary">
-                    <Icon className="size-5" aria-hidden />
+                <li key={f.title} className={s.card}>
+                  <span className={s.cardIcon}>
+                    <Icon aria-hidden="true" />
                   </span>
-                  <h3 className="mt-3 font-semibold">{f.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{f.text}</p>
+                  <h3 className={s.cardTitle}>{f.title}</h3>
+                  <p className={s.cardText}>{f.text}</p>
                 </li>
               );
             })}
-          </ul>
+          </RevealList>
         </section>
       </main>
 
-      <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-sm text-muted-foreground sm:px-6">
-          <Logo size={24} />
+      <footer className={s.footer}>
+        <div className={s.footerInner}>
+          <Logo size={24} tone="light" />
           <span>{l.footer(new Date().getFullYear())}</span>
         </div>
       </footer>
-    </div>
+    </MotionRoot>
   );
 }
