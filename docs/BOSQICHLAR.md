@@ -211,7 +211,7 @@ Maket bo'yicha, 2-bosqichda tegishli bo'lim qurilganda bajariladi:
 | Bot 409 tuzatish | `bot-409-tuzatish` | main ga merge (2026-12-09, teg `zaxira-bot-409`), production'da. 409 da qayta urinadi, SIGTERM da toza to'xtaydi |
 | Matn tuzatishlari (bo'sh holatlar) | `matn-tuzatish` | main ga merge (2026-12-09, teg `zaxira-matn-tuzatish`), production'da (Vercel). Railway servislari qayta deploy bo'lmadi |
 | Domen ulash (`toshbekovschool.uz`) | `domen-ulash` | main ga merge (2026-12-09, teg `zaxira-domen-ulash`), production'da. Google kirish so'rov kelgan domenda; www → asosiy domen (308); `WEB_URL` yangi domen |
-| Telegram ulash — barcha rollar | `telegram-ulash-rollar` | tayyor, lokal sinovdan o'tdi; merge kutilmoqda (zaxira tegi `zaxira-telegram-ulash`). Merge'dan keyin api **va bot** qayta deploy bo'lishi kerak |
+| Telegram ulash — barcha rollar | `telegram-ulash-rollar` | main ga merge (2026-12-11, teg `zaxira-telegram-ulash`), production'da. api, bot, backup va Vercel deploy OK; migratsiya yo'q; `TELEGRAM_DELIVERY` o'zgarmadi |
 
 **2026-12-09 holati:** production sinov ma'lumotlari tozalandi. Direktor, rekvizitlar, audit va `ai_usage` saqlangan.
 
