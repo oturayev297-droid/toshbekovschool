@@ -348,7 +348,7 @@ export type TelegramCode = {
   link: string | null;
 };
 /** Bot ulanish natijasi: kim sifatida ulandi (bot javobi rolga mos bo'ladi) */
-export type TelegramLinkKind = "director" | "staff" | "parent";
+export type TelegramLinkKind = "director" | "staff" | "student" | "parent";
 
 // --- Dashboard ---
 

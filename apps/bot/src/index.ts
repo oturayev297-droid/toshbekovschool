@@ -3,7 +3,7 @@ import {
   BOT_TEXT,
   botLinkedText,
   botPollMs,
-  TelegramCodeSchema,
+  TelegramLinkPayloadSchema,
   type TelegramLinkKind,
 } from "@toshbekov/shared";
 import { createShutdown, startWithConflictRetry } from "./lifecycle";
@@ -51,7 +51,7 @@ if (!token) {
 
   /** false — kod emas; null — noto'g'ri/eskirgan/ishlatilgan; aks holda ulangan */
   async function link(chatId: number, raw: string): Promise<false | null | Linked> {
-    const code = TelegramCodeSchema.safeParse(raw);
+    const code = TelegramLinkPayloadSchema.safeParse(raw);
     if (!code.success) return false;
     const r = await internal<Linked>("/telegram/link", { code: code.data, chatId: String(chatId) });
     return r.ok ? r : null;

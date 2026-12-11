@@ -363,3 +363,10 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Uslublar faqat `components/landing/landing-styles.ts` da, sahifa ularni inline `<style>` qilib beradi (`lp-` klasslar, alohida CSS so'rovi yo'q; global CSS va layout'ga tegilmadi). Reduced-motion'da animatsiya yo'q, tab yashirin bo'lsa pauza.
 - Mobil yengil rejim (≤768px): backdrop-filter o'rniga to'q yarim-shaffof fon, 1 ta statik radial dog', mini-karta va kitoblar 2 tadan statik; kompyuter ko'rinishi (≥1024px) o'zgarmadi.
 - `apps/web` ga vitest qo'shildi (16 test: i18n kalitlari, render, gap almashinuvi, reduced-motion, CSS qoidalari).
+
+## Telegram ulash — barcha rollar (2026-12-11, `telegram-ulash-rollar`)
+
+- Profilim → «Telegramni ulash» endi 9 ta rolning hammasida (avval faqat ota-onada; direktor AI Xodim sahifasidan ulanardi). Ulangan bo'lsa — holat va «Uzish».
+- Token: 30 bayt kripto-tasodifiy (40 belgi), bazada faqat SHA-256 xeshi, 10 daqiqa, bir marta (tranzaksiyada o'chiriladi), yangisi eskisini bekor qiladi; cheklov 10 daqiqada 5 ta; audit `telegram.code` / `telegram.link` / `telegram.unlink`.
+- Bot `/start <token>` ni qabul qiladi; ota-ona token bilan ota-ona yozuviga, o'quvchi «O'quvchi sifatida» ulanadi. Oyna ochiq turganda holat avtomatik yangilanadi.
+- Direktorning AI Xodim sahifasidagi oqimi saqlandi (endi o'sha xavfsiz token). Ota-onaga xodim beradigan 8 belgili kod o'zgarmadi. `TELEGRAM_DELIVERY` ga tegilmadi.

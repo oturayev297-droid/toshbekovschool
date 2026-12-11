@@ -15,6 +15,8 @@ export function botLinkedText(kind: TelegramLinkKind | undefined, fullName?: str
     return `Direktor sifatida ulandingiz${who}. Maktab hisobotlari va ogohlantirishlar shu yerga keladi.`;
   if (kind === "staff")
     return `Xodim sifatida ulandingiz${who}. Ishingizga oid xabarlar shu yerga keladi.`;
+  if (kind === "student")
+    return `O'quvchi sifatida ulandingiz${who}. Sizga oid xabarlar shu yerga keladi.`;
   return `Ota-ona sifatida ulandingiz${who}. Farzandingiz haqidagi xabarlar shu yerga keladi.`;
 }
 

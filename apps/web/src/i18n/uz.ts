@@ -109,9 +109,8 @@ export const uz = {
     telegram: "Telegram ulanishi",
     telegramYes: "Ulangan — xabarlar Telegramga keladi",
     telegramNo: "Ulanmagan",
-    telegramHowParent:
-      "«Telegram ulash» ni bosing — Telegram ochiladi, «Start» ni bosing. Kompyuterda QR kodni telefon bilan skanerlang.",
-    telegramHowDirector: "Ulash: «AI Xodim hisobotlari» sahifasida kod oling.",
+    telegramHow:
+      "«Telegramni ulash» ni bosing — Telegram ochiladi, «Start» ni bosing. Kompyuterda QR kodni telefon bilan skanerlang.",
     devNote: "Profil faqat tizimga kirgan foydalanuvchi uchun (dev «Rol» rejimida ko'rinmaydi).",
   },
   academicLive: {
@@ -189,6 +188,8 @@ export const uz = {
   },
   telegramLink: {
     title: "Telegram ulash",
+    connect: "Telegramni ulash",
+    linked: "Telegram ulandi",
     ready: "Ulanish havolasi tayyor",
     until: (until: string) => `${until} gacha amal qiladi, bir marta ishlaydi.`,
     open: "Telegramda ochish",
