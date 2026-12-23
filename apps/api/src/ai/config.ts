@@ -12,11 +12,12 @@ import type { GeminiUsage } from "./gemini";
  */
 const FALLBACK_MODEL = "gemini-2.5-flash";
 
-export type AiFeature = "mentor" | "analysis" | "report";
+export type AiFeature = "mentor" | "analysis" | "report" | "test_pdf";
 const ENV: Record<AiFeature, string> = {
   mentor: "AI_MODEL_MENTOR",
   analysis: "AI_MODEL_ANALYSIS",
   report: "AI_MODEL_REPORT",
+  test_pdf: "AI_MODEL_TEST_PDF",
 };
 
 export function aiModel(feature: AiFeature): string {
@@ -47,13 +48,21 @@ export function aiBudgetUsd(): number | null {
   return b > 0 ? b : null;
 }
 
-/** Chaqiruv xarajatini yozish (taxminiy, mikro-dollarda). cachedTokens — inputTokens ning bir qismi */
-export async function recordUsage(feature: AiFeature, model: string, u: GeminiUsage) {
+/**
+ * Chaqiruv xarajatini yozish (taxminiy, mikro-dollarda). cachedTokens — inputTokens ning bir qismi.
+ * Qaytaradi: shu chaqiruv narxi (mikro-dollar).
+ */
+export async function recordUsage(
+  feature: AiFeature,
+  model: string,
+  u: GeminiUsage,
+): Promise<number> {
   const p = aiPrices();
   const cacheRead = Math.min(u.cachedTokens, u.inputTokens);
   const usd =
     ((u.inputTokens - cacheRead) * p.input + cacheRead * p.cacheRead + u.outputTokens * p.output) /
     1_000_000;
+  const costMicroUsd = Math.round(usd * 1_000_000);
   await prisma.aiUsage.create({
     data: {
       month: currentMonth(),
@@ -63,9 +72,10 @@ export async function recordUsage(feature: AiFeature, model: string, u: GeminiUs
       outputTokens: u.outputTokens,
       cacheRead,
       cacheWrite: 0,
-      costMicroUsd: Math.round(usd * 1_000_000),
+      costMicroUsd,
     },
   });
+  return costMicroUsd;
 }
 
 /** Joriy oy xarajati (USD) */

@@ -63,6 +63,10 @@ export async function geminiGenerate(p: {
   /** JSON javob (structured output) */
   json?: boolean;
   timeoutMs?: number;
+  /** Birinchi foydalanuvchi xabariga biriktiriladigan fayllar (Files API uri) */
+  files?: { uri: string; mime: string }[];
+  /** Harorat (aniq javoblar uchun past) */
+  temperature?: number;
 }): Promise<GeminiResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new GeminiError(401);
@@ -118,14 +122,95 @@ function call(p: Parameters<typeof geminiGenerate>[0], key: string) {
     signal: AbortSignal.timeout(p.timeoutMs ?? 90_000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: p.system }] },
-      contents: p.messages.map((m) => ({
+      contents: p.messages.map((m, i) => ({
         role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content }],
+        parts: [
+          ...(i === 0 && p.files
+            ? p.files.map((f) => ({ file_data: { mime_type: f.mime, file_uri: f.uri } }))
+            : []),
+          { text: m.content },
+        ],
       })),
       generationConfig: {
         maxOutputTokens: p.maxOutputTokens,
+        ...(p.temperature !== undefined ? { temperature: p.temperature } : {}),
         ...(p.json ? { responseMimeType: "application/json" } : {}),
       },
     }),
   });
+}
+
+// ---------------- Files API (PDF) ----------------
+
+export type GeminiFile = { name: string; uri: string; expiresAt: Date };
+
+type FileMeta = { name?: string; uri?: string; state?: string; expirationTime?: string };
+
+/**
+ * Faylni Gemini Files API'ga yuklash (resumable, 2 qadam) va ACTIVE bo'lishini kutish.
+ * Fayl Gemini'da 48 soat saqlanadi; ish tugagach geminiDeleteFile bilan o'chiriladi.
+ */
+export async function geminiUploadFile(
+  buf: Buffer,
+  mime: string,
+  displayName: string,
+): Promise<GeminiFile> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new GeminiError(401);
+  const start = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files`, {
+    method: "POST",
+    headers: {
+      "x-goog-api-key": key,
+      "X-Goog-Upload-Protocol": "resumable",
+      "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(buf.length),
+      "X-Goog-Upload-Header-Content-Type": mime,
+      "content-type": "application/json",
+    },
+    signal: AbortSignal.timeout(60_000),
+    body: JSON.stringify({ file: { display_name: displayName.slice(0, 100) } }),
+  }).catch((): null => null);
+  const url = start?.headers.get("x-goog-upload-url");
+  if (!start?.ok || !url) throw new GeminiError(start?.status ?? 504);
+  const up = await fetch(url, {
+    method: "POST",
+    headers: {
+      "X-Goog-Upload-Command": "upload, finalize",
+      "X-Goog-Upload-Offset": "0",
+      "content-type": mime,
+    },
+    signal: AbortSignal.timeout(180_000),
+    body: new Uint8Array(buf),
+  }).catch((): null => null);
+  if (!up?.ok) throw new GeminiError(up?.status ?? 504);
+  let meta = ((await up.json()) as { file?: FileMeta }).file ?? {};
+  // PDF qayta ishlanguncha (PROCESSING) kutish
+  for (let i = 0; meta.state === "PROCESSING" && i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const r = await fetch(`${BASE}/${meta.name}`, {
+      headers: { "x-goog-api-key": key },
+      signal: AbortSignal.timeout(30_000),
+    }).catch((): null => null);
+    if (r?.ok) meta = (await r.json()) as FileMeta;
+  }
+  if (!meta.name || !meta.uri || meta.state === "FAILED" || meta.state === "PROCESSING")
+    throw new GeminiError(422);
+  return {
+    name: meta.name,
+    uri: meta.uri,
+    expiresAt: meta.expirationTime
+      ? new Date(meta.expirationTime)
+      : new Date(Date.now() + 47 * 3600_000),
+  };
+}
+
+/** Faylni o'chirish (xato bo'lsa jim — baribir 48 soatda o'zi o'chadi) */
+export async function geminiDeleteFile(name: string) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || !/^files\/[\w-]+$/.test(name)) return;
+  await fetch(`${BASE}/${name}`, {
+    method: "DELETE",
+    headers: { "x-goog-api-key": key },
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => undefined);
 }

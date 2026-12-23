@@ -6,7 +6,6 @@ import {
   ChevronUp,
   Clock,
   Eye,
-  ImagePlus,
   Pencil,
   Plus,
   Send,
@@ -19,7 +18,6 @@ import type {
   QuestionType,
   TestAttemptRow,
   TestDetail,
-  TestImageInfo,
   TestListItem,
   TestQuestion,
   TestResult,
@@ -35,8 +33,9 @@ import { Input, Label, Select } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { t } from "@/i18n";
 import { api, useApi } from "@/lib/api";
-import { hasMarkup } from "@/lib/math-markup";
 import { cn } from "@/lib/utils";
+import { AiJobsCard, AiJobView, AiOpenButton } from "./ai-pdf";
+import { MarkupField } from "./markup-field";
 import { MathContent } from "./math-content";
 
 const x = t.testsLive;
@@ -66,6 +65,8 @@ export function TestsManager() {
   const [results, setResults] = useState<TestListItem | null>(null);
   const [viewing, setViewing] = useState<TestListItem | null>(null);
   const [removing, setRemoving] = useState<TestListItem | null>(null);
+  const [aiJob, setAiJob] = useState<string | null>(null);
+  const [aiRefresh, setAiRefresh] = useState(0);
   const m = useMutation();
   const items = q.data?.items ?? [];
   const reload = () => {
@@ -73,18 +74,36 @@ export function TestsManager() {
     void stats.reload();
   };
 
+  if (aiJob)
+    return (
+      <>
+        <PageHeader title={t.testsAi.title} description={t.testsAi.description} />
+        <AiJobView
+          id={aiJob}
+          onBack={() => {
+            setAiJob(null);
+            setAiRefresh((n) => n + 1);
+            reload();
+          }}
+        />
+      </>
+    );
+
   return (
     <>
       <PageHeader
         title={x.title}
         description={x.description}
         actions={
-          <Button onClick={() => setEdit("new")}>
-            <Plus /> {x.add}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <AiOpenButton onCreated={setAiJob} />
+            <Button onClick={() => setEdit("new")}>
+              <Plus /> {x.add}
+            </Button>
+          </div>
         }
       />
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card className="min-w-0">
           <CardContent className="px-0 py-0">
             <LoadState
@@ -168,38 +187,43 @@ export function TestsManager() {
             </LoadState>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader title={x.stats} description={x.statsHint} />
-          <CardContent>
-            {stats.data && stats.data.items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{x.noStats}</p>
-            ) : (
-              <ul className="divide-y text-sm">
-                {(stats.data?.items ?? []).map((s) => (
-                  <li
-                    key={`${s.subject}|${s.topic}`}
-                    className="flex items-center justify-between gap-3 py-2"
-                  >
-                    <div>
-                      <p className="font-medium">{s.topic}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {s.subject} · {s.tests} · {s.attempts}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        "font-bold tabular-nums",
-                        s.average !== null && s.average < 60 ? "text-destructive" : "text-success",
-                      )}
+        <div className="min-w-0 space-y-6">
+          <AiJobsCard onOpen={setAiJob} refreshKey={aiRefresh} />
+          <Card>
+            <CardHeader title={x.stats} description={x.statsHint} />
+            <CardContent>
+              {stats.data && stats.data.items.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{x.noStats}</p>
+              ) : (
+                <ul className="divide-y text-sm">
+                  {(stats.data?.items ?? []).map((s) => (
+                    <li
+                      key={`${s.subject}|${s.topic}`}
+                      className="flex items-center justify-between gap-3 py-2"
                     >
-                      {s.average === null ? "—" : `${s.average}%`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+                      <div>
+                        <p className="font-medium">{s.topic}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.subject} · {s.tests} · {s.attempts}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "font-bold tabular-nums",
+                          s.average !== null && s.average < 60
+                            ? "text-destructive"
+                            : "text-success",
+                        )}
+                      >
+                        {s.average === null ? "—" : `${s.average}%`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <TestBuilder
@@ -240,112 +264,6 @@ export function TestsManager() {
         </div>
       </Modal>
     </>
-  );
-}
-
-/** Matn maydoni + chizma yuklash + oldindan ko'rish (formula, jadval, rasm) */
-function MarkupField({
-  id,
-  label,
-  value,
-  onChange,
-  rows = 3,
-  required,
-  single,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  rows?: number;
-  required?: boolean;
-  /** Variant: bir qatorli ko'rinish, rasm tugmasisiz */
-  single?: boolean;
-}) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const m = useMutation();
-  const showPreview = !single || hasMarkup(value);
-
-  const upload = async (file: File) => {
-    const data = await new Promise<string>((res, rej) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result));
-      r.onerror = () => rej(r.error);
-      r.readAsDataURL(file);
-    });
-    const out = await m.run(
-      () =>
-        api<TestImageInfo>("/api/tests/images", {
-          method: "POST",
-          body: { mime: file.type, data },
-        }),
-      x.form.imageAdded,
-    );
-    if (!out.ok || !out.data) return;
-    const el = ref.current;
-    const at = el ? el.selectionEnd : value.length;
-    const before = value.slice(0, at);
-    const sep = before && !before.endsWith("\n") ? "\n" : "";
-    onChange(`${before}${sep}${out.data.token}\n${value.slice(at)}`);
-  };
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id} className={single ? "sr-only" : "text-xs text-muted-foreground"}>
-          {label}
-        </Label>
-        {!single && (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={m.busy}
-              onClick={() => fileRef.current?.click()}
-            >
-              <ImagePlus /> {m.busy ? x.form.imageUploading : x.form.addImage}
-            </Button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              aria-label={x.form.addImage}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void upload(file);
-              }}
-            />
-          </>
-        )}
-      </div>
-      <textarea
-        ref={ref}
-        id={id}
-        rows={single ? 1 : rows}
-        placeholder={label}
-        className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-relaxed"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        required={required}
-      />
-      {m.fieldErrors.image && <p className="text-xs text-destructive">{m.fieldErrors.image}</p>}
-      {showPreview && (
-        <div className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-sm">
-          <p className="mb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            {x.form.preview}
-          </p>
-          {value.trim() ? (
-            <MathContent text={value} />
-          ) : (
-            <p className="text-xs text-muted-foreground">{x.form.previewEmpty}</p>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 

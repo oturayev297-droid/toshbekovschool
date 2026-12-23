@@ -139,6 +139,7 @@ model Subject {
   teachers        Teacher[]
   timetable       TimetableEntry[]
   tests           Test[]
+  aiTestJobs      AiTestJob[]
 
   @@map("subjects")
 }
@@ -494,15 +495,15 @@ model Test {
 }
 
 model Question {
-  id      String @id @default(uuid())
-  testId  String
-  text    String
+  id          String  @id @default(uuid())
+  testId      String
+  text        String
   /// single | multi | short
-  type    String
-  options Json?
+  type        String
+  options     Json?
   /// single: "2" (variant indeksi); multi: "0,2"; short: "javob|boshqa javob" (katta-kichik harf farqsiz)
-  answer  String
-  order   Int    @default(0)
+  answer      String
+  order       Int     @default(0)
   /// Qisqa tushuntirish (formula bilan) — o'quvchiga topshirgandan keyin ko'rinadi
   explanation String?
 
@@ -527,6 +528,81 @@ model TestImage {
   createdAt  DateTime @default(now())
 
   @@map("test_images")
+}
+
+/// PDF dan AI bilan test tuzish ishi (fon ishi: holat DB'da, UI so'rab turadi)
+model AiTestJob {
+  id             String    @id @default(uuid())
+  createdBy      String?
+  /// direktor | zavuch | oqituvchi
+  role           String
+  subjectId      String
+  fileName       String
+  pdfSize        Int
+  pdfPages       Int
+  pdfSha256      String
+  /// Asl PDF — ish tugagach (testga qo'shilgach) yoki 7 kundan keyin o'chiriladi
+  pdf            Bytes?
+  /// Gemini Files API dagi nusxa (48 soat yashaydi)
+  geminiFile     String?
+  geminiFileUri  String?
+  geminiFileExp  DateTime?
+  /// topics_queued | topics_running | topics_ready | gen_queued | generating | review | added | failed
+  status         String
+  /// [{name, summary, pages}]
+  topics         Json      @default("[]")
+  selectedTopics Json      @default("[]")
+  requested      Int       @default(0)
+  generated      Int       @default(0)
+  /// Xato bo'lgan bosqich (qayta urinish uchun): topics | generate
+  failedStage    String?
+  error          String?
+  costMicroUsd   Int       @default(0)
+  testId         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  subject Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  drafts  AiTestDraft[]
+
+  @@index([createdBy, createdAt])
+  @@index([status])
+  @@map("ai_test_jobs")
+}
+
+/// AI yaratgan qoralama savol (ustoz ko'rib chiqadi, keyin testga ko'chiriladi)
+model AiTestDraft {
+  id           String  @id @default(uuid())
+  jobId        String
+  topic        String
+  text         String
+  /// single | multi
+  type         String
+  options      Json
+  /// "1" yoki "0,2"
+  answer       String
+  explanation  String?
+  unsure       Boolean @default(false)
+  verifyNote   String?
+  needsDiagram Boolean @default(false)
+  diagramNote  String?
+  edited       Boolean @default(false)
+  deleted      Boolean @default(false)
+  regenerating Boolean @default(false)
+  order        Int     @default(0)
+  /// oson | orta | qiyin
+  difficulty   String?
+  /// PDF dagi manba sahifa
+  sourcePage   Int?
+  /// PDF dagi band ("36 a", "33")
+  label        String?
+  /// Umumiy shartli guruh (bitta chizma bir nechta savolga)
+  groupKey     String?
+
+  job AiTestJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, order])
+  @@map("ai_test_drafts")
 }
 
 model TestAttempt {
@@ -670,7 +746,7 @@ model AiUsage {
   id           String   @id @default(uuid())
   /// "2026-11"
   month        String
-  /// mentor | analysis | report
+  /// mentor | analysis | report | test_pdf
   feature      String
   model        String
   inputTokens  Int
