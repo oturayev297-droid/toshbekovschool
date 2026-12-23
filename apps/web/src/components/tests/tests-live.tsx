@@ -635,7 +635,7 @@ function TestBuilder({
         >
           <Plus /> {x.form.addQuestion}
         </Button>
-        <div className="sticky bottom-0 -mx-5 -mb-4 flex justify-end gap-2 border-t bg-card px-5 py-3">
+        <div className="sticky -bottom-4 -mx-5 -mb-4 flex justify-end gap-2 border-t bg-card px-5 py-3">
           <Button type="button" variant="outline" onClick={onClose}>
             {t.common.cancel}
           </Button>
@@ -937,7 +937,7 @@ function TakeTest({ id, onBack }: { id: string; onBack: () => void }) {
   const [now, setNow] = useState(Date.now());
   const [current, setCurrent] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
-  /** Raqam bosilgandan keyin qisqa vaqt kuzatuvchi «hozirgi»ni o'zgartirmaydi (oxirgi savollar) */
+  /** Raqam bosilgandan keyin kuzatuvchi «hozirgi»ni o'zgartirmaydi (foydalanuvchi skroll qilguncha) */
   const lockUntil = useRef(0);
   const m = useMutation();
 
@@ -993,6 +993,15 @@ function TakeTest({ id, onBack }: { id: string; onBack: () => void }) {
     if (session && !result && left === 0 && !m.busy) void submit();
   }, [left, session, result, m.busy, submit]);
 
+  // Test yechilayotganini belgilash (dev «Rol» tugmasi pastki panelni to'smasin)
+  useEffect(() => {
+    if (!session || result) return;
+    document.body.dataset.takingTest = "1";
+    return () => {
+      delete document.body.dataset.takingTest;
+    };
+  }, [session, result]);
+
   // Hozirgi savol — ekranda ko'rinib turgan eng yuqoridagisi
   useEffect(() => {
     if (!session || result) return;
@@ -1021,7 +1030,16 @@ function TakeTest({ id, onBack }: { id: string; onBack: () => void }) {
   const goTo = (i: number) => {
     setPanelOpen(false);
     setCurrent(i);
-    lockUntil.current = Date.now() + 1200;
+    // Raqam bosilgach «hozirgi» shu savolda qoladi — foydalanuvchi o'zi skroll qilguncha
+    // (oxirgi savollar ekran tepasiga chiqa olmaydi, kuzatuvchi boshqasini tanlab qo'yardi)
+    lockUntil.current = Number.POSITIVE_INFINITY;
+    const unlock = () => {
+      lockUntil.current = 0;
+      for (const ev of ["wheel", "touchmove", "keydown"] as const)
+        window.removeEventListener(ev, unlock);
+    };
+    for (const ev of ["wheel", "touchmove", "keydown"] as const)
+      window.addEventListener(ev, unlock, { passive: true });
     document
       .getElementById(`q-${qs[i]!.id}`)
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
