@@ -5,12 +5,23 @@ export type QuestionType = (typeof QUESTION_TYPES)[number];
 
 export const QuestionInputSchema = z
   .object({
-    text: z.string().trim().min(3, "Savol matni kiritilmagan").max(1000, "Savol juda uzun"),
+    /** Matn: LaTeX ($...$, $$...$$), jadval (| a | b |) va chizma (![alt](img:<id>#WxH)) bilan */
+    text: z.string().trim().min(3, "Savol matni kiritilmagan").max(4000, "Savol juda uzun"),
     type: z.enum(QUESTION_TYPES, { errorMap: () => ({ message: "Savol turi noto'g'ri" }) }),
     /** single/multi uchun 2–6 variant; short uchun bo'sh */
-    options: z.array(z.string().trim().min(1, "Variant bo'sh").max(300)).max(6).default([]),
+    options: z
+      .array(z.string().trim().min(1, "Variant bo'sh").max(1000, "Variant juda uzun"))
+      .max(6)
+      .default([]),
     /** single: [indeks]; multi: [indekslar]; short: qabul qilinadigan javoblar */
     answer: z.array(z.string().trim().min(1).max(200)).min(1, "To'g'ri javob belgilanmagan"),
+    /** Qisqa tushuntirish (ixtiyoriy) — o'quvchiga topshirgandan keyin ko'rinadi */
+    explanation: z
+      .string()
+      .trim()
+      .max(2000, "Tushuntirish juda uzun")
+      .optional()
+      .transform((v) => v || undefined),
   })
   .superRefine((q, ctx) => {
     if (q.type === "short") return;
@@ -69,6 +80,8 @@ export type TestQuestion = {
   options: string[];
   /** Faqat xodimlarga (va topshirgandan keyin o'quvchiga) */
   answer?: string[];
+  /** Tushuntirish — javob bilan birga (xodimlarga va topshirgandan keyin) */
+  explanation?: string | null;
 };
 
 export type TestDetail = Omit<TestListItem, "mine" | "attempts" | "average" | "questions"> & {
@@ -90,7 +103,13 @@ export type TestResult = {
   total: number;
   minutes: number;
   /** Har savol: to'g'rimi va to'g'ri javob */
-  review: { questionId: string; correct: boolean; answer: string[]; given: string[] }[];
+  review: {
+    questionId: string;
+    correct: boolean;
+    answer: string[];
+    given: string[];
+    explanation?: string | null;
+  }[];
 };
 
 export type TestAttemptRow = {
@@ -123,4 +142,34 @@ export function isCorrect(type: QuestionType, answer: string[], given: string[] 
   const a = [...answer].sort().join(",");
   const g = [...new Set(given)].sort().join(",");
   return a === g;
+}
+
+// --- Savol chizmalari (rasm) ---
+
+export const TEST_IMAGE_MIMES = ["image/png", "image/jpeg", "image/webp"] as const;
+export type TestImageMime = (typeof TEST_IMAGE_MIMES)[number];
+/** Bitta rasm: ko'pi bilan 2 MB, 4000×4000 px */
+export const TEST_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const TEST_IMAGE_MAX_SIDE = 4000;
+
+export const TestImageUploadSchema = z.object({
+  mime: z.enum(TEST_IMAGE_MIMES, {
+    errorMap: () => ({ message: "Faqat PNG, JPEG yoki WebP rasm" }),
+  }),
+  /** base64 (data: prefiksisiz yoki bilan) */
+  data: z.string().min(1, "Rasm tanlanmagan").max(3_000_000, "Rasm juda katta (2 MB gacha)"),
+});
+
+export type TestImageInfo = { id: string; width: number; height: number; token: string };
+
+/** Savol matnidagi chizma belgisi: ![alt](img:<uuid>#<en>x<bo'yi>) */
+export const IMAGE_TOKEN_RE =
+  /!\[([^\]\n]{0,200})\]\(img:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})#(\d{1,4})x(\d{1,4})\)/g;
+
+export const imageToken = (id: string, width: number, height: number, alt = "Chizma") =>
+  `![${alt.replace(/[\]\n]/g, " ")}](img:${id}#${width}x${height})`;
+
+/** Matndagi barcha chizma id'lari */
+export function imageIds(text: string): string[] {
+  return [...text.matchAll(IMAGE_TOKEN_RE)].map((m) => m[2]!);
 }

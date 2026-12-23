@@ -370,3 +370,11 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Token: 30 bayt kripto-tasodifiy (40 belgi), bazada faqat SHA-256 xeshi, 10 daqiqa, bir marta (tranzaksiyada o'chiriladi), yangisi eskisini bekor qiladi; cheklov 10 daqiqada 5 ta; audit `telegram.code` / `telegram.link` / `telegram.unlink`.
 - Bot `/start <token>` ni qabul qiladi; ota-ona token bilan ota-ona yozuviga, o'quvchi «O'quvchi sifatida» ulanadi. Oyna ochiq turganda holat avtomatik yangilanadi.
 - Direktorning AI Xodim sahifasidagi oqimi saqlandi (endi o'sha xavfsiz token). Ota-onaga xodim beradigan 8 belgili kod o'zgarmadi. `TELEGRAM_DELIVERY` ga tegilmadi.
+
+## Test moduli 1 — formula va chizma ko'rinishi (2026-12-23, `test-1-formula-chizma`)
+
+- Formulalar KaTeX bilan (shrift/CSS o'z serverimizdan): `$...$`, `$$...$$`, kasr, ildiz, integral, limit, yig'indi, trig/log (`\tg`, `\ctg`), cases, matritsa, belgilar. Xato yoki ruxsatsiz buyruq — sokin zaxira ko'rinish; natija DOMPurify'dan o'tadi.
+- Savol chizmalari: yangi `test_images` jadvali (PNG/JPEG/WebP, 2 MB, tur baytlardan tekshiriladi), `![alt](img:<id>#WxH)` belgisi, lazy-load, o'lcham oldindan (CLS yo'q), retina 2x, lightbox. Jadvallar (`| a | b |`) mobilda skroll bilan.
+- Test yechish: chapda savollar (raqam, variant kartalari A–D), o'ngda yopishqoq panel (vaqt, raqamlar holati, hisob, «Testni yakunlash»); mobilda pastda yig'iladigan panel. Javoblar sahifa yangilansa ham saqlanadi (qurilmada).
+- Ustoz/zavuch/direktor: tahrirda formula oldindan ko'rinishi, chizma yuklash, savolga tushuntirish (`questions.explanation`), «Ko'rish» oynasi. Migratsiya `20261223090000_test_formula_images` (faqat qo'shimcha).
+- Tuzatish: bir vaqtda kelgan «boshlash» so'rovlari ikkita urinish yaratardi — endi qulf bilan bitta.

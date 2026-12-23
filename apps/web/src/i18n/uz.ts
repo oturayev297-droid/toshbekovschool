@@ -16,6 +16,7 @@ export const uz = {
     prev: "Oldingi",
     next: "Keyingi",
     change: "O'zgartirish",
+    close: "Yopish",
   },
 
   nav: {
@@ -1532,7 +1533,36 @@ export const uz = {
       removeQuestion: "Savolni o'chirish",
       save: "Saqlash",
       saved: "Test saqlandi",
+      explanation: "Tushuntirish (ixtiyoriy)",
+      preview: "Ko'rinishi",
+      previewEmpty: "Matn kiritilgach shu yerda ko'rinadi",
+      addImage: "Chizma qo'shish",
+      imageUploading: "Rasm yuklanmoqda…",
+      imageAdded: "Chizma qo'shildi",
+      imageHint:
+        "PNG, JPEG yoki WebP, 2 MB gacha. Aniq ko'rinishi uchun kengligi 1200 px atrofida bo'lsin.",
+      help: "Formula, jadval va chizma yozish",
+      helpRows: [
+        ["Qator ichida formula", "$\\frac{a}{b}$ yoki $x^2 + y_1$"],
+        ["Alohida qatorda formula", "$$\\int_0^1 x^2\\,dx$$"],
+        ["Ildiz", "$\\sqrt{x}$, $\\sqrt[3]{8}$"],
+        ["Limit va yig'indi", "$\\lim_{x\\to 0} \\frac{\\sin x}{x}$, $\\sum_{k=1}^{n} k$"],
+        [
+          "Trigonometriya, logarifm",
+          "$\\sin^2\\alpha + \\cos^2\\alpha = 1$, $\\log_2 8$, $\\tg x$",
+        ],
+        ["Tenglamalar sistemasi", "$$\\begin{cases} x + y = 5 \\\\ x - y = 1 \\end{cases}$$"],
+        ["Matritsa", "$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$"],
+        [
+          "Belgilar",
+          "$30^\\circ$, $\\angle ABC$, $AB \\perp CD$, $a \\parallel b$, $A \\cup B$, $A \\cap B$, $A \\setminus B$, $x \\in A$, $\\pi$, $\\le$, $\\ge$",
+        ],
+        ["Jadval", "| x | 1 | 2 |\n|---|---|---|\n| y | 3 | 5 |"],
+        ["Dollar belgisi", "\\$ (oldiga teskari chiziq)"],
+      ] as [string, string][],
     },
+    view: "Ko'rish",
+    viewTitle: "Test savollari",
     take: {
       start: "Boshlash",
       continue: "Davom ettirish",
@@ -1547,7 +1577,29 @@ export const uz = {
       correctAnswer: "To'g'ri javob",
       yourAnswer: "Sizning javobingiz",
       back: "Testlarga qaytish",
+      finish: "Testni yakunlash",
+      timeLabel: "Qolgan vaqt",
+      panel: "Test paneli",
+      answered: (a: number, n: number) => `Javob berilgan: ${a} / ${n}`,
+      legendAnswered: "Javob berilgan",
+      legendEmpty: "Javobsiz",
+      legendCurrent: "Hozirgi",
+      goTo: (n: number) => `${n}-savolga o'tish`,
+      confirmUnanswered: (n: number) =>
+        n > 0
+          ? `${n} ta savolga javob berilmagan. Baribir yakunlaysizmi? Keyin javoblarni o'zgartirib bo'lmaydi.`
+          : "Testni yakunlaysizmi? Keyin javoblarni o'zgartirib bo'lmaydi.",
+      showPanel: "Savollar panelini ochish",
+      hidePanel: "Panelni yopish",
+      explanation: "Tushuntirish",
     },
+  },
+  mathContent: {
+    formulaError: "Formulada xato bor — matn sifatida ko'rsatildi",
+    image: "Chizma",
+    zoom: "Kattalashtirish",
+    zoomHint: "Yopish uchun Esc yoki × tugmasi",
+    table: "Jadval",
   },
   mentorLive: {
     title: "AI Mentor",

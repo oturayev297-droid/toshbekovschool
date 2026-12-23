@@ -503,10 +503,30 @@ model Question {
   /// single: "2" (variant indeksi); multi: "0,2"; short: "javob|boshqa javob" (katta-kichik harf farqsiz)
   answer  String
   order   Int    @default(0)
+  /// Qisqa tushuntirish (formula bilan) — o'quvchiga topshirgandan keyin ko'rinadi
+  explanation String?
 
   test Test @relation(fields: [testId], references: [id], onDelete: Cascade)
 
   @@map("questions")
+}
+
+/// Savol chizmalari (rasm): faqat shu jadvaldan beriladi (tashqi manzil yo'q). Savol matnida
+/// `![alt](img:<id>#<en>x<bo'yi>)` ko'rinishida havola qilinadi
+model TestImage {
+  id         String   @id @default(uuid())
+  /// image/png | image/jpeg | image/webp
+  mime       String
+  size       Int
+  width      Int
+  height     Int
+  /// sha256 (hex) — bir xil rasm qayta saqlanmaydi
+  sha256     String   @unique
+  data       Bytes
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+
+  @@map("test_images")
 }
 
 model TestAttempt {
