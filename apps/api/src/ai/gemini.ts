@@ -18,6 +18,8 @@ export type GeminiResult = {
   blocked: boolean;
   /** Javob token chegarasida kesildi */
   truncated: boolean;
+  /** Gemini finishReason (diagnostika uchun: STOP, MAX_TOKENS, ...) */
+  finishReason: string;
   usage: GeminiUsage;
 };
 
@@ -67,6 +69,8 @@ export async function geminiGenerate(p: {
   files?: { uri: string; mime: string }[];
   /** Harorat (aniq javoblar uchun past) */
   temperature?: number;
+  /** JSON javob sxemasi (Gemini responseSchema — model faqat shu tuzilmada, yaroqli JSON yozadi) */
+  schema?: object;
 }): Promise<GeminiResult> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new GeminiError(401);
@@ -110,6 +114,7 @@ function parse(j: Response, model: string): GeminiResult {
     text,
     blocked: !!j.promptFeedback?.blockReason || BLOCKED.has(reason),
     truncated: reason === "MAX_TOKENS",
+    finishReason: reason,
     usage,
   };
 }
@@ -135,6 +140,7 @@ function call(p: Parameters<typeof geminiGenerate>[0], key: string) {
         maxOutputTokens: p.maxOutputTokens,
         ...(p.temperature !== undefined ? { temperature: p.temperature } : {}),
         ...(p.json ? { responseMimeType: "application/json" } : {}),
+        ...(p.json && p.schema ? { responseSchema: p.schema } : {}),
       },
     }),
   });

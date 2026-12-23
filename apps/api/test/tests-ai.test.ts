@@ -1,5 +1,10 @@
 import { PDFDocument } from "pdf-lib";
-import type { AiQuestionOutput, AiTopicsOutput, AiVerifyOutput } from "@toshbekov/shared";
+import {
+  type AiQuestionOutput,
+  AiQuestionOutputSchema,
+  type AiTopicsOutput,
+  type AiVerifyOutput,
+} from "@toshbekov/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
 import { GeminiError } from "../src/ai/gemini";
@@ -9,6 +14,8 @@ import {
   ensureMath,
   fixBareLatex,
   type PdfTestAi,
+  repairJsonEscapes,
+  salvageArray,
 } from "../src/ai/test-pdf";
 import { prisma } from "../src/db";
 import { MSG, setAiJobRetryDelay } from "../src/modules/tests/ai-jobs";
@@ -303,11 +310,11 @@ describe("To'liq oqim", () => {
     job = (await d.get(`/api/tests/ai/jobs/${id}`)).json();
     expect(job.status).toBe("review");
     expect(job.drafts).toHaveLength(45);
-    // Teng taqsimlash: 23 + 22; bo'laklar 20 dan oshmaydi → 2 + 2 = 4 yaratish chaqiruvi
+    // Teng taqsimlash: 23 + 22; bo'laklar 6 dan oshmaydi → 4 + 4 = 8 yaratish chaqiruvi
     const by = (t: string) => job.drafts.filter((x: { topic: string }) => x.topic === t).length;
     expect([by(topics[0]), by(topics[1])]).toEqual([23, 22]);
-    expect(fake.calls.questions).toBe(4);
-    expect(fake.calls.verify).toBe(4);
+    expect(fake.calls.questions).toBe(8);
+    expect(fake.calls.verify).toBe(8);
     // Ikkinchi AI o'tishi: ishonchsizlar belgilandi
     const unsure = job.drafts.filter((x: { unsure: boolean }) => x.unsure);
     expect(unsure.length).toBeGreaterThan(0);
@@ -463,6 +470,40 @@ describe("Partiyalash, dublikat va aniq N", () => {
     expect(job.status).toBe("review");
     expect(job.drafts).toHaveLength(2);
     expect(job.error).toBe(MSG.partial(2, 10));
+  });
+
+  it("bitta partiya 3 marta yaroqsiz bo'lsa ham ish yiqilmaydi — qayta so'raladi, aniq N", async () => {
+    let call = 0;
+    fake.questions = async (topic, count) =>
+      call++ < 3
+        ? { data: null, costMicroUsd: 1, problem: "invalid" }
+        : { data: Array.from({ length: count }, () => q(topic, ++n)), costMicroUsd: 1 };
+    const d = as(app, "direktor");
+    const id = await uploaded(d, f.math.id);
+    await d.post(`/api/tests/ai/jobs/${id}/generate`, {
+      topics: ["Kvadrat tenglamalar"],
+      count: 10,
+    });
+    await app.aiTestRunner.drain();
+    const job = (await d.get(`/api/tests/ai/jobs/${id}`)).json();
+    expect(job.status).toBe("review");
+    expect(job.drafts).toHaveLength(10);
+    expect(job.error ?? null).toBeNull();
+  });
+
+  it("javob sxemasi: `answer: 2`, uzun izoh — savol tashlanmaydi", () => {
+    const v = AiQuestionOutputSchema.parse({
+      text: "Savol matni",
+      explanation: "x".repeat(5000),
+      options: ["1", "2", "3", "4"],
+      answer: 2,
+      difficulty: "juda qiyin",
+      sourcePage: "3",
+      needsDiagram: "false",
+    });
+    expect(v.answer).toEqual([2]);
+    expect(v.explanation).toHaveLength(2000);
+    expect([v.difficulty, v.sourcePage, v.needsDiagram]).toEqual(["orta", 3, false]);
   });
 
   it("4 variant / bitta javob sxemasi; meta (qiyinlik, sahifa, band) saqlanadi", async () => {
@@ -632,6 +673,24 @@ describe("Xatolar va chegaralar", () => {
     expect(ensureMath("$x^2$")).toBe("$x^2$");
     expect(fixBareLatex("5, 9, 13, \\dots progressiya")).toBe("5, 9, 13, $\\dots$ progressiya");
     expect(fixBareLatex("$a_n$ va \\frac{1}{2}")).toBe("$a_n$ va $\\frac{1}{2}$");
+  });
+
+  it("JSON ta'miri: \\sqrt/\\cdot (yaroqsiz) va \\frac/\\times (formfeed/tab) LaTeX bo'lib qoladi", () => {
+    const raw = String.raw`{"t":"$\frac{1}{2} \cdot \sqrt{3} \times \beta \neq 1$","n":"a\nb","q":"\"x\"","ok":"$\\frac{1}{2}$","u":"\u00e9"}`;
+    const v = JSON.parse(repairJsonEscapes(raw));
+    expect(v.t).toBe(String.raw`$\frac{1}{2} \cdot \sqrt{3} \times \beta \neq 1$`);
+    expect(v.n).toBe("a\nb");
+    expect(v.q).toBe('"x"');
+    expect(v.ok).toBe(String.raw`$\frac{1}{2}$`);
+    expect(v.u).toBe("é");
+  });
+
+  it("kesilgan javobdan to'liq savollar qutqariladi", () => {
+    const cut = `{"questions":[{"text":"a {b}","x":1},{"text":"c \\" }","x":2},{"text":"kesil`;
+    expect(salvageArray(cut, "questions")).toEqual([
+      { text: "a {b}", x: 1 },
+      { text: 'c " }', x: 2 },
+    ]);
   });
 
   it("cleanAiText: formula va jadval saqlanadi, xavfli qism olib tashlanadi", () => {

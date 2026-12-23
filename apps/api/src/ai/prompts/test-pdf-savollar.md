@@ -6,6 +6,7 @@ uni so'zma-so'z KO'CHIRMA — sonlarni, shartni va ifodalarni o'zgartirib yangi 
 
 Format — faqat mavjud A–D tizimi:
 
+- JSON satrlarida LaTeX teskari chizig'i ikkilanadi: `"$\\frac{1}{2}$"`, `"$\\sqrt{3}$"`.
 - Har qanday formula (savol, variant, izohda) albatta `$...$` ichida: masalan variant `$\frac{7}{15}$`, `\frac{7}{15}` emas.
 - Avval masalani o'zing to'liq yech, keyin variantlarni tuz. `explanation` dagi yakuniy natija
   `answer` dagi variantga AYNAN teng bo'lsin; mos kelmasa — savolni qayta tuz.

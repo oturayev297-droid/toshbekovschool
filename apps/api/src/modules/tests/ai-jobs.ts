@@ -27,7 +27,7 @@ import { prisma } from "../../db";
  * - Qayta yaratish (bitta savol) — shu bajaruvchida, bitta API nusxasi uchun mo'ljallangan.
  */
 
-export const BATCH_SIZE = 20;
+export const BATCH_SIZE = 6;
 const MAX_TRIES = 3;
 /** Gemini fayli shuncha vaqt qolganda qayta yuklanadi */
 const FILE_MARGIN_MS = 15 * 60_000;
@@ -111,6 +111,8 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
       if (job.costMicroUsd >= jobCapMicroUsd()) throw new JobError(MSG.jobCap, false);
       try {
         const r = await fn();
+        // Xom javob diagnostikasi (finishReason, uzunlik, parse/sxema xatolari) — savol matnisiz
+        if (r.diag) log(`[ai-test] ${jobId.slice(0, 8)} ${r.diag}`.slice(0, 1200));
         if (r.costMicroUsd)
           await prisma.aiTestJob.update({
             where: { id: jobId },
@@ -276,55 +278,78 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
     const subject = await subjectName(jobId);
     const file = await pdfRef(jobId);
     let order = await prisma.aiTestDraft.count({ where: { jobId } });
-    try {
-      for (const [ti, topic] of topics.entries()) {
-        let rounds = 0;
-        for (;;) {
-          const have = await prisma.aiTestDraft.count({ where: { jobId, topic } });
-          const need = (targets[ti] ?? 0) - have;
-          if (need <= 0) break;
-          // Yetishmaganini to'ldirish: bo'laklar soni + 6 ta qo'shimcha urinish
-          if (++rounds > Math.ceil((targets[ti] ?? 0) / BATCH_SIZE) + 6)
-            throw new JobError(MSG.noQuestions);
-          const avoid = (
-            await prisma.aiTestDraft.findMany({ where: { jobId }, select: { text: true } })
-          ).map((d) => d.text);
-          const batch = Math.min(BATCH_SIZE, need);
-          const qs = await call(jobId, () =>
-            ai.questions(file, { subject, topic, count: batch, avoid }),
-          );
-          const drafts = unique(
-            qs.map(toDraft).filter((d): d is Draft => d !== null),
-            avoid,
-          ).slice(0, batch);
-          if (!drafts.length) continue;
-          const checked = await verify(jobId, subject, drafts);
-          await prisma.$transaction([
-            prisma.aiTestDraft.createMany({
-              data: checked.map((d) => ({ ...d, jobId, topic, order: order++ })),
-            }),
-            prisma.aiTestJob.update({
-              where: { id: jobId },
-              data: { generated: { increment: checked.length } },
-            }),
-          ]);
+    let lastErr: JobError | null = null;
+    const total = () => prisma.aiTestDraft.count({ where: { jobId } });
+
+    /** Mavzu bo'yicha `target` gacha yaratish. Yaroqsiz partiya ishni yiqitmaydi — qayta so'raladi */
+    async function fill(topic: string, target: number, maxRounds: number) {
+      for (let rounds = 0; rounds < maxRounds; rounds++) {
+        const have = await prisma.aiTestDraft.count({ where: { jobId, topic } });
+        const need = target - have;
+        if (need <= 0) return;
+        const avoid = (
+          await prisma.aiTestDraft.findMany({ where: { jobId }, select: { text: true } })
+        ).map((d) => d.text);
+        const batch = Math.min(BATCH_SIZE, need);
+        let qs: AiQuestionOutput[];
+        try {
+          qs = await call(jobId, () => ai.questions(file, { subject, topic, count: batch, avoid }));
+        } catch (e) {
+          // Faqat "noto'g'ri format" (3 urinishdan keyin) — keyingi aylanishda qayta so'raladi;
+          // byudjet, xavfsizlik filtri, kalit va h.k. — ishni to'xtatadi
+          if (e instanceof JobError && e.message === MSG.invalid) {
+            lastErr = e;
+            continue;
+          }
+          throw e;
         }
+        const drafts = unique(
+          qs.map(toDraft).filter((d): d is Draft => d !== null),
+          avoid,
+        ).slice(0, batch);
+        if (!drafts.length) continue;
+        const checked = await verify(jobId, subject, drafts);
+        await prisma.$transaction([
+          prisma.aiTestDraft.createMany({
+            data: checked.map((d) => ({ ...d, jobId, topic, order: order++ })),
+          }),
+          prisma.aiTestJob.update({
+            where: { id: jobId },
+            data: { generated: { increment: checked.length } },
+          }),
+        ]);
+      }
+    }
+
+    try {
+      // 1) har mavzu o'z ulushigacha (bo'laklar soni + 3 qo'shimcha urinish)
+      for (const [ti, topic] of topics.entries()) {
+        const t = targets[ti] ?? 0;
+        await fill(topic, t, Math.ceil(t / BATCH_SIZE) + 3);
+      }
+      // 2) aniq N: yetishmagani mavzular bo'ylab navbat bilan to'ldiriladi
+      for (let k = 0, n = await total(); n < job.requested && k < topics.length + 4; k++) {
+        const topic = topics[k % topics.length]!;
+        const have = await prisma.aiTestDraft.count({ where: { jobId, topic } });
+        await fill(topic, have + Math.min(BATCH_SIZE, job.requested - n), 2);
+        n = await total();
+      }
+      const have = await total();
+      if (have < job.requested) {
+        if (!have) throw lastErr ?? new JobError(MSG.noQuestions);
+        await prisma.aiTestJob.update({
+          where: { id: jobId },
+          data: { status: "review", error: MSG.partial(have, job.requested), failedStage: null },
+        });
+        return;
       }
     } catch (e) {
       // Xarajat chegarasi: tayyor savollar bilan ko'rib chiqishga o'tiladi
-      const have = await prisma.aiTestDraft.count({ where: { jobId } });
-      if (
-        e instanceof JobError &&
-        (e.message === MSG.jobCap || e.message === MSG.noQuestions) &&
-        have > 0
-      ) {
+      const have = await total();
+      if (e instanceof JobError && e.message === MSG.jobCap && have > 0) {
         await prisma.aiTestJob.update({
           where: { id: jobId },
-          data: {
-            status: "review",
-            error: e.message === MSG.jobCap ? MSG.jobCap : MSG.partial(have, job.requested),
-            failedStage: null,
-          },
+          data: { status: "review", error: MSG.jobCap, failedStage: null },
         });
         return;
       }

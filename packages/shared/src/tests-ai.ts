@@ -170,31 +170,55 @@ export const AiTopicsOutputSchema = z.object({
     .array(
       z.object({
         name: aiText(200),
-        summary: z.string().trim().max(400).default(""),
-        pages: z.string().trim().max(60).default(""),
+        summary: z
+          .string()
+          .trim()
+          .default("")
+          .transform((s) => s.slice(0, 400)),
+        pages: z.coerce
+          .string()
+          .trim()
+          .default("")
+          .transform((s) => s.slice(0, 60)),
       }),
     )
     .max(60),
 });
 export type AiTopicsOutput = z.infer<typeof AiTopicsOutputSchema>;
 
+/** Uzun matn sxemadan yiqitmaydi — qisqartiriladi */
+const clipped = (max: number) =>
+  z
+    .string()
+    .trim()
+    .default("")
+    .transform((s) => s.slice(0, max));
+/** "true"/"false" satr ham qabul qilinadi */
+const looseBool = z.preprocess(
+  (v) => (v === "true" ? true : v === "false" ? false : v),
+  z.boolean().default(false),
+);
+
 export const AiQuestionOutputSchema = z
   .object({
     text: aiText(4000),
     /** Har doim bitta to'g'ri javob (mavjud A–D tizimi) */
-    type: z.literal("single").default("single"),
+    type: z.literal("single").catch("single").default("single"),
     options: z.array(aiText(1000)).length(4),
-    /** To'g'ri variant indeksi (0 dan) — bitta */
-    answer: z.array(z.number().int().min(0).max(3)).length(1),
-    explanation: z.string().trim().max(2000).default(""),
+    /** To'g'ri variant indeksi (0 dan) — bitta; `2` yoki `"2"` ham `[2]` deb olinadi */
+    answer: z.preprocess(
+      (v) => (Array.isArray(v) ? v : v === undefined || v === null ? v : [v]),
+      z.array(z.coerce.number().int().min(0).max(3)).length(1),
+    ),
+    explanation: clipped(2000),
     difficulty: z.enum(AI_DIFFICULTIES).catch("orta"),
-    sourcePage: z.number().int().min(1).max(2000).nullable().catch(null).default(null),
+    sourcePage: z.coerce.number().int().min(1).max(2000).nullable().catch(null).default(null),
     /** PDF dagi band: "36 a", "33" */
-    label: z.string().trim().max(20).catch("").default(""),
+    label: z.coerce.string().trim().max(20).catch("").default(""),
     /** Umumiy shartli guruh (bitta chizma bir nechta savolga) */
-    groupId: z.string().trim().max(40).catch("").default(""),
-    needsDiagram: z.boolean().default(false),
-    diagramNote: z.string().trim().max(600).default(""),
+    groupId: z.coerce.string().trim().max(40).catch("").default(""),
+    needsDiagram: looseBool,
+    diagramNote: clipped(600),
   })
   .refine(
     (q) => new Set(q.options.map((o) => o.toLowerCase())).size === q.options.length,
