@@ -1,7 +1,14 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Prisma } from "@prisma/client";
+import { createHash } from "node:crypto";
 import {
+  imageIds,
   isCorrect,
+  TEST_IMAGE_MAX_BYTES,
+  TEST_IMAGE_MAX_SIDE,
+  type TestImageInfo,
+  TestImageUploadSchema,
+  imageToken,
   type QuestionType,
   type TestAttemptRow,
   type TestDetail,
@@ -17,6 +24,7 @@ import { prisma } from "../../db";
 import { audit } from "../../lib/audit";
 import { currentUserId } from "../../lib/auth";
 import { AppError, conflict, notFound } from "../../lib/errors";
+import { imageInfo } from "../../lib/image-info";
 
 const IdParams = z.object({ id: z.string().uuid("Test topilmadi") });
 const ListQuery = z.object({ subjectId: z.string().uuid().optional() });
@@ -75,7 +83,12 @@ function toDetail(t: TestRow, withAnswers: boolean): TestDetail {
         text: q.text,
         type: q.type as QuestionType,
         options: (q.options as string[] | null) ?? [],
-        ...(withAnswers ? { answer: q.answer.split(q.type === "short" ? "|" : ",") } : {}),
+        ...(withAnswers
+          ? {
+              answer: q.answer.split(q.type === "short" ? "|" : ","),
+              explanation: q.explanation ?? null,
+            }
+          : {}),
       })),
   };
 }
@@ -88,7 +101,78 @@ const storeAnswer = (type: QuestionType, answer: string[]) =>
  * vaqt, avtomatik baholash, natija o'quvchi/ota-ona/direktorga, ota-onaga Telegram xabari,
  * mavzu bo'yicha statistika.
  */
-export async function testsRoutes(app: FastifyInstance) {
+export async function testsRoutes(app: FastifyInstance, opts: { devRoleSwitch?: boolean } = {}) {
+  /**
+   * Savol chizmasini yuklash (xodimlar): turi va o'lchami faylning o'z baytlaridan tekshiriladi,
+   * bir xil rasm (sha256) qayta saqlanmaydi. Javob: matnga qo'yiladigan belgi (token).
+   */
+  app.post(
+    "/images",
+    { bodyLimit: 3.5 * 1024 * 1024 },
+    async (req, reply): Promise<TestImageInfo> => {
+      if (!req.role || !STAFF.has(req.role)) throw forbidden();
+      const a = await actor(req);
+      if (a.kind === "student") throw forbidden();
+      const data = TestImageUploadSchema.parse(req.body);
+      const bad = (msg: string) =>
+        new AppError("VALIDATION_ERROR", "Ma'lumotlarda xato bor", { image: msg });
+      const clean = data.data.replace(/^data:[^,]*,/, "").replace(/\s/g, "");
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean)) throw bad("Rasm fayli buzilgan — qayta tanlang");
+      const buf = Buffer.from(clean, "base64");
+      if (buf.length === 0) throw bad("Rasm fayli bo'sh");
+      if (buf.length > TEST_IMAGE_MAX_BYTES) throw bad("Rasm 2 MB dan katta bo'lmasin");
+      const info = imageInfo(buf);
+      if (!info || info.mime !== data.mime) throw bad("Faqat PNG, JPEG yoki WebP rasm");
+      if (
+        info.width < 1 ||
+        info.height < 1 ||
+        info.width > TEST_IMAGE_MAX_SIDE ||
+        info.height > TEST_IMAGE_MAX_SIDE
+      )
+        throw bad(`Rasm o'lchami ${TEST_IMAGE_MAX_SIDE}×${TEST_IMAGE_MAX_SIDE} px gacha bo'lsin`);
+      const sha256 = createHash("sha256").update(buf).digest("hex");
+      const userId = await currentUserId(req);
+      const row =
+        (await prisma.testImage.findUnique({ where: { sha256 } })) ??
+        (await prisma.testImage.create({
+          data: {
+            mime: info.mime,
+            size: buf.length,
+            width: info.width,
+            height: info.height,
+            sha256,
+            data: buf,
+            uploadedBy: userId,
+          },
+        }));
+      reply.code(201);
+      return {
+        id: row.id,
+        width: row.width,
+        height: row.height,
+        token: imageToken(row.id, row.width, row.height),
+      };
+    },
+  );
+
+  /**
+   * Chizmani berish: faqat tizimga kirganlarga (dev rejimida <img> sarlavha yubora olmaydi —
+   * shuning uchun dev'da ochiq). Mazmun o'zgarmaydi (id bo'yicha) — uzoq keshlanadi.
+   */
+  app.get("/images/:id", async (req, reply) => {
+    if (!req.role && !opts.devRoleSwitch)
+      throw new AppError("UNAUTHORIZED", "Tizimga kirish kerak");
+    const { id } = z.object({ id: z.string().uuid("Rasm topilmadi") }).parse(req.params);
+    const img = await prisma.testImage.findUnique({ where: { id } });
+    if (!img) throw notFound("Rasm");
+    return reply
+      .header("Content-Type", img.mime)
+      .header("Cache-Control", "private, max-age=31536000, immutable")
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "default-src 'none'")
+      .send(Buffer.from(img.data));
+  });
+
   app.get("/", async (req): Promise<{ items: TestListItem[] }> => {
     const a = await actor(req);
     const { subjectId } = ListQuery.parse(req.query);
@@ -231,13 +315,28 @@ export async function testsRoutes(app: FastifyInstance) {
       type: q.type,
       options: q.type === "short" ? [] : q.options,
       answer: storeAnswer(q.type, q.answer),
+      explanation: q.explanation ?? null,
       order: i,
     }));
+
+  /** Savol/variant/tushuntirishdagi chizmalar faqat bizning jadvaldan bo'lishi kerak */
+  async function assertImages(qs: z.infer<typeof TestInputSchema>["questions"]) {
+    const ids = new Set(
+      qs.flatMap((q) => [q.text, ...q.options, q.explanation ?? ""].flatMap(imageIds)),
+    );
+    if (!ids.size) return;
+    const found = await prisma.testImage.count({ where: { id: { in: [...ids] } } });
+    if (found !== ids.size)
+      throw new AppError("VALIDATION_ERROR", "Ma'lumotlarda xato bor", {
+        questions: "Chizma topilmadi — rasmni qayta yuklang",
+      });
+  }
 
   app.post("/", async (req, reply) => {
     if (!req.role || !STAFF.has(req.role)) throw forbidden();
     const data = TestInputSchema.parse(req.body);
     const a = await assertWritable(req, data.subjectId);
+    await assertImages(data.questions);
     const t = await prisma.$transaction(async (tx) => {
       const row = await tx.test.create({
         data: {
@@ -270,6 +369,7 @@ export async function testsRoutes(app: FastifyInstance) {
     await assertWritable(req, data.subjectId);
     if (t._count.attempts > 0)
       throw conflict("Test topshirilgan — savollarni o'zgartirib bo'lmaydi");
+    await assertImages(data.questions);
     await prisma.$transaction(async (tx) => {
       await tx.question.deleteMany({ where: { testId: id } });
       await tx.test.update({
@@ -356,22 +456,28 @@ export async function testsRoutes(app: FastifyInstance) {
     });
     if (!t || !t.published || !a.subjectIds.includes(t.subjectId) || !t.questions.length)
       throw notFound("Test");
-    let attempt = await prisma.testAttempt.findFirst({
-      where: { testId: id, studentId: a.studentId },
+    // Bir vaqtda kelgan ikki «boshlash» so'rovi ikkita urinish yaratmasin: (test, o'quvchi) qulfi
+    const attempt = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`test-start:${id}:${a.studentId}`}))`;
+      const found = await tx.testAttempt.findFirst({
+        where: { testId: id, studentId: a.studentId },
+        orderBy: { startedAt: "asc" },
+      });
+      if (found) return found;
+      return tx.testAttempt.create({
+        data: {
+          testId: id,
+          studentId: a.studentId,
+          status: "boshlangan",
+          score: 0,
+          correct: 0,
+          total: t.questions.length,
+          minutes: 0,
+          submittedAt: new Date(),
+        },
+      });
     });
-    if (attempt?.status === "topshirildi") throw conflict("Bu test allaqachon topshirilgan");
-    attempt ??= await prisma.testAttempt.create({
-      data: {
-        testId: id,
-        studentId: a.studentId,
-        status: "boshlangan",
-        score: 0,
-        correct: 0,
-        total: t.questions.length,
-        minutes: 0,
-        submittedAt: new Date(),
-      },
-    });
+    if (attempt.status === "topshirildi") throw conflict("Bu test allaqachon topshirilgan");
     return {
       attemptId: attempt.id,
       test: toDetail(t, false),
@@ -408,7 +514,13 @@ export async function testsRoutes(app: FastifyInstance) {
         const type = q.type as QuestionType;
         const answer = q.answer.split(type === "short" ? "|" : ",");
         const given = answers[q.id] ?? [];
-        return { questionId: q.id, correct: isCorrect(type, answer, given), answer, given };
+        return {
+          questionId: q.id,
+          correct: isCorrect(type, answer, given),
+          answer,
+          given,
+          explanation: q.explanation ?? null,
+        };
       });
     const correct = review.filter((r) => r.correct).length;
     const total = review.length;

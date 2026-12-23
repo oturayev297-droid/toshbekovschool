@@ -81,3 +81,8 @@
     box-shadow: none;
   }
 }
+
+/* Test yechilayotganda dev «Rol» tugmasi (faqat dev) pastki test panelini to'smasin */
+body[data-taking-test] .dev-role-floating {
+  display: none;
+}

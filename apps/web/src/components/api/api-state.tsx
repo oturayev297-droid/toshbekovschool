@@ -23,7 +23,8 @@ export function useMutation() {
     setFieldErrors({});
     try {
       const r = await fn();
-      push({ kind: "success", title: ok });
+      // Bo'sh matn — muvaffaqiyat toast'i chiqmaydi (masalan testni ochishda)
+      if (ok) push({ kind: "success", title: ok });
       return { ok: true, data: r };
     } catch (e) {
       const err =

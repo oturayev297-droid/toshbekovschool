@@ -96,7 +96,7 @@ export function MobileShell({
         </main>
       </div>
 
-      <RoleSwitcher floating className="bottom-[5.25rem] md:hidden" />
+      <RoleSwitcher floating className="dev-role-floating bottom-[5.25rem] md:hidden" />
       {bottomItems.length > 1 && (
         <nav
           aria-label={t.cabinet.sections}

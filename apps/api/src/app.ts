@@ -136,7 +136,7 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(internalRoutes, { prefix: "/api/internal" });
   await app.register(backupRoutes, { prefix: "/api/internal/backup" });
   await app.register(kitchenRoutes, { prefix: "/api/kitchen" });
-  await app.register(testsRoutes, { prefix: "/api/tests" });
+  await app.register(testsRoutes, { prefix: "/api/tests", devRoleSwitch });
   await app.register(mentorsRoutes, {
     prefix: "/api/mentors",
     llm: opts.mentorLlm ?? geminiMentor,
