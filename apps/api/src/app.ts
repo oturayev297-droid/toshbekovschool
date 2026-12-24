@@ -20,6 +20,9 @@ import { backupRoutes } from "./modules/backup/routes";
 import { publicReceiptsRoutes, receiptsRoutes } from "./modules/receipts/routes";
 import { kitchenRoutes } from "./modules/kitchen/routes";
 import { testsRoutes } from "./modules/tests/routes";
+import { testsAiRoutes } from "./modules/tests/ai-routes";
+import { type AiRunner, createAiRunner } from "./modules/tests/ai-jobs";
+import { geminiPdfTestAi, type PdfTestAi } from "./ai/test-pdf";
 import { mentorsRoutes } from "./modules/mentors/routes";
 import { aiCenterRoutes } from "./modules/ai-center/routes";
 import { geminiSummarizer, reportsRoutes, type Summarizer } from "./modules/reports/routes";
@@ -42,6 +45,12 @@ export type AppOptions = {
   analyzer?: Analyzer;
   /** Testlar uchun: hisobot AI xulosasini soxtalashtirish */
   summarizer?: Summarizer;
+  /** Testlar uchun: PDF→test AI ni soxtalashtirish */
+  pdfTestAi?: PdfTestAi;
+  /** Testlar uchun: AI kaliti bormi (standart — GEMINI_API_KEY) */
+  aiConfigured?: () => boolean;
+  /** Fon ishlarini API ishga tushganda tiklash va boshlash (testlarda o'chiq) */
+  aiRunnerAutoStart?: boolean;
   /** Testlar uchun: Fastify trustProxy (standart — TRUST_PROXY env / productionda Railway edge) */
   trustProxy?: string | false;
 };
@@ -136,6 +145,20 @@ export async function buildApp(opts: AppOptions = {}) {
   await app.register(internalRoutes, { prefix: "/api/internal" });
   await app.register(backupRoutes, { prefix: "/api/internal/backup" });
   await app.register(kitchenRoutes, { prefix: "/api/kitchen" });
+  const pdfTestAi = opts.pdfTestAi ?? geminiPdfTestAi;
+  const aiRunner = createAiRunner(pdfTestAi, (msg) => app.log.warn(msg));
+  app.decorate("aiTestRunner", aiRunner);
+  if (opts.aiRunnerAutoStart ?? process.env.NODE_ENV !== "test")
+    app.addHook("onReady", async () => {
+      await aiRunner.recover();
+      aiRunner.kick();
+    });
+  await app.register(testsAiRoutes, {
+    prefix: "/api/tests/ai",
+    ai: pdfTestAi,
+    runner: aiRunner,
+    aiConfigured: opts.aiConfigured,
+  });
   await app.register(testsRoutes, { prefix: "/api/tests", devRoleSwitch });
   await app.register(mentorsRoutes, {
     prefix: "/api/mentors",
@@ -151,4 +174,10 @@ export async function buildApp(opts: AppOptions = {}) {
   });
 
   return app;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    aiTestRunner: AiRunner;
+  }
 }

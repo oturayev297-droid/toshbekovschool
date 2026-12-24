@@ -227,6 +227,7 @@ describe("Gemini mijozi (fetch soxtalashtirilgan)", () => {
         text: "Javob",
         blocked: false,
         truncated: false,
+        finishReason: "STOP",
         usage: { inputTokens: 100, outputTokens: 50, cachedTokens: 0 },
       });
       expect(sent!.url).toContain("/models/gemini-flash-latest:generateContent");

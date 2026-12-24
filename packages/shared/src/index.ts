@@ -11,6 +11,7 @@ export * from "./people";
 export * from "./dorm";
 export * from "./kitchen";
 export * from "./tests";
+export * from "./tests-ai";
 export * from "./ai";
 export * from "./reports";
 export * from "./telegram";

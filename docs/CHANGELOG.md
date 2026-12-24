@@ -378,3 +378,13 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Test yechish: chapda savollar (raqam, variant kartalari A–D), o'ngda yopishqoq panel (vaqt, raqamlar holati, hisob, «Testni yakunlash»); mobilda pastda yig'iladigan panel. Javoblar sahifa yangilansa ham saqlanadi (qurilmada).
 - Ustoz/zavuch/direktor: tahrirda formula oldindan ko'rinishi, chizma yuklash, savolga tushuntirish (`questions.explanation`), «Ko'rish» oynasi. Migratsiya `20261223090000_test_formula_images` (faqat qo'shimcha).
 - Tuzatish: bir vaqtda kelgan «boshlash» so'rovlari ikkita urinish yaratardi — endi qulf bilan bitta.
+
+## Test moduli 2 — PDF dan AI bilan test tuzish (2026-12-24, `test-2-pdf-ai`)
+
+- Ustoz (o'z fani), zavuch, direktor: «PDF dan AI bilan» → PDF (20 MB, 100 sahifa; MIME + `%PDF-` sarlavha + pdf-lib, parolli rad) → AI mavzularni topadi → mavzu va son (20/40/60/boshqa, ≤100, teng taqsimot) → fon ishi (DB holati, 20 talik bo'laklar, 3 tagacha qayta urinish, UI so'rab turadi) → ikkinchi AI o'tishi javoblarni tekshirib «ishonchsiz» belgilaydi → QORALAMA: tahrir/o'chirish/qayta yaratish/filtr → «Testga qo'shish» (yangi yoki topshirilmagan mavjud test, nashrsiz).
+- Vercel proksisi 4.5 MB dan katta so'rovni o'tkazmaydi (prod'da sinaldi: 413) — PDF imzolangan 10 daqiqalik bir martalik chipta bilan to'g'ridan-to'g'ri API domeniga yuklanadi.
+- Xavfsizlik: RBAC API'da (boshqalarga 403), AI chiqishi zod bilan tekshiriladi, HTML/rasm belgisi/`javascript:` tozalanadi (formula ichi saqlanadi), promptda PDF — faqat ma'lumot. Xarajat: `ai_usage` (`test_pdf`), kuniga 5 PDF, ish chegarasi $1, oylik byudjet, so'rov cheklovi, audit (`tests.ai.*`).
+- Sifat: tekshiruv «ko'r» — tekshiruvchi belgilangan javobni ko'rmaydi, o'zi yechadi (yechim yozib), server solishtiradi; dublikatlar olinadi, yetishmagani to'ldirilib aniq N ga yetkaziladi; har savolda qiyinlik, PDF sahifasi va band raqami; `$` siz LaTeX avtomatik formulaga o'raladi. Tanlab qo'shish (qolganlari qoralamada qoladi).
+- Barqarorlik (haqiqiy 15 sahifali PDF'da topilgan): model JSON'da LaTeX'ni `\sqrt` (bitta teskari chiziq) yozib butun javobni yaroqsiz qilardi — endi Gemini `responseSchema`, escape ta'miri, kesilgan javobdan qutqarish, 6 talik partiya; yaroqsiz partiya ishni yiqitmaydi, qayta so'raladi; xom javob diagnostikasi logga (`[ai-test]`).
+- Yangi jadvallar `ai_test_jobs`, `ai_test_drafts` — migratsiyalar `20261223150000_ai_test_jobs`, `20261224090000_ai_draft_meta` (faqat qo'shimcha). Promptlar `apps/api/src/ai/prompts/`. Testda savollar chegarasi 50 → 100.
+

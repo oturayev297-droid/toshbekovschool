@@ -47,7 +47,7 @@ export const TestInputSchema = z.object({
   questions: z
     .array(QuestionInputSchema)
     .min(1, "Kamida bitta savol")
-    .max(50, "Ko'pi bilan 50 savol"),
+    .max(100, "Ko'pi bilan 100 savol"),
 });
 export type TestInput = z.infer<typeof TestInputSchema>;
 
