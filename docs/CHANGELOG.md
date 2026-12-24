@@ -388,3 +388,9 @@ Har bosqich oxirida 3–5 qator qo'shiladi.
 - Barqarorlik (haqiqiy 15 sahifali PDF'da topilgan): model JSON'da LaTeX'ni `\sqrt` (bitta teskari chiziq) yozib butun javobni yaroqsiz qilardi — endi Gemini `responseSchema`, escape ta'miri, kesilgan javobdan qutqarish, 6 talik partiya; yaroqsiz partiya ishni yiqitmaydi, qayta so'raladi; xom javob diagnostikasi logga (`[ai-test]`).
 - Yangi jadvallar `ai_test_jobs`, `ai_test_drafts` — migratsiyalar `20261223150000_ai_test_jobs`, `20261224090000_ai_draft_meta` (faqat qo'shimcha). Promptlar `apps/api/src/ai/prompts/`. Testda savollar chegarasi 50 → 100.
 
+## Test moduli 3 — PDF dagi chizmalar (2026-12-24)
+
+- AI chizmani son-tavsif (`DiagramSpec`: grafik / planimetriya / stereometriya) sifatida beradi, koordinatalarni server hisoblaydi: grafik formuladan 900 nuqta, yasashlar (urinish nuqtasi, ichki aylana, perpendikulyar, uchburchak tomonlari bo'yicha), ifoda-koordinatalar (`(-7+sqrt(97))/2`), 3D qiya proyeksiya — yashirin qirralar punktir, nuqtalar ustma-ust tushmaydigan burchak avtomatik. Harflar italik, DejaVu shriftlari, to'qnashuvsiz yorliq joylashuvi.
+- SVG qat'iy tozalanadi (ruxsat ro'yxati), `resvg` bilan 1600 px PNG (≤ 2 MB) va mavjud `test_images` ga yoziladi; SVG saqlanmaydi. Ish bo'yicha chegara: 40 rasm / 20 MB (`ai_test_jobs.imageCount/imageBytes`).
+- Sifat nazorati: sonli yorliqlar va burchaklar koordinatalar bilan solishtiriladi; mos kelmasa AI ga xatoni aytib bir marta qayta so'raladi, yana xato bo'lsa — PDF sahifasidan qirqish (`mupdf`, suv belgisi/brend olib tashlanmaydi; harflari savolga mos kelmasa rad etiladi) → bo'lmasa «Chizma tekshirilsin».
+- Qoralamada: chizma ko'rish (1-bosqich ko'rsatish mexanizmi), almashtirish (yuklash), o'chirish, qayta chizish; testga qo'shilganda chizma savol matni oxiriga qo'shiladi. Migratsiya `20261224120000_ai_draft_diagram` (faqat qo'shimcha).

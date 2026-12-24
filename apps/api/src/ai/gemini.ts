@@ -67,6 +67,8 @@ export async function geminiGenerate(p: {
   timeoutMs?: number;
   /** Birinchi foydalanuvchi xabariga biriktiriladigan fayllar (Files API uri) */
   files?: { uri: string; mime: string }[];
+  /** Birinchi xabarga qo'shiladigan kichik rasm/fayl (base64, ~20 MB gacha so'rov) */
+  inline?: { mime: string; data: string }[];
   /** Harorat (aniq javoblar uchun past) */
   temperature?: number;
   /** JSON javob sxemasi (Gemini responseSchema — model faqat shu tuzilmada, yaroqli JSON yozadi) */
@@ -132,6 +134,9 @@ function call(p: Parameters<typeof geminiGenerate>[0], key: string) {
         parts: [
           ...(i === 0 && p.files
             ? p.files.map((f) => ({ file_data: { mime_type: f.mime, file_uri: f.uri } }))
+            : []),
+          ...(i === 0 && p.inline
+            ? p.inline.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))
             : []),
           { text: m.content },
         ],

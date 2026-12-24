@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { QuestionInputSchema } from "./tests";
+import { IMAGE_TOKEN_RE, QuestionInputSchema } from "./tests";
+import type { DiagramSource } from "./tests-diagram";
 
 /**
  * PDF dan AI bilan test tuzish (Test moduli 2-bosqich).
@@ -62,9 +63,19 @@ export type AiDraftQuestion = {
   unsure: boolean;
   /** Tekshiruvchi izohi (masalan, boshqa javobni taklif qildi) */
   verifyNote: string | null;
-  /** Savol chizmaga tayanadi, chizma hali yo'q */
+  /** Savol chizmaga tayanadi (AI belgiladi) */
   needsDiagram: boolean;
   diagramNote: string | null;
+  /** Chizma belgisi (token) — testga qo'shilganda savol matni oxiriga qo'yiladi */
+  diagram: string | null;
+  diagramSource: DiagramSource | null;
+  /** Chizma qayta chizilmoqda */
+  diagramBusy: boolean;
+  /**
+   * «Chizma tekshirilsin»: chizma kerak, lekin yo'q, PDF dan kesilgan (sonlari yangi savolga
+   * mos kelmasligi mumkin) yoki AI yozgan SVG — ustoz albatta ko'rsin
+   */
+  diagramCheck: boolean;
   /** Ustoz tahrirlagan */
   edited: boolean;
   difficulty: AiDifficulty | null;
@@ -133,6 +144,17 @@ export const AiDraftUpdateSchema = QuestionInputSchema.innerType()
     if (!r.success) for (const i of r.error.issues) ctx.addIssue(i);
   });
 export type AiDraftUpdate = z.infer<typeof AiDraftUpdateSchema>;
+
+/** Qoralama chizmasini almashtirish (yuklangan rasm belgisi) yoki o'chirish (null) */
+export const AiDraftDiagramSchema = z.object({
+  diagram: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((s) => new RegExp(`^${IMAGE_TOKEN_RE.source}$`).test(s), "Chizma belgisi noto'g'ri")
+    .nullable(),
+});
+export type AiDraftDiagram = z.infer<typeof AiDraftDiagramSchema>;
 
 /** ids — faqat tanlangan savollar (berilmasa — hammasi) */
 const AddIds = z.array(z.string().uuid()).min(1, "Kamida bitta savol tanlang").max(100).optional();

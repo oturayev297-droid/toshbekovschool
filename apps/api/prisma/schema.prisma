@@ -558,6 +558,9 @@ model AiTestJob {
   failedStage    String?
   error          String?
   costMicroUsd   Int       @default(0)
+  /// AI chizmalari (test_images ga yozilgan) soni va umumiy hajmi — ish bo'yicha chegara
+  imageCount     Int       @default(0)
+  imageBytes     Int       @default(0)
   testId         String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
@@ -572,32 +575,40 @@ model AiTestJob {
 
 /// AI yaratgan qoralama savol (ustoz ko'rib chiqadi, keyin testga ko'chiriladi)
 model AiTestDraft {
-  id           String  @id @default(uuid())
-  jobId        String
-  topic        String
-  text         String
+  id            String  @id @default(uuid())
+  jobId         String
+  topic         String
+  text          String
   /// single | multi
-  type         String
-  options      Json
+  type          String
+  options       Json
   /// "1" yoki "0,2"
-  answer       String
-  explanation  String?
-  unsure       Boolean @default(false)
-  verifyNote   String?
-  needsDiagram Boolean @default(false)
-  diagramNote  String?
-  edited       Boolean @default(false)
-  deleted      Boolean @default(false)
-  regenerating Boolean @default(false)
-  order        Int     @default(0)
+  answer        String
+  explanation   String?
+  unsure        Boolean @default(false)
+  verifyNote    String?
+  needsDiagram  Boolean @default(false)
+  diagramNote   String?
+  /// Chizma belgisi (token): ![alt](img:<uuid>#WxH) — test_images dagi rasm
+  diagram       String?
+  /// ai | svg | pdf | upload
+  diagramSource String?
+  /// AI chizma tavsifi (server chizgan; qayta chizish/tekshiruv uchun)
+  diagramSpec   Json?
+  /// Chizma qayta chizilmoqda (fon ishida)
+  diagramBusy   Boolean @default(false)
+  edited        Boolean @default(false)
+  deleted       Boolean @default(false)
+  regenerating  Boolean @default(false)
+  order         Int     @default(0)
   /// oson | orta | qiyin
-  difficulty   String?
+  difficulty    String?
   /// PDF dagi manba sahifa
-  sourcePage   Int?
+  sourcePage    Int?
   /// PDF dagi band ("36 a", "33")
-  label        String?
+  label         String?
   /// Umumiy shartli guruh (bitta chizma bir nechta savolga)
-  groupKey     String?
+  groupKey      String?
 
   job AiTestJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 

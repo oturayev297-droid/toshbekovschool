@@ -1,12 +1,15 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   AI_PDF_MAX_BYTES,
   AI_PDF_MAX_PAGES,
   AiAddToTestSchema,
+  AiDraftDiagramSchema,
   type AiDraftQuestion,
   AiDraftUpdateSchema,
+  type DiagramSource,
+  imageIds,
   AiGenerateInputSchema,
   type AiJobDetail,
   type AiJobListItem,
@@ -199,6 +202,12 @@ const draftView = (
   verifyNote: d.verifyNote,
   needsDiagram: d.needsDiagram,
   diagramNote: d.diagramNote,
+  diagram: d.diagram,
+  diagramSource: (d.diagramSource as DiagramSource | null) ?? null,
+  diagramBusy: d.diagramBusy,
+  // PDF dan kesilgan (asl sonlar), AI yozgan SVG yoki chizma kerak-u yo'q — ustoz tekshirsin
+  diagramCheck:
+    (d.needsDiagram && !d.diagram) || d.diagramSource === "pdf" || d.diagramSource === "svg",
   edited: d.edited,
   regenerating: d.regenerating,
   difficulty: (d.difficulty as AiDraftQuestion["difficulty"]) ?? null,
@@ -487,6 +496,52 @@ export async function testsAiRoutes(
     return draftView(row);
   });
 
+  /**
+   * Chizmani almashtirish (ustoz yuklagan rasm belgisi — /tests/images dan) yoki o'chirish.
+   * Rasm faqat bizning jadvaldan: belgidagi id test_images da bo'lishi shart.
+   */
+  app.put("/drafts/:id/diagram", async (req): Promise<AiDraftQuestion> => {
+    const { d } = await loadDraft(req);
+    if (d.regenerating || d.diagramBusy)
+      throw conflict("Savol yoki chizma qayta yaratilmoqda — biroz kuting");
+    const { diagram } = AiDraftDiagramSchema.parse(req.body);
+    if (diagram) {
+      const [id] = imageIds(diagram);
+      if (!id || !(await prisma.testImage.count({ where: { id } })))
+        throw new AppError("VALIDATION_ERROR", "Ma'lumotlarda xato bor", {
+          image: "Rasm topilmadi — qayta yuklang",
+        });
+    }
+    const row = await prisma.aiTestDraft.update({
+      where: { id: d.id },
+      data: diagram
+        ? {
+            diagram,
+            diagramSource: "upload",
+            diagramSpec: Prisma.DbNull,
+            needsDiagram: true,
+            edited: true,
+          }
+        : { diagram: null, diagramSource: null, diagramSpec: Prisma.DbNull, edited: true },
+    });
+    return draftView(row);
+  });
+
+  /** Chizmani AI bilan qayta chizish (fon ishida) */
+  app.post("/drafts/:id/diagram/redraw", async (req): Promise<AiDraftQuestion> => {
+    const { s, d } = await loadDraft(req);
+    if (d.regenerating || d.diagramBusy)
+      throw conflict("Savol yoki chizma qayta yaratilmoqda — biroz kuting");
+    if (overLimit(`ai-redraw:${userKey(s)}`, clientIp(req).ip, 40, 3600_000))
+      throw new AppError("TOO_MANY_REQUESTS", "Juda ko'p qayta chizish — birozdan keyin urining");
+    const row = await prisma.aiTestDraft.update({
+      where: { id: d.id },
+      data: { diagramBusy: true },
+    });
+    opts.runner.kick();
+    return draftView(row);
+  });
+
   /** Qoralamani testga qo'shish (yangi test yoki savolsiz/topshirilmagan mavjud test) */
   app.post("/jobs/:id/add", async (req) => {
     const s = await staffOf(req);
@@ -503,13 +558,22 @@ export async function testsAiRoutes(
     const drafts = picked ? all.filter((d) => picked.has(d.id)) : all;
     if (picked && drafts.length !== picked.size) throw notFound("Savol");
     const rest = all.length - drafts.length;
-    if (drafts.some((d) => d.regenerating))
+    if (drafts.some((d) => d.regenerating || d.diagramBusy))
       throw conflict("Ba'zi savollar qayta yaratilmoqda — kuting");
     if (!drafts.length) throw conflict("Qo'shiladigan savol qolmadi");
     // Har savol oddiy test qoidalari bilan qayta tekshiriladi
+    // Chizma savol matni oxiriga (mavjud test_images ko'rsatish yo'li — yangi yo'l yo'q)
+    const withPic = (d: (typeof drafts)[number]) =>
+      d.diagram && !d.text.includes(d.diagram) ? `${d.text}\n\n${d.diagram}` : d.text;
+    const picIds = [...new Set(drafts.flatMap((d) => imageIds(withPic(d))))];
+    if (
+      picIds.length &&
+      (await prisma.testImage.count({ where: { id: { in: picIds } } })) !== picIds.length
+    )
+      throw conflict("Ba'zi chizmalar topilmadi — chizmani qayta yuklang");
     const qs = drafts.map((d) =>
       QuestionInputSchema.parse({
-        text: d.text,
+        text: withPic(d),
         type: d.type,
         options: d.options,
         answer: d.answer.split(","),

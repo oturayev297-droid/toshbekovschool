@@ -2,6 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   AI_DIFFICULTIES,
+  type AiDiagramsOutput,
+  AiDiagramsOutputSchema,
+  type AiFigureBox,
+  AiFigureBoxSchema,
   type AiQuestionOutput,
   AiQuestionOutputSchema,
   type AiTopicsOutput,
@@ -48,6 +52,19 @@ export interface PdfTestAi {
     /** `marked` faqat server/sinov uchun — modelga yuborilmaydi (ko'r tekshiruv) */
     questions: { text: string; options: string[]; marked: number[] }[];
   }): Promise<AiCall<AiVerifyOutput>>;
+  /** Chizma tavsiflari (raqamli spec) — server o'zi chizadi */
+  diagrams(p: {
+    subject: string;
+    items: { text: string; explanation: string | null; note: string | null; options: string[] }[];
+  }): Promise<AiCall<AiDiagramsOutput>>;
+  /** PDF sahifasi rasmida savol chizmasi chegarasi (zaxira: kesib olish) */
+  locateFigure(p: {
+    subject: string;
+    pagePng: Buffer;
+    label: string | null;
+    note: string | null;
+    text: string;
+  }): Promise<AiCall<AiFigureBox>>;
 }
 
 // ---------------- AI matnini tozalash ----------------
@@ -294,6 +311,16 @@ const VERIFY_RESPONSE_SCHEMA = S("OBJECT", {
   required: ["results"],
 });
 
+const FIGURE_BOX_SCHEMA = S("OBJECT", {
+  properties: {
+    found: S("BOOLEAN"),
+    box_2d: S("ARRAY", { items: S("INTEGER"), minItems: 4, maxItems: 4 }),
+    labels: S("ARRAY", { items: S("STRING") }),
+  },
+  required: ["found"],
+  propertyOrdering: ["found", "box_2d", "labels"],
+});
+
 const PDF = (f: PdfRef) => [{ uri: f.uri, mime: "application/pdf" }];
 
 export const geminiPdfTestAi: PdfTestAi = {
@@ -402,5 +429,75 @@ export const geminiPdfTestAi: PdfTestAi = {
           problem: "invalid",
           diag: `tekshiruv: ${[...diag, value === undefined ? "" : issues(0, parsed.error)].join(" ")}`,
         };
+  },
+
+  async diagrams(p) {
+    const r = await geminiGenerate({
+      model: aiModel("test_pdf"),
+      system: prompt("test-pdf-chizma", p.subject),
+      messages: [
+        {
+          role: "user",
+          content: `Chizma kerak bo'lgan savollar (JSON):\n${JSON.stringify(
+            p.items.map((q, index) => ({
+              index,
+              text: q.text.slice(0, 1500),
+              options: q.options,
+              explanation: (q.explanation ?? "").slice(0, 800),
+              diagramNote: (q.note ?? "").slice(0, 600),
+            })),
+          )}`,
+        },
+      ],
+      // Tavsif murakkab (ichma-ich, ixtiyoriy maydonlar) — responseSchema o'rniga JSON rejimi + zod
+      maxOutputTokens: 24000,
+      json: true,
+      temperature: 0.2,
+      timeoutMs: 240_000,
+    });
+    const cost = await recordUsage("test_pdf", r.model, r.usage);
+    if (r.blocked) return { data: null, costMicroUsd: cost, problem: "blocked" };
+    const { value, diag } = parseAi(r, "diagrams");
+    const parsed = AiDiagramsOutputSchema.safeParse(value);
+    return parsed.success
+      ? { data: parsed.data, costMicroUsd: cost }
+      : {
+          data: null,
+          costMicroUsd: cost,
+          problem: "invalid",
+          diag: `chizma: ${[...diag, value === undefined ? "" : issues(0, parsed.error)].join(" ")}`,
+        };
+  },
+
+  async locateFigure(p) {
+    const r = await geminiGenerate({
+      model: aiModel("test_pdf"),
+      system: prompt("test-pdf-chizma-joy", p.subject),
+      messages: [
+        {
+          role: "user",
+          content: [
+            p.label ? `Savol raqami: ${p.label.slice(0, 20)}` : "",
+            p.note ? `Chizma izohi: ${p.note.slice(0, 400)}` : "",
+            `Savol matni (qo'shni savollar bilan adashtirma): ${p.text.slice(0, 800)}`,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        },
+      ],
+      inline: [{ mime: "image/png", data: p.pagePng.toString("base64") }],
+      maxOutputTokens: 4000,
+      json: true,
+      schema: FIGURE_BOX_SCHEMA,
+      temperature: 0,
+      timeoutMs: 120_000,
+    });
+    const cost = await recordUsage("test_pdf", r.model, r.usage);
+    if (r.blocked) return { data: null, costMicroUsd: cost, problem: "blocked" };
+    const { value, diag } = parseAi(r);
+    const parsed = AiFigureBoxSchema.safeParse(value);
+    return parsed.success
+      ? { data: parsed.data, costMicroUsd: cost }
+      : { data: null, costMicroUsd: cost, problem: "invalid", diag: `joy: ${diag.join(" ")}` };
   },
 };

@@ -13,6 +13,8 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  ImagePlus,
+  PenLine,
 } from "lucide-react";
 import {
   AI_DEFAULT_QUESTIONS,
@@ -24,6 +26,7 @@ import {
   type AiJobListItem,
   type AiUploadTicket,
   type AiUsageInfo,
+  type TestImageInfo,
   type TestListItem,
   splitEvenly,
 } from "@toshbekov/shared";
@@ -313,7 +316,8 @@ export function AiJobView({ id, onBack }: { id: string; onBack: () => void }) {
   const q = useApi<AiJobDetail>(`/api/tests/ai/jobs/${id}`);
   const { setData } = q;
   const job = q.data;
-  const busy = !!job && (RUNNING.has(job.status) || job.drafts.some((d) => d.regenerating));
+  const busy =
+    !!job && (RUNNING.has(job.status) || job.drafts.some((d) => d.regenerating || d.diagramBusy));
 
   // Fon ishi davomida so'rab turish (sahifa yopilsa ham ish serverda davom etadi)
   useEffect(() => {
@@ -606,11 +610,11 @@ function Review({ job, setJob }: { job: AiJobDetail; setJob: (j: AiJobDetail) =>
       (!topic || d.topic === topic) &&
       (filter === "all" ||
         (filter === "unsure" && d.unsure) ||
-        (filter === "diagram" && d.needsDiagram) ||
+        (filter === "diagram" && d.diagramCheck) ||
         (filter === "edited" && d.edited)),
   );
   const unsure = drafts.filter((d) => d.unsure).length;
-  const diagram = drafts.filter((d) => d.needsDiagram).length;
+  const diagram = drafts.filter((d) => d.diagramCheck).length;
   const replace = useCallback(
     (d: AiDraftQuestion | null, removeId?: string) =>
       setJob({
@@ -781,7 +785,7 @@ function DraftCard({
             <AlertTriangle className="size-3" /> {a.unsure}
           </Badge>
         )}
-        {d.needsDiagram && (
+        {d.diagramCheck && (
           <Badge variant="accent">
             <Shapes className="size-3" /> {a.needsDiagram}
           </Badge>
@@ -853,6 +857,7 @@ function DraftCard({
       ) : (
         <div className="space-y-2">
           <MathContent text={d.text} />
+          {(d.needsDiagram || d.diagram) && <DraftDiagram d={d} onChange={(x) => onChange(x)} />}
           <ul className="grid gap-1.5 sm:grid-cols-2">
             {d.options.map((o, i) => (
               <li
@@ -893,6 +898,139 @@ function DraftCard({
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * Qoralama chizmasi: mavjud ko'rsatish yo'li (MathContent — rasm belgisi, kattalashadi, alt matn),
+ * manbasi, almashtirish (rasm yuklash), AI bilan qayta chizish, o'chirish.
+ */
+function DraftDiagram({
+  d,
+  onChange,
+}: {
+  d: AiDraftQuestion;
+  onChange: (d: AiDraftQuestion) => void;
+}) {
+  const g = a.diagram;
+  const m = useMutation();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const locked = d.regenerating || d.diagramBusy || m.busy;
+
+  const upload = async (file: File) => {
+    const data = await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(file);
+    });
+    const img = await m.run(
+      () =>
+        api<TestImageInfo>("/api/tests/images", {
+          method: "POST",
+          body: { mime: file.type, data },
+        }),
+      "",
+    );
+    if (!img.ok || !img.data) return;
+    const token = img.data.token;
+    const r = await m.run(
+      () =>
+        api<AiDraftQuestion>(`/api/tests/ai/drafts/${d.id}/diagram`, {
+          method: "PUT",
+          body: { diagram: token },
+        }),
+      g.uploaded,
+    );
+    if (r.data) onChange(r.data);
+  };
+
+  return (
+    <div className="space-y-2 rounded-md border border-dashed p-2 sm:p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">{g.title}</span>
+        {d.diagramBusy ? (
+          <Badge>
+            <Loader2 className="size-3 animate-spin" /> {g.busy}
+          </Badge>
+        ) : d.diagramSource ? (
+          <Badge
+            variant={d.diagramSource === "ai" || d.diagramSource === "upload" ? "info" : "warning"}
+          >
+            {g.source[d.diagramSource]}
+          </Badge>
+        ) : null}
+        <div className="ml-auto flex flex-wrap gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={locked}
+            onClick={() => fileRef.current?.click()}
+          >
+            <ImagePlus /> {m.busy ? g.uploading : d.diagram ? g.replace : g.upload}
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            aria-label={g.upload}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={locked}
+            onClick={async () => {
+              const r = await m.run(
+                () =>
+                  api<AiDraftQuestion>(`/api/tests/ai/drafts/${d.id}/diagram/redraw`, {
+                    method: "POST",
+                    body: {},
+                  }),
+                g.redrawStarted,
+              );
+              if (r.data) onChange(r.data);
+            }}
+          >
+            <PenLine /> {g.redraw}
+          </Button>
+          {d.diagram && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={locked}
+              aria-label={g.remove}
+              onClick={async () => {
+                const r = await m.run(
+                  () =>
+                    api<AiDraftQuestion>(`/api/tests/ai/drafts/${d.id}/diagram`, {
+                      method: "PUT",
+                      body: { diagram: null },
+                    }),
+                  g.removed,
+                );
+                if (r.data) onChange(r.data);
+              }}
+            >
+              <Trash2 />
+            </Button>
+          )}
+        </div>
+      </div>
+      {m.fieldErrors.image && <p className="text-xs text-destructive">{m.fieldErrors.image}</p>}
+      {d.diagram ? (
+        <div className={cn(d.diagramBusy && "opacity-50")}>
+          <MathContent text={d.diagram} />
+        </div>
+      ) : (
+        !d.diagramBusy && <p className="text-xs text-warning">{g.missing}</p>
+      )}
+    </div>
   );
 }
 
@@ -1018,7 +1156,7 @@ function AddDialog({
   const open = ids !== null;
   const chosen = ids?.length ? job.drafts.filter((d) => ids.includes(d.id)) : job.drafts;
   const unsure = chosen.filter((d) => d.unsure).length;
-  const diagram = chosen.filter((d) => d.needsDiagram).length;
+  const diagram = chosen.filter((d) => d.diagramCheck).length;
   const tests = useApi<{ items: TestListItem[] }>(open ? "/api/tests" : "");
   const { push } = useToast();
   const [kind, setKind] = useState<"new" | "existing">("new");

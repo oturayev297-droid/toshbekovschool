@@ -12,6 +12,7 @@ export * from "./dorm";
 export * from "./kitchen";
 export * from "./tests";
 export * from "./tests-ai";
+export * from "./tests-diagram";
 export * from "./ai";
 export * from "./reports";
 export * from "./telegram";
