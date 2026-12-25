@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import {
   AI_MAX_TOPICS,
   type AiQuestionOutput,
@@ -18,6 +18,7 @@ import {
   type PdfTestAi,
 } from "../../ai/test-pdf";
 import { prisma } from "../../db";
+import { createDiagrammer } from "./ai-diagrams";
 
 /**
  * PDF → AI test ishlari uchun fon bajaruvchisi (holat DB'da: ai_test_jobs.status).
@@ -128,6 +129,8 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
     }
     throw last;
   }
+
+  const diagrammer = createDiagrammer(ai, call, log);
 
   /** Gemini'dagi PDF nusxasi (muddati tugasa — DB'dagi asl fayldan qayta yuklanadi) */
   async function pdfRef(jobId: string): Promise<PdfRef> {
@@ -309,9 +312,11 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
         ).slice(0, batch);
         if (!drafts.length) continue;
         const checked = await verify(jobId, subject, drafts);
+        // Chizma kerak bo'lganlariga chizma (xato bo'lsa — chizmasiz, «chizma kerak» belgisi bilan)
+        const pics = await diagrammer.attach(jobId, subject, checked, job.createdBy);
         await prisma.$transaction([
           prisma.aiTestDraft.createMany({
-            data: checked.map((d) => ({ ...d, jobId, topic, order: order++ })),
+            data: checked.map((d, i) => ({ ...d, ...pics[i], jobId, topic, order: order++ })),
           }),
           prisma.aiTestJob.update({
             where: { id: jobId },
@@ -379,9 +384,22 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
       );
       if (!draft) throw new JobError(MSG.noQuestions);
       const [checked] = await verify(d.jobId, subject, [draft]);
+      const job = await prisma.aiTestJob.findUniqueOrThrow({
+        where: { id: d.jobId },
+        select: { createdBy: true },
+      });
+      const [pic] = await diagrammer.attach(d.jobId, subject, [checked!], job.createdBy);
       await prisma.aiTestDraft.update({
         where: { id: draftId },
-        data: { ...checked!, edited: false, deleted: false, regenerating: false },
+        data: {
+          ...checked!,
+          diagram: pic?.diagram ?? null,
+          diagramSource: pic?.diagramSource ?? null,
+          diagramSpec: pic?.diagramSpec ?? Prisma.DbNull,
+          edited: false,
+          deleted: false,
+          regenerating: false,
+        },
       });
     } catch (e) {
       const msg = e instanceof JobError ? e.message : MSG.down;
@@ -389,6 +407,50 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
         where: { id: draftId },
         data: { regenerating: false, verifyNote: `Qayta yaratib bo'lmadi: ${msg}` },
       });
+    }
+  }
+
+  /** Ustoz «Qayta chizish» ni bosdi: joriy matn bo'yicha chizma qayta yaratiladi */
+  async function doRedraw(draftId: string) {
+    const d = await prisma.aiTestDraft.findUniqueOrThrow({
+      where: { id: draftId },
+      include: { job: { select: { createdBy: true } } },
+    });
+    try {
+      const subject = await subjectName(d.jobId);
+      // Guruh bo'yicha qayta ishlatmaslik uchun groupKey berilmaydi — shu savolga yangi chizma
+      const [pic] = await diagrammer.attach(
+        d.jobId,
+        subject,
+        [
+          {
+            text: d.text,
+            options: d.options as string[],
+            explanation: d.explanation,
+            needsDiagram: true,
+            diagramNote: d.diagramNote,
+            sourcePage: d.sourcePage,
+            label: d.label,
+            groupKey: null,
+          },
+        ],
+        d.job.createdBy,
+      );
+      await prisma.aiTestDraft.update({
+        where: { id: draftId },
+        data: pic?.diagram
+          ? {
+              diagram: pic.diagram,
+              diagramSource: pic.diagramSource,
+              diagramSpec: pic.diagramSpec ?? Prisma.DbNull,
+              needsDiagram: true,
+              diagramBusy: false,
+            }
+          : { diagramBusy: false },
+      });
+    } catch (e) {
+      log(`[ai-test] qayta chizish xatosi: ${(e as Error)?.name ?? "?"}`);
+      await prisma.aiTestDraft.update({ where: { id: draftId }, data: { diagramBusy: false } });
     }
   }
 
@@ -430,6 +492,14 @@ export function createAiRunner(ai: PdfTestAi, log: (msg: string) => void): AiRun
     });
     if (r) {
       await doRegen(r.id);
+      return true;
+    }
+    const dr = await prisma.aiTestDraft.findFirst({
+      where: { diagramBusy: true, job: { status: "review" } },
+      select: { id: true },
+    });
+    if (dr) {
+      await doRedraw(dr.id);
       return true;
     }
     return false;

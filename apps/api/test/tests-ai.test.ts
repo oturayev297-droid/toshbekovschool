@@ -1,9 +1,13 @@
 import { PDFDocument } from "pdf-lib";
 import {
+  AI_DIAGRAMS_PER_JOB,
+  type AiDiagramsOutput,
+  type AiFigureBox,
   type AiQuestionOutput,
   AiQuestionOutputSchema,
   type AiTopicsOutput,
   type AiVerifyOutput,
+  imageIds,
 } from "@toshbekov/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app";
@@ -27,10 +31,39 @@ import { as, asUser, resetDb, type TestApp } from "./helpers";
  * Soxta AI xatti-harakatini har testda `fake` orqali boshqaramiz.
  */
 type Fake = {
-  calls: { topics: number; questions: number; verify: number; upload: number; deleted: string[] };
+  calls: {
+    topics: number;
+    questions: number;
+    verify: number;
+    upload: number;
+    deleted: string[];
+    diagrams: { n: number; notes: (string | null)[] }[];
+    locate: number;
+  };
   topics: () => Promise<AiCall<AiTopicsOutput>>;
   questions: (topic: string, count: number) => Promise<AiCall<AiQuestionOutput[]>>;
   verify: (marked: number[][]) => Promise<AiCall<AiVerifyOutput>>;
+  diagrams: (n: number, attempt: number) => Promise<AiCall<AiDiagramsOutput>>;
+  locate: () => Promise<AiCall<AiFigureBox>>;
+};
+
+/** To'g'ri chizma tavsifi: to'g'ri burchakli uchburchak (yorliqlar uzunliklarga mos) */
+const TRIANGLE = {
+  kind: "plane",
+  alt: "Uchburchak",
+  plane: {
+    points: [
+      { name: "C", x: 0, y: 0 },
+      { name: "A", x: 0, y: 3 },
+      { name: "B", x: 4, y: 0 },
+    ],
+    polygons: [{ points: ["A", "B", "C"] }],
+    segments: [
+      { from: "C", to: "A", label: "3" },
+      { from: "C", to: "B", label: "4" },
+    ],
+    angles: [{ at: "C", from: "A", to: "B", right: true }],
+  },
 };
 
 let n = 0;
@@ -51,7 +84,7 @@ const q = (topic: string, i: number, extra: Partial<AiQuestionOutput> = {}): AiQ
 
 function defaults(): Fake {
   return {
-    calls: { topics: 0, questions: 0, verify: 0, upload: 0, deleted: [] },
+    calls: { topics: 0, questions: 0, verify: 0, upload: 0, deleted: [], diagrams: [], locate: 0 },
     topics: async () => ({
       data: {
         suitable: true,
@@ -79,6 +112,17 @@ function defaults(): Fake {
       },
       costMicroUsd: 500,
     }),
+    diagrams: async (count) => ({
+      data: {
+        diagrams: Array.from({ length: count }, (_, index) => ({
+          index,
+          canDraw: true,
+          spec: TRIANGLE,
+        })),
+      },
+      costMicroUsd: 300,
+    }),
+    locate: async () => ({ data: { found: false }, costMicroUsd: 100 }),
   };
 }
 
@@ -106,6 +150,14 @@ const ai: PdfTestAi = {
   verify: async (p) => {
     fake.calls.verify++;
     return fake.verify(p.questions.map((x) => x.marked));
+  },
+  diagrams: async (p) => {
+    fake.calls.diagrams.push({ n: p.items.length, notes: p.items.map((x) => x.note) });
+    return fake.diagrams(p.items.length, fake.calls.diagrams.length);
+  },
+  locateFigure: async () => {
+    fake.calls.locate++;
+    return fake.locate();
   },
 };
 
@@ -700,5 +752,223 @@ describe("Xatolar va chegaralar", () => {
     expect(cleanAiText("a​b\u0007c")).toBe("abc");
     expect(cleanAiText("$x<y$ va $y>z$")).toBe("$x<y$ va $y>z$");
     expect(cleanAiText("$a<b$ va $c>d$, <b>qalin</b>")).toBe("$a<b$ va $c>d$, qalin");
+  });
+});
+
+describe("Chizmalar (3-bosqich)", () => {
+  /** Kichik PNG (1×1) — ustoz yuklashi uchun */
+  const PNG_1PX =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  type Draft = {
+    id: string;
+    label: string | null;
+    needsDiagram: boolean;
+    diagram: string | null;
+    diagramSource: string | null;
+    diagramCheck: boolean;
+    diagramBusy: boolean;
+  };
+
+  /** Savollar: `pics` — chizma kerak bo'lganlar (meta bilan) */
+  async function generate(c: Client, extras: Partial<AiQuestionOutput>[]) {
+    fake.questions = async (topic, count) => ({
+      data: Array.from({ length: count }, (_, i) => q(topic, ++n, extras[i] ?? {})),
+      costMicroUsd: 1,
+    });
+    const id = await uploaded(c, f.math.id);
+    await c.post(`/api/tests/ai/jobs/${id}/generate`, {
+      topics: ["Kvadrat tenglamalar"],
+      count: extras.length,
+    });
+    await app.aiTestRunner.drain();
+    const job = (await c.get(`/api/tests/ai/jobs/${id}`)).json();
+    expect(job.status).toBe("review");
+    return { id, drafts: job.drafts as Draft[] };
+  }
+  const pic = (extra: Partial<AiQuestionOutput> = {}): Partial<AiQuestionOutput> => ({
+    needsDiagram: true,
+    diagramNote: "To'g'ri burchakli uchburchak, katetlar 3 va 4",
+    ...extra,
+  });
+
+  it("AI tavsifidan PNG chiziladi; umumiy guruhga bitta chizma; testga qo'shilganda matn oxirida", async () => {
+    const d = as(app, "direktor");
+    const { id, drafts } = await generate(d, [
+      pic({ groupId: "g33", label: "33" }),
+      pic({ groupId: "g33", label: "34" }),
+      pic(),
+      {},
+    ]);
+    // guruhdan bittasi + yakka savol — bitta AI chaqiruvi, 2 ta tavsif
+    expect(fake.calls.diagrams).toHaveLength(1);
+    expect(fake.calls.diagrams[0]!.n).toBe(2);
+    const [g1, g2, solo, plain] = drafts;
+    expect(g1!.diagram).toBeTruthy();
+    expect(g2!.diagram).toBe(g1!.diagram);
+    expect(solo).toMatchObject({ diagramSource: "ai", diagramCheck: false });
+    expect(plain).toMatchObject({ diagram: null, diagramCheck: false });
+    const [imgId] = imageIds(g1!.diagram!);
+    const img = await prisma.testImage.findUniqueOrThrow({ where: { id: imgId } });
+    expect(img).toMatchObject({ mime: "image/png", width: 1600 });
+    expect(img.size).toBeLessThan(2 * 1024 * 1024);
+    const job = await prisma.aiTestJob.findUniqueOrThrow({ where: { id } });
+    expect(job.imageCount).toBe(2);
+    expect(job.imageBytes).toBeGreaterThan(0);
+
+    const r = await d.post(`/api/tests/ai/jobs/${id}/add`, {
+      kind: "new",
+      title: "Chizmali test",
+      topic: "Geometriya",
+      minutes: 20,
+    });
+    expect(r.statusCode).toBe(200);
+    const test = await prisma.test.findUniqueOrThrow({
+      where: { id: r.json().testId },
+      include: { questions: { orderBy: { order: "asc" } } },
+    });
+    expect(test.questions[0]!.text.endsWith(g1!.diagram!)).toBe(true);
+    expect(test.questions[3]!.text).not.toContain("img:");
+    const served = await d.get(`/api/tests/images/${imgId}`);
+    expect(served.statusCode).toBe(200);
+    expect(served.headers["content-type"]).toBe("image/png");
+  });
+
+  it("nomuvofiq tavsif → muammo aytilib qayta so'raladi; yana xato → PDF dan kesiladi (tekshirilsin)", async () => {
+    const BAD = structuredClone(TRIANGLE);
+    BAD.plane.segments[0]!.label = "7"; // 3 ga 7 deb yozilgan — mutanosib emas
+    fake.diagrams = async (count) => ({
+      data: {
+        diagrams: Array.from({ length: count }, (_, index) => ({
+          index,
+          canDraw: true,
+          spec: BAD,
+        })),
+      },
+      costMicroUsd: 1,
+    });
+    fake.locate = async () => ({
+      data: { found: true, box_2d: [100, 100, 700, 900] },
+      costMicroUsd: 1,
+    });
+    const d = as(app, "direktor");
+    const { drafts } = await generate(d, [pic({ sourcePage: 2, label: "25" })]);
+    expect(fake.calls.diagrams).toHaveLength(2);
+    expect(fake.calls.diagrams[1]!.notes[0]).toMatch(/OLDINGI TAVSIFING XATO: .*mutanosib emas/);
+    expect(fake.calls.locate).toBe(1);
+    expect(drafts[0]).toMatchObject({ diagramSource: "pdf", diagramCheck: true });
+  });
+
+  it("ikkinchi urinishda to'g'ri tavsif — AI chizmasi; kesish chaqirilmaydi", async () => {
+    const BAD = structuredClone(TRIANGLE);
+    BAD.plane.points[1] = { name: "A", x: 1.5, y: 3 }; // C dagi burchak endi 90° emas
+    fake.diagrams = async (count, attempt) => ({
+      data: {
+        diagrams: Array.from({ length: count }, (_, index) => ({
+          index,
+          canDraw: true,
+          spec: attempt === 1 ? BAD : TRIANGLE,
+        })),
+      },
+      costMicroUsd: 1,
+    });
+    const { drafts } = await generate(as(app, "direktor"), [pic({ sourcePage: 1 })]);
+    expect(fake.calls.diagrams).toHaveLength(2);
+    expect(fake.calls.locate).toBe(0);
+    expect(drafts[0]).toMatchObject({ diagramSource: "ai", diagramCheck: false });
+  });
+
+  it("chiza olmasa va sahifa noma'lum — chizmasiz, «chizma tekshirilsin»; AI xatosi ishni yiqitmaydi", async () => {
+    fake.diagrams = async (count) => ({
+      data: { diagrams: Array.from({ length: count }, (_, index) => ({ index, canDraw: false })) },
+      costMicroUsd: 1,
+    });
+    const a = await generate(as(app, "direktor"), [pic(), {}]);
+    expect(a.drafts[0]).toMatchObject({ needsDiagram: true, diagram: null, diagramCheck: true });
+    expect(fake.calls.locate).toBe(0);
+
+    fake.diagrams = async () => {
+      throw new GeminiError(500);
+    };
+    const b = await generate(as(app, "direktor"), [pic(), {}]);
+    expect(b.drafts).toHaveLength(2);
+    expect(b.drafts[0]).toMatchObject({ diagram: null, diagramCheck: true });
+  });
+
+  it("AI yozgan SVG: xavfli qismlar tozalanib PNG bo'ladi, «tekshirilsin» belgisi bilan", async () => {
+    fake.diagrams = async (count) => ({
+      data: {
+        diagrams: Array.from({ length: count }, (_, index) => ({
+          index,
+          canDraw: true,
+          spec: {
+            kind: "svg",
+            alt: "Aylana",
+            svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" onload="alert(1)"><script>fetch('//x')</script><image href="http://evil/x.png"/><circle cx="50" cy="50" r="40" fill="none" stroke="#000"/><text x="100" y="50" font-family="DejaVu Serif" font-style="italic">O</text></svg>`,
+          },
+        })),
+      },
+      costMicroUsd: 1,
+    });
+    const { drafts } = await generate(as(app, "direktor"), [pic()]);
+    expect(drafts[0]).toMatchObject({ diagramSource: "svg", diagramCheck: true });
+    const img = await prisma.testImage.findUniqueOrThrow({
+      where: { id: imageIds(drafts[0]!.diagram!)[0] },
+    });
+    expect(img.mime).toBe("image/png");
+    expect(Buffer.from(img.data).subarray(1, 4).toString()).toBe("PNG");
+  });
+
+  it("ish bo'yicha rasm chegarasi: oshsa yangi rasm saqlanmaydi", async () => {
+    const d = as(app, "direktor");
+    const id = await uploaded(d, f.math.id);
+    await prisma.aiTestJob.update({ where: { id }, data: { imageCount: AI_DIAGRAMS_PER_JOB } });
+    fake.questions = async (topic, count) => ({
+      data: Array.from({ length: count }, () => q(topic, ++n, pic())),
+      costMicroUsd: 1,
+    });
+    await d.post(`/api/tests/ai/jobs/${id}/generate`, {
+      topics: ["Kvadrat tenglamalar"],
+      count: 2,
+    });
+    await app.aiTestRunner.drain();
+    const job = (await d.get(`/api/tests/ai/jobs/${id}`)).json();
+    expect(job.drafts.every((x: Draft) => x.diagram === null && x.diagramCheck)).toBe(true);
+    expect(await prisma.testImage.count()).toBe(0);
+  });
+
+  it("ustoz: almashtirish (yuklangan rasm), o'chirish, qayta chizish; begona belgi va boshqa ustoz — rad", async () => {
+    const t = asUser(app, f.uT.id);
+    const { drafts } = await generate(t, [pic(), {}]);
+    const id = drafts[0]!.id;
+    const url = `/api/tests/ai/drafts/${id}/diagram`;
+
+    const fakeToken = "![x](img:00000000-0000-4000-8000-000000000000#10x10)";
+    expect((await t.put(url, { diagram: fakeToken })).statusCode).toBe(400);
+    expect((await t.put(url, { diagram: "<img src=x onerror=alert(1)>" })).statusCode).toBe(400);
+    expect((await asUser(app, f.uT2.id).put(url, { diagram: null })).statusCode).toBe(404);
+
+    const up = await t.post("/api/tests/images", { mime: "image/png", data: PNG_1PX });
+    expect(up.statusCode).toBe(201);
+    const r1 = await t.put(url, { diagram: up.json().token });
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json()).toMatchObject({
+      diagramSource: "upload",
+      diagram: up.json().token,
+      diagramCheck: false,
+    });
+
+    const r2 = await t.put(url, { diagram: null });
+    expect(r2.json()).toMatchObject({ diagram: null, diagramSource: null, diagramCheck: true });
+
+    const r3 = await t.post(`${url}/redraw`, {});
+    expect(r3.json()).toMatchObject({ diagramBusy: true });
+    expect((await t.put(url, { diagram: null })).statusCode).toBe(409);
+    await app.aiTestRunner.drain();
+    const job = (
+      await t.get(
+        `/api/tests/ai/jobs/${(await prisma.aiTestDraft.findUniqueOrThrow({ where: { id } })).jobId}`,
+      )
+    ).json();
+    expect(job.drafts[0]).toMatchObject({ diagramBusy: false, diagramSource: "ai" });
   });
 });
